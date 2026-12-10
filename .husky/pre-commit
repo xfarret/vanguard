@@ -80,7 +80,7 @@ run_command() {
 
     print_task "$name"
     start_time=$(date +%s.%N)
-    output=$(sh -c "$command" 2>&1)
+    output=$(sh -c "$command" </dev/null 2>&1)
     exit_code=$?
     end_time=$(date +%s.%N)
     duration=$(echo "$end_time - $start_time" | bc)
@@ -125,7 +125,10 @@ failed_checks=""
 skipped_checks=""
 
 # Boucle sur les commandes
-echo "$commands" | while IFS=':' read -r name cmd; do
+# Lecture sur le descripteur 3 (et non via un pipe) : la boucle reste dans le
+# shell courant, donc failed_checks/skipped_checks sont conservés, et les
+# commandes lancées ne peuvent pas consommer la liste sur leur entrée standard.
+while IFS=':' read -r name cmd <&3; do
     # Vérifie si la commande existe
     first_word=$(echo "$cmd" | cut -d' ' -f1)
     if ! command_exists "$first_word"; then
@@ -138,7 +141,9 @@ echo "$commands" | while IFS=':' read -r name cmd; do
     if ! run_command "$name" "$cmd"; then
         failed_checks="$failed_checks $name"
     fi
-done
+done 3<<EOF
+$commands
+EOF
 
 # Résumé final
 print_fancy_header "Summary"
@@ -161,5 +166,9 @@ else
     fi
 fi
 
-exit_code=$(expr $(echo "$failed_checks" | wc -w) + $(echo "$skipped_checks" | wc -w))
-exit "$exit_code"
+# Pas de `expr` ici : il renvoie le statut 1 quand le résultat vaut 0, ce qui,
+# avec `set -e`, faisait échouer le hook même quand tout passait.
+if [ -n "$failed_checks" ] || [ -n "$skipped_checks" ]; then
+    exit 1
+fi
+exit 0
