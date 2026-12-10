@@ -3,16 +3,17 @@
 Suivi d'exécution du plan décrit dans [upgrade-laravel-13.md](upgrade-laravel-13.md).
 Cocher au fil de l'eau (`[x]`). Estimation totale : **~5 j** (4 à 7 j).
 
-## 0. Préparation — 0,5 j
+## 0. Préparation — 0,5 j ✅ (2026-12-10)
 
-- [ ] Partir de la branche `upgrade13` à jour
-- [ ] `composer install` pour réaligner `vendor/` sur le lock (11.45.1 installé contre 11.46.1 dans le lock)
-- [ ] Sauvegarder une copie de la base de développement
-- [ ] Corriger `Tests\Feature\Scripts\Livewire\CreateFormTest` (5 échecs, `BadMethodCallException`, refactor `AbstractScriptForm`)
-- [ ] Corriger `Tests\Feature\RemoteServers\Livewire\CreateRemoteServerFormTest` (1 échec, tunnel SSH)
-- [ ] Stabiliser `Tests\Unit\Models\UserTest` (instable)
-- [ ] Suite complète au vert : `php artisan test`
-- [ ] Revérifier sur Packagist les versions cibles listées dans l'étude
+- [x] Partir de la branche `upgrade13` à jour
+- [x] `composer install` pour réaligner `vendor/` sur le lock (11.45.1 installé contre 11.46.1 dans le lock)
+- [x] ~~Sauvegarder une copie de la base de développement~~ : sans objet, la base de dev avait déjà été vidée par les lancements de tests (voir ci-dessous)
+- [x] **Isoler les tests de la base de développement** (non prévu au départ) : conteneur `vanguard_testing_db` (`compose.testing.yaml`), `.env.testing`, garde-fou dans `tests/TestCase.php`, base `vanguard_testing` en CI, cache de config supprimé (`php artisan config:clear`). Voir [testing.md](testing.md)
+- [x] Corriger `Tests\Feature\Scripts\Livewire\CreateFormTest` (5 échecs) : vrai bug, le hook Livewire `updatedType()` était devenu `protected` dans `AbstractScriptForm`
+- [x] Corriger `Tests\Feature\RemoteServers\Livewire\CreateRemoteServerFormTest` (1 échec) : test aligné sur le tunnel SSH (`username` et `port` requis seulement avec le tunnel)
+- [x] Stabiliser `Tests\Unit\Models\UserTest` : la factory pouvait créer une suspension déjà expirée ; état `active()` utilisé ici et dans 3 autres fichiers de tests
+- [x] Suite complète au vert : `php artisan test` → 1134 tests OK ; PHPStan et Duster OK
+- [x] Revérifier sur Packagist les versions cibles listées dans l'étude (vérifiées le 2026-12-10, jour de l'étude)
 
 ## 1. Outillage, encore sous Laravel 11 — 0,5 à 1 j
 
