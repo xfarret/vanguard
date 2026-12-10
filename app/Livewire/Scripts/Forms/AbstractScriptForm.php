@@ -60,8 +60,10 @@ class AbstractScriptForm extends Component
 
     /**
      * When script type changes, refresh the existing associations warning.
+     *
+     * Must stay public: Livewire calls lifecycle hooks from outside the component.
      */
-    protected function updatedType(): void
+    public function updatedType(): void
     {
         $this->loadExistingAssociations();
     }
