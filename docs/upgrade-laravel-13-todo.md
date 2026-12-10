@@ -15,15 +15,23 @@ Cocher au fil de l'eau (`[x]`). Estimation totale : **~5 j** (4 à 7 j).
 - [x] Suite complète au vert : `php artisan test` → 1134 tests OK ; PHPStan et Duster OK
 - [x] Revérifier sur Packagist les versions cibles listées dans l'étude (vérifiées le 2026-12-10, jour de l'étude)
 
-## 1. Outillage, encore sous Laravel 11 — 0,5 à 1 j
+## 1. Outillage, encore sous Laravel 11 — 0,5 à 1 j ✅ (2026-12-10)
 
-- [ ] `pestphp/pest` et `pestphp/pest-plugin-laravel` → 3.x ; suite au vert
-- [ ] `larastan/larastan` → 3.x (PHPStan 2) ; adapter `phpstan.neon.dist`
-- [ ] Corriger les nouvelles erreurs PHPStan, ou les mettre en baseline (niveau 6 conservé)
-- [ ] `rector/rector` → 2.x et `driftingly/rector-laravel` → 2.x ; adapter `rector.php`
-- [ ] `./vendor/bin/rector --dry-run` propre
-- [ ] Hook pre-commit au vert (les 6 contrôles)
-- [ ] Commit : `chore: Upgrade quality tooling`
+- [x] `pestphp/pest` et `pestphp/pest-plugin-laravel` → 3.x (Pest 3.8.7, PHPUnit 11.5) ; suite au vert
+  - `-W` a aussi monté les dépendances partagées, dont `laravel/framework` 11.46.1 → 11.57.2 (dernier correctif 11.x)
+- [x] `larastan/larastan` → 3.x (PHPStan 2.4) ; monté en même temps que Rector 2 (Rector 1 exige PHPStan 1)
+- [x] Corriger les 36 erreurs PHPStan 2 (aucune baseline, niveau 6 conservé) :
+  - `?->` inutiles à gauche de `??`, PHPDoc imprécises (`list<string>`, génériques `BelongsToMany` / `LengthAwarePaginator`)
+  - génération des créneaux horaires factorisée dans `App\Support\BackupTimes` (dupliquée 3 fois)
+  - code mort retiré (`is_numeric` toujours vrai, `default` de `match` inatteignable, test `=== false` sur `openssl_random_pseudo_bytes`)
+  - 3 patterns `ignoreErrors` devenus inutiles retirés ; traits inutilisés `ServerConnection\Concerns` exclus (`trait.unused`)
+- [x] `rector/rector` → 2.x et `driftingly/rector-laravel` → 2.x ; `rector.php` adapté :
+  - règles renommées (`SimplifyQuoteEscapeRector`, `SafeDeclareStrictTypesRector`), `WrapEncapsedVariableInCurlyBracesRector` retirée (couverte par Pint)
+  - sets supprimés : `NAMING` abandonné, `EARLY_RETURN`/`INSTANCEOF` remplacés par leurs 4 règles, `PHP_80`…`PHP_84` → `LevelSetList::UP_TO_PHP_84`
+  - `cacheClass()` retiré (cache fichier par défaut)
+- [x] `./vendor/bin/rector --dry-run` propre — 21 nouvelles règles Rector 2 mises en `skip` (107 fichiers concernés, voir « Après »)
+- [x] Hook pre-commit au vert (les 6 contrôles)
+- [x] Commit : `chore: Upgrade quality tooling`
 
 ## 2. Laravel 12 — 1 à 1,5 j
 
@@ -108,4 +116,5 @@ Cocher au fil de l'eau (`[x]`). Estimation totale : **~5 j** (4 à 7 j).
 ## Après
 
 - [ ] Ouvrir un chantier séparé pour Livewire 4
+- [ ] Réévaluer les 21 règles Rector 2 mises en `skip` dans `rector.php` (107 fichiers : façade `Date`, `to_route()`, fonctions fléchées, `Queueable`, scopes `protected`…)
 - [ ] Noter dans le README du fork qu'il diverge de l'upstream (Laravel 13 contre 11)
