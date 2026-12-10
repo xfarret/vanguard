@@ -79,7 +79,7 @@ test('A user with an active suspension cannot be resuspended', function (): void
     Config::set('auth.admin_email_addresses', ['admin@email.com']);
     $adminUser = User::factory()->create(['email' => 'admin@email.com']);
 
-    $userToSuspend = UserSuspension::factory()->create();
+    $userToSuspend = UserSuspension::factory()->active()->create();
     $user = $userToSuspend->user;
 
     Livewire::actingAs($adminUser)

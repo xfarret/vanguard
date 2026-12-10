@@ -400,7 +400,7 @@ it('does not run the database job if a task is already running on the same remot
 
 it('does not run database backup task if the user account has been disabled', function (): void {
     Queue::fake();
-    $suspension = UserSuspension::factory()->create();
+    $suspension = UserSuspension::factory()->active()->create();
     $disabledAccount = $suspension->user;
     $remoteServer = RemoteServer::factory()->create(['user_id' => $disabledAccount->id]);
     $task = BackupTask::factory()->paused()->create(['status' => 'ready', 'type' => 'database', 'remote_server_id' => $remoteServer->id, 'user_id' => $disabledAccount->id]);
@@ -412,7 +412,7 @@ it('does not run database backup task if the user account has been disabled', fu
 
 it('does not run file backup task if the user account has been disabled', function (): void {
     Queue::fake();
-    $suspension = UserSuspension::factory()->create();
+    $suspension = UserSuspension::factory()->active()->create();
     $disabledAccount = $suspension->user;
     $remoteServer = RemoteServer::factory()->create(['user_id' => $disabledAccount->id]);
     $task = BackupTask::factory()->paused()->create(['status' => 'ready', 'type' => 'files', 'remote_server_id' => $remoteServer->id, 'user_id' => $disabledAccount->id]);

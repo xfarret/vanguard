@@ -40,7 +40,7 @@ test('an admin account cannot be disabled', function (): void {
 });
 
 test('it returns success if the account is already disabled', function (): void {
-    $suspension = UserSuspension::factory()->create();
+    $suspension = UserSuspension::factory()->active()->create();
     $user = $suspension->user;
 
     $this->artisan(SuspendUserAccount::class, ['user' => $user->id])

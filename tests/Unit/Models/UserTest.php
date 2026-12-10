@@ -411,7 +411,8 @@ it('does not reset quiet mode if quiet mode not set', function (): void {
 
 it('returns true if the user account has been suspended', function (): void {
 
-    $suspension = UserSuspension::factory()->create();
+    // The default factory may produce an already expired suspension: force an active one.
+    $suspension = UserSuspension::factory()->active()->create();
 
     $user = $suspension->user;
 

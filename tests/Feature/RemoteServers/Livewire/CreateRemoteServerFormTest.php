@@ -70,7 +70,16 @@ test('required fields are required', function (): void {
 
     Livewire::test(CreateRemoteServerForm::class)
         ->call('submit')
-        ->assertHasErrors(['label', 'host', 'username']);
+        ->assertHasErrors(['label', 'host'])
+        ->assertHasNoErrors(['username', 'port']);
+});
+
+test('username and port are required when the ssh tunnel is used', function (): void {
+
+    Livewire::test(CreateRemoteServerForm::class)
+        ->set('useTunnelSSH', true)
+        ->call('submit')
+        ->assertHasErrors(['label', 'host', 'username', 'port']);
 });
 
 test('the ip address must be an ip address', function (): void {
