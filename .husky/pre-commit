@@ -134,12 +134,14 @@ while IFS=':' read -r name cmd <&3; do
     if ! command_exists "$first_word"; then
         print_task "$name"
         printf "${BG_YELLOW}${BLACK} SKIP ${NC} (Command not found)\n"
-        skipped_checks="$skipped_checks $name"
+        skipped_checks="${skipped_checks}${name}
+"
         continue
     fi
 
     if ! run_command "$name" "$cmd"; then
-        failed_checks="$failed_checks $name"
+        failed_checks="${failed_checks}${name}
+"
     fi
 done 3<<EOF
 $commands
@@ -154,13 +156,14 @@ if [ -z "$failed_checks" ] && [ -z "$skipped_checks" ]; then
 else
     if [ -n "$failed_checks" ]; then
         printf "${BG_RED}${WHITE} FAILURE ${NC} The following checks failed:${NC}\n"
-        for check in $failed_checks; do
+        # Un nom par ligne : les noms contiennent des espaces.
+        printf '%s' "$failed_checks" | while IFS= read -r check; do
             printf "  ✖ %s\n" "$check"
         done
     fi
     if [ -n "$skipped_checks" ]; then
         printf "${BG_YELLOW}${BLACK} WARNING ${NC} The following checks were skipped:\n"
-        for check in $skipped_checks; do
+        printf '%s' "$skipped_checks" | while IFS= read -r check; do
             printf "  ⚠ %s\n" "$check"
         done
     fi
