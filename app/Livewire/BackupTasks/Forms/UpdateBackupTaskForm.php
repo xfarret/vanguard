@@ -9,6 +9,7 @@ use App\Models\NotificationStream;
 use App\Models\RemoteServer;
 use App\Models\Tag;
 use App\Rules\UniqueScheduledTimePerRemoteServer;
+use App\Support\BackupTimes;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -128,7 +129,7 @@ class UpdateBackupTaskForm extends Component
     {
         return view('livewire.backup-tasks.forms.update-backup-task-form', [
             'backupTimes' => $this->backupTimes,
-            'backupDestinations' => Auth::user()?->backupDestinations ?? collect(),
+            'backupDestinations' => Auth::user()->backupDestinations ?? collect(),
             'backupTypes' => [
                 BackupTask::TYPE_FILES => __('files'),
                 BackupTask::TYPE_DATABASE => __('database'),
@@ -190,8 +191,7 @@ class UpdateBackupTaskForm extends Component
 
     private function initializeBackupTimes(): void
     {
-        $this->backupTimes = collect(range(0, 95))->map(fn ($quarterHour): string => sprintf('%02d:%02d', intdiv($quarterHour, 4), ($quarterHour % 4) * 15)
-        );
+        $this->backupTimes = BackupTimes::quarterHours();
     }
 
     private function processScheduleSettings(): void
@@ -322,12 +322,10 @@ class UpdateBackupTaskForm extends Component
             ]);
         }
 
-        /** @var Tag $tags */
         $tags = $this->selectedTags;
 
         $this->backupTask->tags()->sync($tags);
 
-        /** @var NotificationStream $notificationStreams */
         $notificationStreams = $this->selectedStreams;
 
         $this->backupTask->notificationStreams()->sync($notificationStreams);

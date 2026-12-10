@@ -29,7 +29,7 @@ use Override;
  * @method static void assertFileUploaded(string $localPath, string $remotePath)
  * @method static void assertFileDownloaded(string $remotePath, string $localPath)
  * @method static void assertOutput(string $output)
- * @method static void assertConnectionAttempted(array $connectionDetails)
+ * @method static void assertConnectionAttempted(array{host: string, port: int, username: string} $connectionDetails)
  * @method static void defaultPrivateKey(string $path)
  * @method static void defaultPassphrase(string $passphrase)
  * @method static ServerConnectionFake shouldConnect()

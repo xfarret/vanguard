@@ -7,6 +7,7 @@ namespace App\Livewire\BackupTasks\Modals;
 use App\Models\BackupTask;
 use App\Models\User;
 use App\Rules\UniqueScheduledTimePerRemoteServer;
+use App\Support\BackupTimes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -116,8 +117,6 @@ class CopyTaskModal extends Component
      */
     private function getBackupTimes(): Collection
     {
-        return collect(range(0, 95))->map(function (int $quarterHour): string {
-            return sprintf('%02d:%02d', intdiv($quarterHour, 4), ($quarterHour % 4) * 15);
-        });
+        return BackupTimes::quarterHours();
     }
 }

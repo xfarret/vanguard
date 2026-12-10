@@ -39,8 +39,8 @@ trait ComposesTelegramNotification
 
         return $message . "\nDetails:\n" .
             'Backup Type: ' . ucfirst($backupTask->getAttribute('type')) . "\n" .
-            'Remote Server: ' . ($backupTask->getAttribute('remoteServer')?->label ?? 'N/A') . "\n" .
-            'Backup Destination: ' . ($backupTask->getAttribute('backupDestination')?->label ?? 'N/A') .
+            'Remote Server: ' . ($backupTask->getAttribute('remoteServer')->label ?? 'N/A') . "\n" .
+            'Backup Destination: ' . ($backupTask->getAttribute('backupDestination')->label ?? 'N/A') .
             ' (' . ($backupTask->getAttribute('backupDestination')?->type() ?? 'N/A') . ")\n" .
             'Ran at: ' . Carbon::parse($backupTaskLog->getAttribute('created_at'))->format('jS F Y, H:i:s');
     }

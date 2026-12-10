@@ -112,7 +112,6 @@ class ConnectionsPage extends Component
                         'link' => $data['links']['html']['href'] ?? null,
                         'avatar_url' => $data['links']['avatar']['href'] ?? null,
                     ],
-                    default => ['username' => null, 'link' => null, 'avatar_url' => null],
                 };
             } catch (Exception $e) {
                 report($e);

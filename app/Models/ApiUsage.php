@@ -119,7 +119,7 @@ class ApiUsage extends Model
 
         while ($currentDate <= $endDate) {
             $dateString = $currentDate->toDateString();
-            $count = $data->get($dateString)?->count ?? 0;
+            $count = $data->get($dateString)->count ?? 0;
             $filledData->push(['date' => $dateString, 'count' => $count]);
             $currentDate->addDay();
         }

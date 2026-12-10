@@ -9,6 +9,7 @@ use App\Models\NotificationStream;
 use App\Models\RemoteServer;
 use App\Models\Tag;
 use App\Rules\UniqueScheduledTimePerRemoteServer;
+use App\Support\BackupTimes;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -245,12 +246,10 @@ class CreateBackupTaskForm extends Component
         $this->processScheduleSettings();
         $backupTask = BackupTask::create($this->prepareBackupTaskData());
 
-        /** @var Tag $tags */
         $tags = $this->selectedTags;
 
         $backupTask->tags()->sync($tags);
 
-        /** @var NotificationStream $notificationStreams */
         $notificationStreams = $this->selectedStreams;
 
         $backupTask->notificationStreams()->sync($notificationStreams);
@@ -267,7 +266,7 @@ class CreateBackupTaskForm extends Component
     {
         return view('livewire.backup-tasks.forms.create-backup-task-form', [
             'backupTimes' => $this->backupTimes,
-            'backupDestinations' => Auth::user()?->backupDestinations ?? collect(),
+            'backupDestinations' => Auth::user()->backupDestinations ?? collect(),
             'backupTypes' => [
                 BackupTask::TYPE_FILES => __('files'),
                 BackupTask::TYPE_DATABASE => __('database'),
@@ -537,7 +536,7 @@ class CreateBackupTaskForm extends Component
         $this->userTimezone = $user->timezone ?? 'UTC';
         $this->remoteServers = $user->remoteServers->where('database_password', null);
         $this->remoteServerId = $this->remoteServers->first()?->id;
-        $this->backupDestinationId = (string) ($user->preferred_backup_destination_id ?? $user->backupDestinations->first()?->id ?? '');
+        $this->backupDestinationId = (string) ($user->preferred_backup_destination_id ?? $user->backupDestinations->first()->id ?? '');
     }
 
     /**
@@ -545,8 +544,7 @@ class CreateBackupTaskForm extends Component
      */
     private function initializeBackupTimes(): void
     {
-        $this->backupTimes = collect(range(0, 95))->map(fn ($quarterHour): string => sprintf('%02d:%02d', intdiv($quarterHour, 4), ($quarterHour % 4) * 15)
-        );
+        $this->backupTimes = BackupTimes::quarterHours();
     }
 
     /**

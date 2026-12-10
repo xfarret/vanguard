@@ -60,7 +60,7 @@ abstract class AbstractBackupTask extends Backup
      */
     public function handle(): void
     {
-        Log::info('Starting backup task: ' . $this->backupTask->id);
+        Log::info('Starting backup task: ' . $this->backupTask->getAttribute('id'));
 
         $this->initializeBackup();
 
@@ -85,9 +85,9 @@ abstract class AbstractBackupTask extends Backup
      */
     public function generateBackupFileName(string $extension): string
     {
-        $prefix = $this->backupTask->hasFileNameAppended() ? $this->backupTask->appended_file_name . '_' : '';
+        $prefix = $this->backupTask->hasFileNameAppended() ? $this->backupTask->getAttribute('appended_file_name') . '_' : '';
 
-        return sprintf('%sbackup_%s_', $prefix, $this->backupTask->id) . Carbon::now()->format('YmdHis') . ('.' . $extension);
+        return sprintf('%sbackup_%s_', $prefix, $this->backupTask->getAttribute('id')) . Carbon::now()->format('YmdHis') . ('.' . $extension);
     }
 
     /**
@@ -106,7 +106,7 @@ abstract class AbstractBackupTask extends Backup
     protected function initializeBackup(): void
     {
         $this->backupTask->setScriptUpdateTime();
-        $this->backupTaskLog = $this->recordBackupTaskLog($this->backupTask->id, $this->logOutput);
+        $this->backupTaskLog = $this->recordBackupTaskLog($this->backupTask->getAttribute('id'), $this->logOutput);
         $this->updateBackupTaskStatus($this->backupTask, BackupTaskModel::STATUS_RUNNING);
         $this->logMessage('Backup task initiated.');
         $this->updateBackupTaskLogOutput($this->backupTaskLog, $this->logOutput);
@@ -137,7 +137,7 @@ abstract class AbstractBackupTask extends Backup
     {
         $this->logOutput .= 'Error in backup process: ' . $throwable->getMessage() . "\n";
         $this->sendEmailNotificationOfTaskFailure($this->backupTask, $throwable->getMessage());
-        Log::error(sprintf('Error in backup process for task %s: ', $this->backupTask->id) . $throwable->getMessage(), ['exception' => $throwable]);
+        Log::error(sprintf('Error in backup process for task %s: ', $this->backupTask->getAttribute('id')) . $throwable->getMessage(), ['exception' => $throwable]);
     }
 
     /**
@@ -162,7 +162,7 @@ abstract class AbstractBackupTask extends Backup
 
         $this->logMessage(sprintf('Backup summary: Operation completed in %s seconds.', $elapsedTime));
 
-        Log::info(sprintf('Completed backup task: %s (%s).', $this->backupTask->label, $this->backupTask->id));
+        Log::info(sprintf('Completed backup task: %s (%s).', $this->backupTask->getAttribute('label'), $this->backupTask->getAttribute('id')));
     }
 
     /**
@@ -193,7 +193,7 @@ abstract class AbstractBackupTask extends Backup
     protected function logMessage(string $message): void
     {
         /** @var User $user */
-        $user = $this->backupTask->user;
+        $user = $this->backupTask->getAttribute('user');
 
         $this->logWithTimestamp($message, $user->getAttribute('timezone'));
     }
@@ -382,10 +382,9 @@ abstract class AbstractBackupTask extends Backup
      */
     private function generateSecureIV(): string
     {
-        /** @var string|false $iv */
         $iv = openssl_random_pseudo_bytes(16, $strong);
 
-        if ($iv === false || ! $strong) {
+        if (! $strong) {
             $this->logError('Failed to generate a cryptographically strong IV.');
             throw new RuntimeException('Failed to generate a secure initialization vector.');
         }

@@ -81,7 +81,7 @@ class LogModal extends Component
 
         if ($backupTask) {
             $latestLog = $backupTask->logs()->latest()->first();
-            $this->logOutput = $latestLog?->output ?? __('No log output available.');
+            $this->logOutput = $latestLog->output ?? __('No log output available.');
             $this->isStreaming = $backupTask->status === BackupTask::STATUS_RUNNING;
         } else {
             $this->logOutput = __('Backup task not found.');

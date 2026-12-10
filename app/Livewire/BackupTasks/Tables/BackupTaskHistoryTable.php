@@ -56,7 +56,7 @@ class BackupTaskHistoryTable extends Component
     /**
      * Get the backup task logs.
      *
-     * @return LengthAwarePaginator<BackupTaskLog>
+     * @return LengthAwarePaginator<int, BackupTaskLog>
      */
     #[Computed]
     public function backupTaskLogs(): LengthAwarePaginator

@@ -303,8 +303,8 @@ trait NotificationStreamable
             'title' => "{$this->label} Backup Task: " . ucfirst($status),
             'message' => $message . " Details:\n" .
                 'Backup Type: ' . ucfirst($this->type) . "\n" .
-                'Remote Server: ' . ($this->remoteServer?->label ?? 'N/A') . "\n" .
-                'Backup Destination: ' . ($this->backupDestination?->label ?? 'N/A') .
+                'Remote Server: ' . ($this->remoteServer->label ?? 'N/A') . "\n" .
+                'Backup Destination: ' . ($this->backupDestination->label ?? 'N/A') .
                 ' (' . ($this->backupDestination?->type() ?? 'N/A') . ")\n" .
                 'Ran at: ' . Carbon::parse($backupTaskLog->getAttribute('created_at'))->format('jS F Y, H:i:s'),
             'priority' => $priority,

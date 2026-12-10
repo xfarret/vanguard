@@ -67,7 +67,7 @@ class UpdateBackupDestinationForm extends Component
             's3_bucket_name' => $this->s3BucketName ?? null,
             'custom_s3_region' => $this->customS3Region ?? null,
             'custom_s3_endpoint' => $this->customS3Endpoint ?? null,
-            'path_style_endpoint' => $this->usePathStyleEndpoint ?? false,
+            'path_style_endpoint' => $this->usePathStyleEndpoint,
         ]);
 
         $this->backupDestination->save();

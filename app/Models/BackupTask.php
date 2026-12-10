@@ -854,7 +854,7 @@ class BackupTask extends Model
 
         $user ??= Auth::user();
 
-        $locale = $user?->language ?? config('app.locale');
+        $locale = $user->language ?? config('app.locale');
 
         Carbon::setLocale($locale);
 
@@ -873,7 +873,8 @@ class BackupTask extends Model
             return null;
         }
 
-        $userTimezone = $user?->timezone ?? Auth::user()?->timezone ?? config('app.timezone');
+        // Method calls are not null-safe on the left of ??: keep ?-> on both receivers.
+        $userTimezone = $user?->getAttribute('timezone') ?? Auth::user()?->getAttribute('timezone') ?? config('app.timezone');
 
         $utcTime = Carbon::parse($this->time_to_run_at, 'UTC');
 
@@ -893,7 +894,7 @@ class BackupTask extends Model
     /**
      * Get the notifications streams linked to this backup task.
      *
-     * @return BelongsToMany<NotificationStream>
+     * @return BelongsToMany<NotificationStream, $this, BackupTaskNotificationStream>
      */
     public function notificationStreams(): BelongsToMany
     {

@@ -392,7 +392,7 @@ abstract class Backup
         $diskSpaceOutput = $sftp->exec($diskSpaceCommand);
         $availableSpace = is_string($diskSpaceOutput) ? (int) trim($diskSpaceOutput) * 1024 : 0; // Convert from KB to bytes
 
-        if ($availableSpace === 0 || ! is_numeric($availableSpace)) {
+        if ($availableSpace === 0) {
             $this->logError('Failed to get available disk space.', ['remote_zip_path' => $remoteZipPath, 'disk_space_output' => $diskSpaceOutput]);
             throw new BackupTaskZipException('Failed to get available disk space.');
         }

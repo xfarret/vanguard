@@ -42,7 +42,7 @@ class NotificationStream extends Model
     /**
      * The attributes that should be appended to the model's array form.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $appends = [
         'formatted_type',
@@ -62,7 +62,7 @@ class NotificationStream extends Model
     /**
      * Get the backup tasks that are linked to the notification stream.
      *
-     * @return BelongsToMany<BackupTask>
+     * @return BelongsToMany<BackupTask, $this>
      */
     public function backupTasks(): BelongsToMany
     {
