@@ -1,0 +1,28 @@
+# Base PostgreSQL dédiée aux tests, isolée de la base de développement.
+#   Démarrer : docker compose -f compose.testing.yaml up -d --wait
+#   Arrêter  : docker compose -f compose.testing.yaml down
+#   Remettre à zéro (supprime les données) : docker compose -f compose.testing.yaml down -v
+# Identifiants de test uniquement ; le port n'est exposé que sur 127.0.0.1.
+name: vanguard-testing
+
+services:
+    postgres:
+        image: postgres:17.6
+        container_name: vanguard_testing_db
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: vanguard_testing
+            POSTGRES_USER: vanguard
+            POSTGRES_PASSWORD: vanguard
+        ports:
+            - '127.0.0.1:5445:5432'
+        volumes:
+            - vanguard_testing_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U vanguard -d vanguard_testing']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    vanguard_testing_data:
