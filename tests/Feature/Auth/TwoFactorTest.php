@@ -156,6 +156,23 @@ describe('Two-Factor Challenge', function (): void {
         Mail::assertQueued(BackupCodeConsumedMail::class);
     });
 
+    test('a recovery code cannot be used twice', function (): void {
+        Mail::fake();
+        $recoveryCode = (string) $this->user->generateRecoveryCodes()[0]['code'];
+
+        Volt::test('pages.auth.two-factor-challenge')
+            ->set('isRecoveryCode', true)
+            ->set('code', $recoveryCode)
+            ->call('submit')
+            ->assertSet('error', null);
+
+        Volt::test('pages.auth.two-factor-challenge')
+            ->set('isRecoveryCode', true)
+            ->set('code', $recoveryCode)
+            ->call('submit')
+            ->assertSet('error', 'The provided two-factor code or recovery code was invalid.');
+    });
+
     test('user cannot submit invalid recovery code', function (): void {
         $invalidRecoveryCode = 'invalid-recovery-code';
 

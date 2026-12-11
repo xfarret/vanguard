@@ -884,7 +884,7 @@ class BackupTask extends Model
     /**
      * Get the latest log for the backup task.
      *
-     * @return HasOne<BackupTaskLog>
+     * @return HasOne<BackupTaskLog, $this>
      */
     public function latestLog(): HasOne
     {

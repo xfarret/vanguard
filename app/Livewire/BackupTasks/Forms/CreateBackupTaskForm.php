@@ -382,8 +382,8 @@ class CreateBackupTaskForm extends Component
 
         // Translate all keys and values
         return array_combine(
-            array_map(fn ($key) => __($key), array_keys($summary)),
-            array_map(fn ($value) => __($value), $summary)
+            array_map(fn ($key): string|array => __($key), array_keys($summary)),
+            array_map(fn ($value): string|array => __($value), $summary)
         );
     }
 
@@ -409,7 +409,7 @@ class CreateBackupTaskForm extends Component
      *
      * @param  string|array<string, string>  $value
      */
-    private function ensureString($value): string
+    private function ensureString(string|array|null $value): string
     {
         if (is_array($value)) {
             return implode(', ', $value);

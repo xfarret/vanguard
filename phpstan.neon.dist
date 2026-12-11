@@ -18,8 +18,6 @@ parameters:
         # - '#Cannot call method isoFormat\(\) on (.*)Carbon(.*)string#'
 
     # Blanket ignores for specific PHPStan errors
-        - '#Generic type Illuminate\\Database\\Eloquent\\Relations\\HasOne<(.*)> in PHPDoc tag @return does not specify all template types of class Illuminate\\Database\\Eloquent\\Relations\\HasOne: TRelatedModel, TDeclaringModel#'
-        - '#Method App\\Models\\BackupTask::latestLog\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasOne<(.*)> but returns Illuminate\\Database\\Eloquent\\Relations\\HasOne<(.*)>#'
         # These ServerConnection concerns are not used by any class yet (dead code kept as is).
         -
             identifier: trait.unused

@@ -7,7 +7,6 @@ use App\Models\RemoteServer;
 use App\Models\User;
 use App\Rules\UniqueScheduledTimePerRemoteServer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Tests\Rules\Helpers\RuleValidators\UniqueScheduledTimePerRemoteServerRuleValidator;
 
@@ -15,8 +14,9 @@ uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->create(['timezone' => 'UTC']);
-    Auth::shouldReceive('user')->andReturn($this->user);
-    Auth::shouldReceive('id')->andReturn($this->user->id);
+    // Authenticate for real rather than mocking the Auth facade: other code
+    // (e.g. the audit package) calls Auth methods the mock would not expect.
+    $this->actingAs($this->user);
     $this->remoteServer = RemoteServer::factory()->create(['user_id' => $this->user->id]);
     $this->remoteServerId = $this->remoteServer->id;
 });
