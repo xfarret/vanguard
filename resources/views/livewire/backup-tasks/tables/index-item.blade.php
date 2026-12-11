@@ -119,18 +119,27 @@
 
                 <!-- Secondary Actions - Dropdown -->
                 <div x-data="{ open: false }" class="relative">
-                    <x-secondary-button @click="open = !open" class="!p-2">
+                    <x-secondary-button x-ref="trigger" @click="open = !open" class="!p-2">
                         @svg('hugeicons-more-vertical-circle-01', 'h-4 w-4')
                         <span class="sr-only">{{ __('More Actions') }}</span>
                     </x-secondary-button>
 
-                    <div x-show="open" @click.away="open = false" class="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-700">
+                    <template x-teleport="body">
+                        <div
+                            x-show="open"
+                            x-cloak
+                            x-anchor.bottom-end.offset.8="$refs.trigger"
+                            x-on:click.outside="if (! $refs.trigger.contains($event.target)) open = false"
+                            x-on:keydown.escape.window="open = false"
+                            x-on:scroll.window="open = false"
+                            class="z-50 w-48 rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-700"
+                        >
                         <!-- View Log -->
                         <button
                             x-data=""
                             x-on:click.prevent="$dispatch('open-modal', 'backup-task-{{ $backupTask->id }}'); open = false"
                             class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-600"
-                            :disabled="!$backupTask->logs()->exists()"
+                            @disabled(! $backupTask->logs()->exists())
                         >
                             @svg('hugeicons-license', 'mr-2 h-4 w-4')
                             {{ __('View Log') }}
@@ -165,7 +174,8 @@
                             @svg('hugeicons-task-edit-01', 'mr-2 h-4 w-4')
                             {{ __('Edit Task') }}
                         </a>
-                    </div>
+                        </div>
+                    </template>
                 </div>
             </div>
         </div>
@@ -285,18 +295,27 @@
 
                 <!-- Secondary Actions Dropdown -->
                 <div x-data="{ open: false }" class="relative">
-                    <x-secondary-button @click="open = !open" class="!p-2">
+                    <x-secondary-button x-ref="trigger" @click="open = !open" class="!p-2">
                         @svg('hugeicons-more-vertical-circle-01', 'h-4 w-4')
                         <span class="sr-only">{{ __('More Actions') }}</span>
                     </x-secondary-button>
 
-                    <div style="position: absolute; z-index: 9999;"  x-show="open" @click.away="open = false" class="absolute right-0 z-[100] mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-700">
+                    <template x-teleport="body">
+                        <div
+                            x-show="open"
+                            x-cloak
+                            x-anchor.bottom-end.offset.8="$refs.trigger"
+                            x-on:click.outside="if (! $refs.trigger.contains($event.target)) open = false"
+                            x-on:keydown.escape.window="open = false"
+                            x-on:scroll.window="open = false"
+                            class="z-50 w-48 rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-700"
+                        >
                         <!-- View Log -->
                         <button
                             x-data=""
                             x-on:click.prevent="$dispatch('open-modal', 'backup-task-{{ $backupTask->id }}'); open = false"
                             class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-600"
-                            :disabled="!$backupTask->logs()->exists()"
+                            @disabled(! $backupTask->logs()->exists())
                         >
                             @svg('hugeicons-license', 'mr-2 h-4 w-4')
                             {{ __('View Log') }}
@@ -331,7 +350,8 @@
                             @svg('hugeicons-task-edit-01', 'mr-2 h-4 w-4')
                             {{ __('Edit Task') }}
                         </a>
-                    </div>
+                        </div>
+                    </template>
                 </div>
             </div>
         </div>
