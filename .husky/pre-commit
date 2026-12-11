@@ -111,7 +111,7 @@ run_command() {
 # Liste des commandes à exécuter
 commands="Running Static Analysis:./vendor/bin/phpstan analyse --no-progress
 Running Pest tests:./vendor/bin/pest --parallel --dirty --bail
-Checking Code Style:./vendor/bin/duster lint
+Checking Code Style:./vendor/bin/duster lint app bootstrap/app.php bootstrap/providers.php config database lang public rector resources routes tests rector.php
 Checking for Refactoring Opportunities:./vendor/bin/rector --no-progress-bar --dry-run
 Checking Prettier formatting:npx prettier --check resources/
 Building Assets:npm run build"
