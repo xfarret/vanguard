@@ -33,35 +33,40 @@ Cocher au fil de l'eau (`[x]`). Estimation totale : **~5 j** (4 à 7 j).
 - [x] Hook pre-commit au vert (les 6 contrôles)
 - [x] Commit : `chore: Upgrade quality tooling`
 
-## 2. Laravel 12 — 1 à 1,5 j
+## 2. Laravel 12 — 1 à 1,5 j ✅ (2026-12-10, sauf vérification manuelle du QR code)
 
 ### Dépendances
-- [ ] `laravel/framework: ^12.0`
-- [ ] Bloquer `livewire/livewire: ^3.6` (ne pas passer à Livewire 4)
-- [ ] `laragear/two-factor: ^4.1`
-- [ ] `diglactic/laravel-breadcrumbs: ^10.0`
-- [ ] `afatmustafa/blade-hugeicons: ^2.1`
-- [ ] `motomedialab/simple-laravel-audit: ^2.1`
-- [ ] `danharrin/livewire-rate-limiting: ^2.0`
-- [ ] `composer update -W` sans conflit (y compris `roave/security-advisories`)
+- [x] `laravel/framework: ^12.0` → 12.76.0 (puis 12.77.0 avec la mise à jour de sécurité)
+- [x] Bloquer `livewire/livewire: ^3.6` (ne pas passer à Livewire 4) → 3.8.14
+- [x] `laragear/two-factor: ^4.1` (avec `laragear/meta-model` 3)
+- [x] `diglactic/laravel-breadcrumbs: ^10.0` (seul changement : abandon de Laravel 8/9)
+- [x] `afatmustafa/blade-hugeicons: ^2.1`
+- [x] `motomedialab/simple-laravel-audit: ^2.1` (enregistre le guard ; migration additive `guard` nullable fournie par le paquet)
+- [x] `danharrin/livewire-rate-limiting: ^2.0`
+- [x] `composer update -W` sans conflit (y compris `roave/security-advisories`)
 
 ### 2FA (risque principal)
-- [ ] Republier la migration et la config de two-factor, les comparer à l'existant (Meta Model 2.0 en v3)
-- [ ] Décider de l'option `throttle` (nouvelle en v4)
-- [ ] `php artisan migrate` sur une copie de la base
-- [ ] Recette : activation de la 2FA et QR code
-- [ ] Recette : connexion avec un code TOTP
-- [ ] Recette : codes de récupération
-- [ ] Recette : appareils de confiance (jetons désormais hachés : revalidation attendue)
-- [ ] Recette : middleware `EnforceTwoFactor`
+- [x] Comparer la migration et la config de two-factor : l'appel `TwoFactorAuthentication::migration(closure)` reste compatible ; seule différence de schéma, un index unique `two_factor_authenticatable_unique` (v4.1)
+- [x] Migration `2026_12_10_000000_add_unique_index_to_two_factor_authentications_table` : ajoute l'index aux bases existantes, ne fait rien s'il existe, et en cas de doublons journalise un avertissement au lieu d'échouer (3 cas testés)
+- [x] Option `rate_limit` (nouvelle en v4) ajoutée à `config/two-factor.php`, désactivée ; `login.flash => false` conservé (Livewire)
+- [x] `php artisan migrate` sur une copie de la base (base de test)
+- [ ] Recette manuelle : activation de la 2FA et scan du QR code avec une vraie application
+- [x] Recette : connexion avec un code TOTP (test automatisé)
+- [x] Recette : codes de récupération, y compris le refus d'un code déjà utilisé (nouveau test)
+- [x] ~~Recette : appareils de confiance~~ : sans objet, `safe_devices` est désactivé dans la config
+- [x] Recette : middleware `EnforceTwoFactor` (tests automatisés)
 
 ### Autres vérifications
-- [ ] Icônes Hugeicons : pas d'icône manquante dans les vues
-- [ ] `HasUuids` sur `App\Models\Script` : UUIDv7 sans impact
-- [ ] Fil d'Ariane (breadcrumbs) affiché sur toutes les pages
-- [ ] Journal d'audit alimenté
-- [ ] Suite de tests et PHPStan au vert
-- [ ] Commit : `chore: Upgrade to Laravel 12`
+- [x] Icônes Hugeicons : les 137 noms utilisés (et les noms dynamiques) existent dans la v2
+- [x] `HasUuids` sur `App\Models\Script` : UUIDv7 sans impact (colonne `uuid`, rien ne dépend de la v4)
+- [x] Fil d'Ariane (breadcrumbs) affiché sur toutes les pages (tests de rendu)
+- [x] Journal d'audit alimenté
+- [x] Tests corrigés : `UniqueScheduledTimePerRemoteServerTest` mockait toute la façade `Auth`, incompatible avec l'audit v2 → `actingAs()`
+- [x] Rector (types génériques `HasOne`, types de closures) et PHPStan (2 `ignoreErrors` obsolètes retirés)
+- [x] Suite de tests (1135) et PHPStan au vert
+- [x] Commit : `chore: Upgrade to Laravel 12`
+- [x] **Mise à jour de sécurité** (non prévue au départ) : `composer audit` signalait des failles antérieures au chantier (`phpseclib` 3.0.47 utilisé par tous les backups SSH, `laravel/reverb` 1.6.1, `aws-sdk-php`, `psysh`…). `composer update` dans les contraintes : `phpseclib` 3.0.59, Reverb 1.15, Laravel 12.77, `firebase/php-jwt` 7 ; `composer audit` propre. Correctifs de style imposés par les nouvelles versions de Pint et Duster
+- [x] Commit : `chore: Update dependencies for security fixes`
 
 ## 3. Laravel 13 — 1 j
 
