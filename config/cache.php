@@ -68,4 +68,18 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'vanguard'), '_') . '_cache_'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | Laravel 13 recommends false (no PHP objects unserialized from the cache).
+    | Kept at true for now: Laravel Pulse caches query results that contain
+    | objects, and its dashboard cards would break. Vanguard's own code only
+    | caches scalars and arrays.
+    |
+    */
+
+    'serializable_classes' => true,
+
 ];

@@ -12,6 +12,18 @@ return [
 
     'encrypt' => env('SESSION_ENCRYPT', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Session Serialization
+    |--------------------------------------------------------------------------
+    |
+    | Laravel 13 defaults to "json". Kept at "php", the previous behaviour:
+    | changing it would invalidate every active session on deployment.
+    |
+    */
+
+    'serialization' => 'php',
+
     'files' => storage_path('framework/sessions'),
 
     'connection' => env('SESSION_CONNECTION'),
