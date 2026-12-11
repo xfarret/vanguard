@@ -1,10 +1,17 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\FeatureServiceProvider;
+use App\Providers\HorizonServiceProvider;
+use App\Providers\ServerConnectionServiceProvider;
+use App\Providers\VoltServiceProvider;
+use Laravel\Sanctum\SanctumServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\FeatureServiceProvider::class,
-    App\Providers\HorizonServiceProvider::class,
-    App\Providers\ServerConnectionServiceProvider::class,
-    App\Providers\VoltServiceProvider::class,
-    Laravel\Sanctum\SanctumServiceProvider::class,
+    AppServiceProvider::class,
+    FeatureServiceProvider::class,
+    HorizonServiceProvider::class,
+    ServerConnectionServiceProvider::class,
+    VoltServiceProvider::class,
+    SanctumServiceProvider::class,
 ];

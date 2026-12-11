@@ -2,25 +2,46 @@
 
 declare(strict_types=1);
 
+use Rector\Carbon\Rector\FuncCall\DateFuncCallToCarbonRector;
+use Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector;
 use Rector\CodingStyle\Rector\String_\SimplifyQuoteEscapeRector;
 use Rector\CodingStyle\Rector\Use_\SeparateMultiUseImportsRector;
 use Rector\Config\RectorConfig;
 use Rector\CustomRules\ReplaceModelAttributesRector;
+use Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector;
 use Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector;
 use Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector;
 use Rector\EarlyReturn\Rector\Return_\PreparedValueToEarlyReturnRector;
 use Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector;
+use Rector\Php70\Rector\FunctionLike\ExceptionHandlerTypehintRector;
+use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 use Rector\Set\ValueObject\LevelSetList;
 use Rector\Set\ValueObject\SetList;
+use Rector\TypeDeclaration\Rector\ClassMethod\StrictArrayParamDimFetchRector;
+use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
+use RectorLaravel\Rector\ArrayDimFetch\ServerVariableToRequestFacadeRector;
+use RectorLaravel\Rector\Class_\ReplaceQueueTraitsWithQueueableRector;
 use RectorLaravel\Rector\ClassMethod\AddGenericReturnTypeToRelationsRector;
+use RectorLaravel\Rector\ClassMethod\MakeModelAttributesAndScopesProtectedRector;
 use RectorLaravel\Rector\ClassMethod\MigrateToSimplifiedAttributeRector;
+use RectorLaravel\Rector\ClassMethod\RelationTableStringToPivotClassRector;
 use RectorLaravel\Rector\Expr\AppEnvironmentComparisonToParameterRector;
+use RectorLaravel\Rector\FuncCall\AppToResolveRector;
+use RectorLaravel\Rector\FuncCall\SleepFuncToSleepStaticCallRector;
+use RectorLaravel\Rector\FuncCall\UnlinkFuncCallToFileFacadeDeleteRector;
+use RectorLaravel\Rector\MethodCall\EloquentOrderByToLatestOrOldestRector;
 use RectorLaravel\Rector\MethodCall\EloquentWhereTypeHintClosureParameterRector;
+use RectorLaravel\Rector\MethodCall\RedirectRouteToToRouteHelperRector;
 use RectorLaravel\Rector\MethodCall\UseComponentPropertyWithinCommandsRector;
 use RectorLaravel\Rector\MethodCall\ValidationRuleArrayStringValueToArrayRector;
+use RectorLaravel\Rector\StaticCall\CarbonToDateFacadeRector;
+use RectorLaravel\Rector\StaticCall\DispatchToHelperFunctionsRector;
 use RectorLaravel\Set\LaravelSetList;
 
 return static function (RectorConfig $rectorConfig): void {
@@ -76,27 +97,27 @@ return static function (RectorConfig $rectorConfig): void {
         // New findings after the Rector 1 -> 2 upgrade (107 files on 2026-12-10).
         // Skipped to keep the Laravel upgrade focused; to review in a dedicated pass
         // once on Laravel 13 (see docs/upgrade-laravel-13-todo.md).
-        \Rector\Carbon\Rector\FuncCall\DateFuncCallToCarbonRector::class,
-        \Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector::class,
-        \Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector::class,
-        \Rector\Php70\Rector\FunctionLike\ExceptionHandlerTypehintRector::class,
-        \Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector::class,
-        \Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector::class,
-        \Rector\TypeDeclaration\Rector\ClassMethod\StrictArrayParamDimFetchRector::class,
-        \Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector::class,
-        \Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector::class,
-        \Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector::class,
-        \RectorLaravel\Rector\ArrayDimFetch\ServerVariableToRequestFacadeRector::class,
-        \RectorLaravel\Rector\ClassMethod\MakeModelAttributesAndScopesProtectedRector::class,
-        \RectorLaravel\Rector\ClassMethod\RelationTableStringToPivotClassRector::class,
-        \RectorLaravel\Rector\Class_\ReplaceQueueTraitsWithQueueableRector::class,
-        \RectorLaravel\Rector\FuncCall\AppToResolveRector::class,
-        \RectorLaravel\Rector\FuncCall\SleepFuncToSleepStaticCallRector::class,
-        \RectorLaravel\Rector\FuncCall\UnlinkFuncCallToFileFacadeDeleteRector::class,
-        \RectorLaravel\Rector\MethodCall\EloquentOrderByToLatestOrOldestRector::class,
-        \RectorLaravel\Rector\MethodCall\RedirectRouteToToRouteHelperRector::class,
-        \RectorLaravel\Rector\StaticCall\CarbonToDateFacadeRector::class,
-        \RectorLaravel\Rector\StaticCall\DispatchToHelperFunctionsRector::class,
+        DateFuncCallToCarbonRector::class,
+        FunctionFirstClassCallableRector::class,
+        RemoveNullArgOnNullDefaultParamRector::class,
+        ExceptionHandlerTypehintRector::class,
+        ClosureToArrowFunctionRector::class,
+        ArrayToFirstClassCallableRector::class,
+        StrictArrayParamDimFetchRector::class,
+        ClosureReturnTypeRector::class,
+        AddArrayFunctionClosureParamTypeRector::class,
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
+        ServerVariableToRequestFacadeRector::class,
+        MakeModelAttributesAndScopesProtectedRector::class,
+        RelationTableStringToPivotClassRector::class,
+        ReplaceQueueTraitsWithQueueableRector::class,
+        AppToResolveRector::class,
+        SleepFuncToSleepStaticCallRector::class,
+        UnlinkFuncCallToFileFacadeDeleteRector::class,
+        EloquentOrderByToLatestOrOldestRector::class,
+        RedirectRouteToToRouteHelperRector::class,
+        CarbonToDateFacadeRector::class,
+        DispatchToHelperFunctionsRector::class,
     ]);
 
     $rectorConfig->importNames();

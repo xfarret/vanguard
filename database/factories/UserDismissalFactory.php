@@ -7,7 +7,7 @@ use App\Models\UserDismissal;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\UserDismissal>
+ * @extends Factory<UserDismissal>
  */
 class UserDismissalFactory extends Factory
 {

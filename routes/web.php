@@ -6,6 +6,7 @@ use App\Http\Controllers\BackupTasks;
 use App\Http\Controllers\BackupTasks\TriggerRunWebhookController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\RemoteServers;
+use App\Http\Controllers\Scripts\EditController;
 use App\Http\Controllers\Tags;
 use App\Http\Middleware\UserLanguage;
 use App\Livewire\Admin\IPChecker\IPCheckerPage;
@@ -24,6 +25,7 @@ use App\Livewire\Profile\MFAPage;
 use App\Livewire\Profile\QuietModePage;
 use App\Livewire\Profile\SessionsPage;
 use App\Livewire\Profile\YearInReviewPage;
+use App\Livewire\Scripts\Create;
 use App\Livewire\StatisticsPage;
 use Illuminate\Support\Facades\Route;
 
@@ -68,9 +70,9 @@ Route::middleware([UserLanguage::class, 'auth', 'two-factor', 'account-disabled'
     });
 
     Route::prefix('scripts')->group(function () {
-        Route::get('/', \App\Livewire\Scripts\Index::class)->name('scripts.index');
-        Route::get('create', \App\Livewire\Scripts\Create::class)->name('scripts.create');
-        Route::get('edit/{script}', \App\Http\Controllers\Scripts\EditController::class)
+        Route::get('/', App\Livewire\Scripts\Index::class)->name('scripts.index');
+        Route::get('create', Create::class)->name('scripts.create');
+        Route::get('edit/{script}', EditController::class)
             ->name('scripts.edit')
             ->middleware('can:update,script');
     });

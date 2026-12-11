@@ -14,10 +14,10 @@
         <!-- Main toast container -->
         <div x-show="toast.isVisible"
              x-init="$nextTick(() => toast.show($el))"
-             @if($alignment->is('bottom'))
+             @if ($alignment->is('bottom'))
                  x-transition:enter-start="translate-y-12 opacity-0"
              x-transition:enter-end="translate-y-0 opacity-100"
-             @elseif($alignment->is('top'))
+             @elseif ($alignment->is('top'))
                  x-transition:enter-start="-translate-y-12 opacity-0"
              x-transition:enter-end="translate-y-0 opacity-100"
              @else
@@ -71,7 +71,7 @@
                         <p x-text="toast.message"
                            class="text-sm font-medium text-white"></p>
                     </div>
-                    @if($closeable)
+                    @if ($closeable)
                         <div class="absolute top-2 right-2">
                             <button @click="toast.dispose()"
                                     class="text-white text-opacity-75 hover:text-opacity-100 focus:outline-none focus:text-opacity-100 transition-opacity duration-200"
