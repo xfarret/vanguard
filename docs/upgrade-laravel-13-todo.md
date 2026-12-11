@@ -68,26 +68,29 @@ Cocher au fil de l'eau (`[x]`). Estimation totale : **~5 j** (4 à 7 j).
 - [x] **Mise à jour de sécurité** (non prévue au départ) : `composer audit` signalait des failles antérieures au chantier (`phpseclib` 3.0.47 utilisé par tous les backups SSH, `laravel/reverb` 1.6.1, `aws-sdk-php`, `psysh`…). `composer update` dans les contraintes : `phpseclib` 3.0.59, Reverb 1.15, Laravel 12.77, `firebase/php-jwt` 7 ; `composer audit` propre. Correctifs de style imposés par les nouvelles versions de Pint et Duster
 - [x] Commit : `chore: Update dependencies for security fixes`
 
-## 3. Laravel 13 — 1 j
+## 3. Laravel 13 — 1 j ✅ (2026-12-11)
 
 ### Dépendances
-- [ ] `laravel/framework: ^13.0`
-- [ ] `laravel/tinker: ^3.0`
-- [ ] Pest 4 ou 5, PHPUnit 12
-- [ ] `composer update -W` sans conflit
+- [x] `laravel/framework: ^13.0` → 13.46.0
+- [x] `laravel/tinker: ^3.0` → 3.2.0
+- [x] Pest 4 (4.7.8), PHPUnit 12 (12.5)
+- [x] `barryvdh/laravel-debugbar` 3 → 4 (dev uniquement ; la v3 n'accepte pas Laravel 13, config non publiée)
+- [x] `composer update -W` sans conflit ; Livewire reste en 3.8.14 ; `composer audit` propre
 
 ### Configuration
-- [ ] Comparer `config/` au squelette Laravel 13
-- [ ] Définir `SESSION_COOKIE`, `CACHE_PREFIX` et `REDIS_PREFIX` avec les valeurs actuelles (`.env`, `.env.example`, `.env.example.ci`)
-- [ ] Décider de `session.serialization` (`json` par défaut : invalide les sessions en cours)
-- [ ] Vérifier `cache.serializable_classes` (le cache ne stocke que des scalaires et des tableaux)
-- [ ] CSRF : garder `validateCsrfTokens` (alias déprécié) ou passer à `preventRequestForgery` dans `bootstrap/app.php`
+- [x] Comparer `config/` au squelette Laravel 13 (tous les fichiers du squelette existent déjà)
+- [x] ~~Définir `SESSION_COOKIE`, `CACHE_PREFIX` et `REDIS_PREFIX`~~ : inutile, `config/session.php`, `config/cache.php` et `config/database.php` définissent déjà ces valeurs ; les nouveaux défauts de Laravel 13 ne s'appliquent pas, pas de déconnexion
+- [x] `session.serialization` : explicitement `php` (comportement actuel ; `json` invaliderait toutes les sessions au déploiement)
+- [x] `cache.serializable_classes` : explicitement `true` (comportement actuel). `false` casserait les cartes Laravel Pulse, qui mettent en cache des objets ; le code de Vanguard ne met en cache que des scalaires et tableaux
+- [x] CSRF : `validateCsrfTokens` → `preventRequestForgery` dans `bootstrap/app.php` (strictement équivalent ; la vérification d'origine `Sec-Fetch-Site` s'applique dans les deux cas)
 
 ### Vérifications
-- [ ] Pagination : tags, backup tasks, remote servers, audit log, admin users
-- [ ] `php artisan about` sans erreur
-- [ ] Suite de tests et PHPStan au vert
-- [ ] Commit : `chore: Upgrade to Laravel 13`
+- [x] Pagination : thème Tailwind de Livewire et vues Tailwind publiées, non concernées par le renommage des vues Bootstrap
+- [x] `Js::from` n'échappe plus l'Unicode : sans impact (graphiques des statistiques, aucun test ne dépend de l'ancien format)
+- [x] Aucun usage de `upsert`, `JobAttempted`, `QueueBusy`, fabriques `Str`, `withoutGlobalScope`
+- [x] `php artisan about` sans erreur
+- [x] Suite de tests (1135) et PHPStan au vert ; Rector et style propres
+- [x] Commit : `chore: Upgrade to Laravel 13`
 
 ## 4. Recette fonctionnelle — 1 à 1,5 j
 
@@ -121,5 +124,6 @@ Cocher au fil de l'eau (`[x]`). Estimation totale : **~5 j** (4 à 7 j).
 ## Après
 
 - [ ] Ouvrir un chantier séparé pour Livewire 4
+- [ ] Évaluer `cache.serializable_classes => false` (recommandé par Laravel 13) en listant les classes nécessaires à Pulse, puis `session.serialization => json`
 - [ ] Réévaluer les 21 règles Rector 2 mises en `skip` dans `rector.php` (107 fichiers : façade `Date`, `to_route()`, fonctions fléchées, `Queueable`, scopes `protected`…)
 - [ ] Noter dans le README du fork qu'il diverge de l'upstream (Laravel 13 contre 11)
