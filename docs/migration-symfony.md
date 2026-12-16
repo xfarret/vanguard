@@ -11,8 +11,8 @@
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Objectif**            | Aligner Vanguard sur la stack de l'équipe (Symfony) et réutiliser les composants maison, en premier lieu l'**orchestrateur** de tâches (Symfony Scheduler + Messenger).                  |
 | **Faisable ?**          | Oui, mais c'est une **réécriture**, pas une conversion : Livewire, Blade et Eloquent n'ont pas d'équivalent direct.                                                                       |
-| **Approche**            | Nouveau projet Symfony 8 construit à côté, sur **le même schéma PostgreSQL**, brique par brique. L'application Laravel tourne jusqu'à la bascule.                                        |
-| **Effort estimé**       | **~73 à 110 jours-homme**, soit 3,5 à 5,5 mois pour une personne. L'interface en représente environ 40 %.                                                                                    |
+| **Approche**            | Nouveau projet Symfony 8 (branche `symfony`) sur **le même schéma PostgreSQL**, développé et testé en local sur une copie de la production. **Bascule unique**, sans cohabitation : Laravel tourne seul jusque-là. |
+| **Effort estimé**       | **~65 à 99 jours-homme**, soit 3 à 5 mois pour une personne. L'interface en représente environ 30 %.                                                                                    |
 | **Ce qui se réutilise** | La logique du moteur de sauvegarde (Flysystem, phpseclib, AWS SDK et les commandes `pg_dump`/`openssl` restent les mêmes), le schéma de base, les données.                               |
 | **Gain principal**      | La planification de Vanguard disparaît au profit de l'orchestrateur, qui gère déjà les plannings dynamiques.                                                                            |
 | **Risques principaux**  | Volume de l'interface (72 composants Livewire), reprise des secrets chiffrés avec la clé Laravel (`APP_KEY`), parité fonctionnelle sans suite de tests réutilisable.                    |
@@ -58,7 +58,7 @@ Le **moteur de sauvegarde** est le code le moins lié à Laravel : il dépend su
 
 ### Nouveau projet ou conversion sur place
 
-**Nouveau projet.** Laravel et Symfony ne peuvent pas cohabiter proprement dans le même noyau. Un projet séparé permet de livrer par étapes sans casser l'application en production.
+**Nouveau projet.** Laravel et Symfony ne peuvent pas cohabiter proprement dans le même noyau. Un projet séparé permet de développer et de tester longuement sans toucher à l'application en production.
 
 ### Base de données : garder le schéma
 
@@ -81,8 +81,7 @@ Plusieurs colonnes sont chiffrées par `Crypt`, avec `APP_KEY` (AES-256-CBC + HM
 
 Deux options :
 
-- **A (recommandée) :** une commande de reprise qui déchiffre avec `APP_KEY` et rechiffre au format Symfony (`secrets` + `sodium`, ou un type Doctrine chiffré). Elle tourne une seule fois, au moment de la bascule.
-- **B :** réimplémenter le déchiffreur Laravel dans Symfony (une cinquantaine de lignes : payload JSON base64 `iv`/`value`/`mac`). Plus simple, mais garde le format Laravel indéfiniment.
+Comme il n'y a pas de cohabitation, une **commande de reprise** (`app:import-from-laravel`) déchiffre ces colonnes avec `APP_KEY` et les rechiffre au format Symfony. Elle est rejouée sur chaque copie locale, puis lancée une seule fois sur la production, au moment de la bascule. Symfony n'a jamais besoin de lire le format Laravel en fonctionnement normal.
 
 Les **fichiers de sauvegarde** ne sont pas concernés : leur chiffrement passe par `openssl` sur le serveur distant, indépendamment du framework. Les sauvegardes existantes restent restaurables (voir [restore-postgresql-dump.md](restore-postgresql-dump.md)).
 
@@ -297,24 +296,25 @@ Le front actuel (Tailwind 3, Chart.js, Tippy, Vite) se réutilise avec **Symfony
 
 ## Plan de migration
 
-| Étape | Contenu                                                                                                                                                                        | Effort      |
-| ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-|     0 | **Cadrage** : choix de l'interface, conventions de la stack, intégration de l'orchestrateur. Projet Symfony 8, CI, qualité (PHPStan, Rector, CS).                               | 3 à 5 j     |
-|     1 | **Découplage du moteur dans Laravel** (facultatif mais conseillé) : DTO en entrée, `LoggerInterface`, sans façades. Livrable en production, sans risque.                       | 4 à 6 j     |
-|     2 | **Domaine Doctrine** : entités mappées sur le schéma existant, repositories, migration de base. Reprise des secrets (commande de rechiffrement).                                | 6 à 9 j     |
-|     3 | **Moteur de sauvegarde en bundle** : port du code découplé, tests unitaires sur base et SFTP de test.                                                                          | 6 à 9 j     |
-|    4a | **Orchestrateur en bundle** : extraction du code commun à l'autre application, corrections (voir [orchestrateur-analyse.md](orchestrateur-analyse.md)). Profite aux deux projets. | 4 à 6 j     |
-|    4b | **Planification** : `CronTask` par `BackupTask` (listener), `RunBackupTaskMessage` et son handler, verrous, tâches de maintenance. Premières sauvegardes réelles depuis Symfony. | 3 à 5 j     |
-|     5 | **Notifications** : Mailer (21 mails) et Notifier (5 canaux), logs en direct via Mercure.                                                                                      | 5 à 7 j     |
-|     6 | **Sécurité** : connexion, `scheb/2fa-bundle`, OAuth, suspensions, état du compte, Voters.                                                                                      | 6 à 10 j    |
-|     7 | **API Platform** : 7 ressources, jetons existants, limites de débit, compatibilité du format.                                                                                  | 6 à 9 j     |
-|     8 | **Interface** : 72 composants, selon l'option retenue.                                                                                                                         | 25 à 35 j   |
-|     9 | **Recette et bascule** : parité fonctionnelle, reprise en préproduction, arrêt des workers Laravel, démarrage des workers Symfony, suppression des tables Laravel.               | 5 à 8 j     |
-|       | **Total**                                                                                                                                                                      | **73 à 110 j** |
+Le plan détaillé, avec les décisions prises, est dans [migration-symfony-todo.md](migration-symfony-todo.md). Ce chantier ne modifie que la branche `symfony` : les branches Laravel (`main`, `upgrade13`) sont gérées à part.
+
+| Étape | Contenu                                                                                                                                       | Effort      |
+| ----: | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+|     0 | **Décisions et socle** : projet Symfony 8, CI, qualité, inventaire des comportements implicites, matrice de parité.                            | 3 à 5 j     |
+|     1 | **Domaine Doctrine** : entités mappées sur le schéma existant, repositories, migration de base. Lecture des secrets Laravel, commande de rechiffrement. | 6 à 9 j     |
+|     2 | **Moteur de sauvegarde, découplé et porté** dans `src/BackupEngine/` : DTO en entrée, `LoggerInterface`, sans dépendance au reste de l'application. | 8 à 12 j    |
+|    3a | **Orchestrateur intégré**, isolé pour devenir un bundle plus tard, avec ses corrections (voir [orchestrateur-analyse.md](orchestrateur-analyse.md)). | 3 à 5 j     |
+|    3b | **Planification** : `CronTask` par `BackupTask` (créées par la reprise, puis tenues à jour par un listener), `RunBackupTaskMessage`, verrous, maintenance. | 2 à 4 j     |
+|     4 | **Notifications et workers** : Mailer, Notifier (5 canaux), Mercure (remplace Reverb), workers Messenger (remplacent Horizon).               | 6 à 8 j     |
+|     5 | **Sécurité** : connexion, `scheb/2fa-bundle`, OAuth, suspensions, état du compte, Voters.                                                     | 6 à 10 j    |
+|     6 | **API Platform** : 7 ressources au format JSON actuel, jetons existants, limites de débit.                                                    | 6 à 9 j     |
+|     7 | **Interface** : Twig + Live Components, sans Spotlight, Pulse ni la page Experiments.                                                          | 20 à 28 j   |
+|     8 | **Recette longue, répétition et bascule** : en local, puis répétition sur le VPS, puis bascule nginx vers le nouveau répertoire.              | 5 à 8 j     |
+|       | **Total**                                                                                                                                     | **65 à 99 j** |
 
 Les tests s'écrivent à chaque étape. Les 152 fichiers Pest servent de **liste des comportements à couvrir**, mais leur code n'est pas réutilisable.
 
-À partir de l'**étape 4**, les sauvegardes peuvent tourner depuis Symfony alors que l'interface Laravel sert encore à les configurer. Les deux applications partagent la même base. Il faut alors couper le scheduler et les workers de sauvegarde côté Laravel pour éviter les doubles exécutions.
+Pas de cohabitation : Symfony reste en local jusqu'à la bascule. Le jour J, Laravel est arrêté (scheduler, Horizon, Reverb), la base est reprise par les migrations Doctrine et `app:import-from-laravel`, puis nginx pointe sur le nouveau répertoire. Le retour arrière consiste à restaurer le dump du jour J et à rétablir le lien nginx vers Laravel.
 
 ## Risques
 
@@ -322,10 +322,10 @@ Les tests s'écrivent à chaque étape. Les 152 fichiers Pest servent de **liste
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Volume et durée de l'interface                                 | Commencer par EasyAdmin pour les CRUD, et ne réécrire à la main que les écrans à forte valeur              |
 | Comportements implicites perdus (scopes, observers, accesseurs) | Lister les observers, événements de modèle et casts avant l'étape 2. S'appuyer sur les tests Pest comme spécification |
-| Double exécution pendant la cohabitation                       | Une seule application planifie à la fois. Verrou par tâche partagé (Lock sur Redis ou PostgreSQL)          |
+| Écart entre la copie locale et la production au jour J          | Rafraîchir régulièrement la copie locale. Noter chaque évolution Laravel à reporter. Répétition générale sur le VPS avec une copie du jour |
 | Secrets illisibles après la bascule                            | Commande de rechiffrement testée sur une copie de la production. Garder `APP_KEY` en lieu sûr              |
 | 2FA : appareils de confiance et codes de secours               | Reprendre les secrets TOTP. Accepter que les appareils de confiance soient revalidés                       |
-| Clients d'API cassés                                           | Format `json` compatible, ou `/api/v2` avec une période de recouvrement                                    |
+| Clients d'API cassés                                           | Format JSON actuel reproduit, vérifié route par route contre Laravel sur la même copie de base             |
 | Fin de la synchronisation avec Vanguard d'origine              | Décision assumée. Repérer avant de partir les correctifs du projet d'origine qu'il faut encore récupérer   |
 
 ## Questions ouvertes

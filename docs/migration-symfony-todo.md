@@ -1,89 +1,105 @@
 # Plan d'action : migration de Vanguard vers Symfony 8
 
 Suivi d'exécution de l'étude [migration-symfony.md](migration-symfony.md). L'orchestrateur est analysé dans [orchestrateur-analyse.md](orchestrateur-analyse.md).
-Cocher au fil de l'eau (`[x]`). Estimation totale : **~73 à 110 jours-homme**.
+Cocher au fil de l'eau (`[x]`). Estimation totale : **~65 à 99 jours-homme**.
 
 ## Règles du chantier
 
-1. **L'application Laravel reste en production** jusqu'à la bascule (étape 9). Elle ne reçoit plus que des correctifs. Chaque correctif est noté dans la section [Correctifs Laravel à reporter](#correctifs-laravel-à-reporter).
-2. **Les deux applications partagent la même base PostgreSQL.** Symfony ne modifie le schéma qu'avec des migrations **additives** (nouvelles colonnes ou tables), que Laravel ignore, jusqu'à la bascule.
-3. **Une seule application planifie et exécute les sauvegardes à la fois.** Le passage se fait au jalon 1, en une fois.
-4. **Chaque étape a un critère de fin** (« Terminé quand »). On ne passe pas à l'étape suivante tant qu'il n'est pas rempli.
-5. **Les tests Pest sont la spécification.** Pour chaque domaine porté, les comportements couverts par les tests Pest sont réécrits en tests Symfony.
+1. **Ce chantier ne touche que la branche `symfony`.** Les branches Laravel (`main` en production, `upgrade13` en préproduction) sont gérées à part, hors de ce plan. Le code Laravel n'y est que **lu**, comme référence.
+2. **Pas de cohabitation.** La version Symfony est développée et testée **en local**, sur une copie de la base de production, aussi longtemps que nécessaire. Laravel reste seul en production jusqu'à la **bascule unique** (étape 8) : le code Symfony est déployé dans un nouveau répertoire du VPS, nginx pointe dessus, et le lien vers le code Laravel est désactivé.
+3. **100 % Symfony.** Horizon et Reverb sont abandonnés : files d'attente avec Messenger, planification avec Scheduler et l'orchestrateur, temps réel avec Mercure.
+4. **La base de production est reprise telle quelle** à la bascule. Tout ce qui la transforme (migrations Doctrine, rechiffrement des secrets, création des `CronTask`…) passe par des **commandes rejouables**, testées sur chaque nouvelle copie locale avant d'être lancées sur la production.
+5. **Chaque étape a un critère de fin** (« Terminé quand »). On ne passe pas à l'étape suivante tant qu'il n'est pas rempli.
+6. **Les tests Pest sont la spécification.** Pour chaque domaine porté, les comportements couverts par les tests Pest sont réécrits en tests Symfony.
 
 ## Vue d'ensemble
 
-| Étape | Contenu                                     | Effort    | Dépend de | Jalon                                                    |
-| ----: | ------------------------------------------- | --------- | --------- | -------------------------------------------------------- |
-|     0 | Décisions et socle Symfony                  | 3 à 5 j   | —         |                                                          |
-|     1 | Découplage du moteur, dans Laravel          | 4 à 6 j   | —         | livré en production Laravel                              |
-|     2 | Domaine Doctrine                            | 6 à 9 j   | 0         |                                                          |
-|     3 | Moteur de sauvegarde en bundle              | 6 à 9 j   | 1, 2      |                                                          |
-|    4a | Orchestrateur en bundle                     | 4 à 6 j   | 0         | livré aussi dans l'autre application                     |
-|    4b | Planification des sauvegardes               | 3 à 5 j   | 2, 3, 4a  |                                                          |
-|     5 | Notifications et logs                       | 5 à 7 j   | 4b        | **Jalon 1 : sauvegardes exécutées par Symfony en production** |
-|     6 | Sécurité et comptes                         | 6 à 10 j  | 2         |                                                          |
-|     7 | API Platform                                | 6 à 9 j   | 6         | **Jalon 2 : API servie par Symfony**                     |
-|     8 | Interface                                   | 25 à 35 j | 6         |                                                          |
-|     9 | Recette et bascule                          | 5 à 8 j   | tout      | **Jalon 3 : arrêt de Laravel**                           |
+| Étape | Contenu                                     | Effort    | Dépend de | Jalon (en local, sauf le dernier)                |
+| ----: | ------------------------------------------- | --------- | --------- | ------------------------------------------------ |
+|     0 | Décisions et socle Symfony                  | 3 à 5 j   | —         |                                                  |
+|     1 | Domaine Doctrine et reprise des données     | 6 à 9 j   | 0         |                                                  |
+|     2 | Moteur de sauvegarde, découplé et porté     | 8 à 12 j  | 1         |                                                  |
+|    3a | Orchestrateur intégré, prêt pour un bundle  | 3 à 5 j   | 0         |                                                  |
+|    3b | Planification des sauvegardes               | 2 à 4 j   | 1, 2, 3a  |                                                  |
+|     4 | Notifications, logs en direct, workers      | 6 à 8 j   | 3b        | **Jalon 1 : sauvegardes planifiées de bout en bout** |
+|     5 | Sécurité et comptes                         | 6 à 10 j  | 1         |                                                  |
+|     6 | API Platform                                | 6 à 9 j   | 5         | **Jalon 2 : API complète**                       |
+|     7 | Interface                                   | 20 à 28 j | 5         | **Jalon 3 : parité fonctionnelle**               |
+|     8 | Recette longue, répétition et bascule       | 5 à 8 j   | tout      | **Jalon 4 : Symfony en production**              |
 
-Les étapes 1 et 4a peuvent démarrer tout de suite, en parallèle de l'étape 0. Les étapes 7 et 8 peuvent avancer en parallèle si deux personnes travaillent sur le projet.
+L'étape 3a peut avancer en parallèle des étapes 1 et 2. Les étapes 6 et 7 peuvent avancer en parallèle si deux personnes travaillent sur le projet. La durée de la recette longue (étape 8) n'est pas comptée : c'est du temps calendaire, pas de l'effort de développement.
 
 ---
 
 ## 0. Décisions et socle Symfony : 3 à 5 j
 
-### Décisions à prendre (questions ouvertes de l'étude)
+### Décisions
 
-- [ ] **Interface** : Live Components + Twig, front séparé sur l'API, ou EasyAdmin + quelques pages Twig
-- [ ] **Emplacement du code** : nouveau dépôt (recommandé, la branche `main` reste celle de Laravel), ou dossier dans ce dépôt
-- [ ] **Orchestrateur** : qui porte son extraction en bundle, et quand l'autre application passe-t-elle au bundle ?
-- [ ] **Composants maison** réutilisés en plus de l'orchestrateur : authentification, utilisateurs, notifications, socle d'API
-- [ ] **Format de l'API** : garder le JSON actuel (clients existants) ou passer à `/api/v2`
-- [ ] **Fonctions abandonnées** pour réduire l'effort, parmi : Spotlight, Pulse, bandeau des nouveautés (`FetchNewFeatures`), « Year in review », page Experiments (Pennant), vérificateur d'IP de l'admin
-- [ ] **Hébergement** : même VPS, même PostgreSQL, même Redis ? Gestion des workers (systemd, Supervisor, conteneurs)
+- [x] **Interface** : **Twig + Live Components** (décidé le 2026-12-16)
+- [x] **Emplacement du code** : **branche `symfony` de ce dépôt**, qui ne contient que le code Symfony (décidé le 2026-12-16)
 
-### Inventaire avant de porter
+    | Branche     | Rôle                                   | Dans ce chantier                   |
+    | ----------- | -------------------------------------- | ---------------------------------- |
+    | `main`      | production (Laravel 11)                | hors chantier, non modifiée        |
+    | `upgrade13` | préproduction (Laravel 13)             | hors chantier, lue comme référence |
+    | `symfony`   | développement (poste de développement) | **seule branche modifiée**         |
 
-- [ ] Lister les **comportements implicites** des modèles, à reproduire dans Doctrine :
-  - [ ] `BackupTask::booted()` : génération de `webhook_token` à la création **et à la lecture** si absent
-  - [ ] événements, observers et listeners enregistrés dans `AppServiceProvider`
-  - [ ] casts (`encrypted`, dates, enums, JSON), accesseurs, scopes (`ready()`, `notPaused()`…)
-- [ ] Lister les **routes hors API** à garder : webhook `webhooks/backup-tasks/{token}/run`, callbacks OAuth, téléchargements
-- [ ] Construire la **matrice de parité** : une ligne par fichier de test Pest (152), avec le domaine et l'étape où il sera réécrit
+  - `symfony` n'est jamais fusionnée avec `main` ou `upgrade13`
+- [x] **Orchestrateur** : **intégré dans le projet**, dans un espace isolé prêt à devenir un bundle plus tard (décidé le 2026-12-16). Voir l'étape 3a
+- [x] **Composants maison** : **aucun autre** que l'orchestrateur pour le moment (décidé le 2026-12-16)
+- [x] **Format de l'API** : **JSON actuel conservé, servi par API Platform** (décidé le 2026-12-16). Voir l'étape 6
+- [x] **Fonctions** (décidé le 2026-12-16) :
+  - abandonnées : **Spotlight**, **Pulse**, **page Experiments** (Pennant, aucune expérience définie)
+  - gardées : **« Year in review »**, **vérificateur d'IP** de l'admin
+  - reportée après la bascule : **bandeau des nouveautés** (`FetchNewFeatures`, `new_features.json`), voir [Après la migration](#après-la-migration)
+- [x] **Hébergement** : **rien ne change** : même VPS, même base PostgreSQL, même Redis (décidé le 2026-12-16)
+- [x] **Workers et temps réel** : **100 % Symfony**, Horizon et Reverb abandonnés (décidé le 2026-12-16). Voir l'étape 4
+- [x] **Mise en production** : **bascule unique, sans cohabitation**, après une longue période de tests en local. Nouveau répertoire sur le VPS, nginx pointé dessus, lien vers le code Laravel désactivé (décidé le 2026-12-16). Voir l'étape 8
+
+### Inventaire avant de porter ✅ (2026-12-16)
+
+Résultats : [inventaire-laravel.md](inventaire-laravel.md) et [matrice-parite.md](matrice-parite.md).
+
+- [x] **Comportements implicites** des modèles : événements (`webhook_token`, audit automatique sur 6 modèles), chiffrement (dont `remote_servers.database_password`, chiffré à la main et parfois en clair), scopes, attributs calculés, relations polymorphes
+- [x] **Règles métier dispersées** : compte suspendu, pause, une seule sauvegarde à la fois par serveur, heure unique par serveur, webhook, administrateurs, inscription
+- [x] **Configuration globale** : middlewares, CSRF, 404 JSON des webhooks, admin, Sentry ; canaux temps réel (5 canaux Reverb → topics Mercure)
+- [x] **Routes hors API** : 18 groupes de routes à porter avec les mêmes chemins (dont le webhook et les callbacks OAuth), 7 non portées
+- [x] **Matrice de parité** : 145 fichiers de tests, 1 221 tests. 137 fichiers à réécrire, 3 remplacés, 3 reportés, 2 non portés
+
+#### Décisions issues de l'inventaire
+
+- [x] **Sauvegarde bloquée par une autre sauvegarde sur le même serveur** : **abandonnée, comme aujourd'hui** (décidé le 2026-12-16). Voir l'étape 3b
+- [x] **Données sensibles dans `audit_logs`** : **purgées** par `app:import-from-laravel`, et exclues de l'audit Symfony (décidé le 2026-12-16). Voir l'étape 1
+- [x] **Heure unique par serveur** : **étendue aux tâches en cron personnalisé** (décidé le 2026-12-16). Voir l'étape 3b
 
 ### Socle Symfony
 
+- [ ] **Code Laravel de référence dans `laravel-legacy/`**, consultable à tout moment pendant le chantier, pour vérifier que le portage va dans le bon sens :
+  - [ ] Worktree Git **détaché** de `upgrade13` : `git worktree add --detach laravel-legacy upgrade13`. Détaché pour ne pas bloquer la branche `upgrade13` (elle reste utilisable ailleurs) et ne jamais la modifier
+  - [ ] `laravel-legacy/` ajouté au `.gitignore` de la branche `symfony` : il n'est jamais commité
+  - [ ] Mise à jour quand `upgrade13` évolue : `git fetch` puis `git -C laravel-legacy checkout --detach upgrade13`, et noter les changements dans [Évolutions Laravel à reporter](#évolutions-laravel-à-reporter)
+  - [ ] Exclu de tous les outils Symfony : autoload Composer, PHPStan, Rector, style de code, Deptrac, PHPUnit
+  - [ ] Peut être lancé en local (`composer install`, `.env` pointant sur la copie de base) pour comparer les comportements, notamment les réponses de l'API (étape 6)
+  - [ ] Supprimé après la bascule : `git worktree remove laravel-legacy`
+- [ ] Sur la branche `symfony` : retirer le code Laravel de la racine (en gardant `docs/`, `LICENSE` et le `README` à réécrire), puis installer le squelette à la racine
 - [ ] Projet Symfony 8 (`symfony new --webapp`), PHP 8.4 ou plus
 - [ ] Conventions de la stack : structure des dossiers, namespaces, outils de qualité (PHPStan, Rector, style de code), hooks Git
-- [ ] Environnement local : PostgreSQL (**copie anonymisée** de la base de production), Redis, Mailpit
-- [ ] Composants : Doctrine, Messenger (transports Redis), Scheduler, Lock, Mailer, Notifier, Cache, Monolog, suivi d'erreurs (Sentry)
-- [ ] CI : tests, analyse statique, style de code, sur la même base de test que Laravel (`compose.testing.yaml`)
+- [ ] Environnement local (`compose.yaml`) : PostgreSQL, Redis, **Mercure**, Mailpit, MinIO (ou Garage) et un serveur SFTP de test
+- [ ] Composants : Doctrine, Messenger (transports Redis), Scheduler, Lock, Mailer, Notifier, Mercure, Cache, Monolog, suivi d'erreurs (Sentry)
+- [ ] CI : tests, analyse statique, style de code, avec une base de test dédiée
 - [ ] Front : AssetMapper ou Vite (`pentatrion/vite-bundle`), Tailwind 3, Chart.js, Tippy (repris de `package.json`)
 
-**Terminé quand :** les décisions sont notées dans l'étude, le socle tourne en local et la CI passe sur un projet vide.
+**Terminé quand :** le socle tourne en local (application, base, Redis, Mercure, Mailpit) et la CI passe sur un projet vide.
 
 ---
 
-## 1. Découplage du moteur, dans Laravel : 4 à 6 j
+## 1. Domaine Doctrine et reprise des données : 6 à 9 j
 
-Se fait dans **ce projet**, sur une branche partant de `main`, et part en production Laravel. L'objectif est que `app/Services/Backup` puisse être copié dans un bundle presque sans modification.
+### Copie locale de la base de production
 
-- [ ] DTO d'entrée `BackupContext` : serveur (hôte, port, utilisateur, clé, tunnel SSH), base (type, nom, utilisateur, mot de passe), chemins, destination, chiffrement, préfixe, rétention
-- [ ] `AbstractBackupTask`, `DatabaseBackupTask` et `FileBackupTask` reçoivent le DTO et non plus le modèle `BackupTask`
-- [ ] Remplacer la façade `Log` (7 usages) par `Psr\Log\LoggerInterface` injecté
-- [ ] Sortir la façade `Mail` du moteur : l'envoi passe par le job, après le retour du moteur
-- [ ] Interface `BackupLogWriter` pour l'écriture de `BackupTaskLog` et le streaming des logs, implémentée côté Laravel
-- [ ] Interface `DestinationFactory` pour construire `Local`, `S3` et `Sftp` à partir d'une `BackupDestination`
-- [ ] Tests unitaires du moteur **sans base de données** (DTO en entrée, faux SFTP et fausse destination)
-- [ ] Vérification : `grep -r "Illuminate\|App\\\\Models" app/Services/Backup` ne renvoie plus rien
-- [ ] Suite Pest au vert, déploiement en production, une semaine de sauvegardes sans régression
-
-**Terminé quand :** le moteur ne dépend plus de Laravel et tourne en production depuis une semaine.
-
----
-
-## 2. Domaine Doctrine : 6 à 9 j
+- [ ] Procédure de rafraîchissement : dump de production (`pg_dump -Fc`), restauration en local (voir [restore-postgresql-dump.md](restore-postgresql-dump.md))
+- [ ] Désactiver les envois réels sur la copie : `MAILER_DSN` vers Mailpit, flux de notification neutralisés, tâches de sauvegarde mises en pause par défaut, sauf celles pointant vers des serveurs et destinations de test
+- [ ] `APP_KEY` de production dans `.env.local` (jamais commitée), pour lire les secrets Laravel
 
 ### Entités, mappées sur les tables existantes
 
@@ -98,48 +114,83 @@ Se fait dans **ce projet**, sur une branche partant de `main`, et part en produc
 - [ ] `UserConnection`, `UserDismissal`, `UserSuspension`
 - [ ] Tables de paquets à garder : two-factor (laragear), audit (`simple-laravel-audit`)
 - [ ] Comportements de l'inventaire reproduits (événements Doctrine, méthodes d'entité, repositories)
+- [ ] Journal d'audit : listener Doctrine sur les 6 modèles audités, même format (`message`, `context`, `ip_address`, `guard`, `user_id`) pour que l'historique existant reste lisible. Colonnes exclues : celles de Laravel, **plus** `password`, toutes les colonnes chiffrées et les jetons
 
 ### Schéma
 
-- [ ] `doctrine:schema:validate` sans écart sur la copie de la base de production
-- [ ] Migration de base : `doctrine:migrations:version --add --all` sur le schéma actuel
-- [ ] Liste des tables propres à Laravel, à supprimer après la bascule : `jobs`, `failed_jobs`, `job_batches`, `cache`, `cache_locks`, `sessions`, `password_reset_tokens`, `pulse_*`, `migrations`…
+- [ ] Migration de base : `doctrine:migrations:version --add --all` sur le schéma Laravel **tel qu'il sera en production à la bascule** (y compris les migrations de `upgrade13`)
+- [ ] Les migrations Laravel ajoutées pendant le chantier sont notées dans [Évolutions Laravel à reporter](#évolutions-laravel-à-reporter) et reportées dans le mapping
+- [ ] `doctrine:schema:validate` sans écart sur la copie de production
+- [ ] Migration Doctrine de nettoyage, jouée à la bascule : suppression des tables propres à Laravel (`jobs`, `failed_jobs`, `job_batches`, `cache`, `cache_locks`, `sessions`, `password_reset_tokens`, `migrations`, `pulse_*`, `features`…)
 
-### Secrets chiffrés avec `APP_KEY`
+### Commande de reprise `app:import-from-laravel`
 
-- [ ] Type Doctrine `laravel_encrypted` qui lit le format Laravel (JSON base64 `iv` / `value` / `mac`, AES-256-CBC) : nécessaire tant que Laravel tourne
-- [ ] Colonnes concernées : `backup_destinations.s3_access_key`, `s3_secret_key`, `s3_bucket_name`, `custom_s3_endpoint` ; `backup_tasks.encryption_password` ; `remote_servers.database_password` ; secrets two-factor
-- [ ] Commande `app:secrets:reencrypt` (déchiffre avec `APP_KEY`, rechiffre au format Symfony), testée sur une copie, **à ne lancer qu'à la bascule**
+Commande **rejouable** (sans effet si elle a déjà été lancée), exécutée sur chaque nouvelle copie locale, puis une seule fois sur la production à la bascule. Elle s'enrichit au fil des étapes :
 
-**Terminé quand :** toutes les entités se chargent sans erreur depuis la copie de production, secrets compris, et les tests de repository passent.
+- [ ] Rechiffrement des secrets : déchiffre avec `APP_KEY` (format Laravel : JSON base64 `iv` / `value` / `mac`, AES-256-CBC), rechiffre au format Symfony
+  - `backup_destinations` : `s3_access_key`, `s3_secret_key`, `s3_bucket_name`, `custom_s3_endpoint`
+  - `backup_tasks.encryption_password`, `remote_servers.database_password`
+  - secrets TOTP et codes de secours (two-factor)
+- [ ] Création des `CronTask` (étape 3b)
+- [ ] Jour fixe des tâches hebdomadaires (étape 3b)
+- [ ] Purge des données sensibles de `audit_logs.context` : `password` des utilisateurs, colonnes chiffrées (`s3_access_key`, `s3_secret_key`, `s3_bucket_name`, `custom_s3_endpoint`, `encryption_password`, `database_password`) et jetons (`webhook_token`, `two_factor_verified_token`), dans les attributs, `old` et `new`
+- [ ] `remote_servers.database_password` : accepter les valeurs chiffrées **et** les valeurs restées en clair
+- [ ] `webhook_token` : générer les jetons manquants (remplace le remplissage à la lecture de Laravel)
+- [ ] Journal de ce qui a été fait, et code de sortie non nul en cas d'erreur
+
+**Terminé quand :** sur une copie fraîche, `doctrine:migrations:migrate` puis `app:import-from-laravel` passent sans erreur, toutes les entités se chargent, secrets compris, et les tests de repository passent.
 
 ---
 
-## 3. Moteur de sauvegarde en bundle : 6 à 9 j
+## 2. Moteur de sauvegarde, découplé et porté : 8 à 12 j
 
-- [ ] Package `vanguard/backup-engine` (ou le nom choisi), installable avec Composer
-- [ ] Port du code découplé à l'étape 1 : `Tasks/*`, `Destinations/*`, `Adapters/SFTPAdapter`, `Contracts/*`, exceptions
+Le moteur est porté directement dans Symfony, en le découplant au passage. Le code de référence est `app/Services/Backup` sur `upgrade13` (lu, non modifié).
+
+### Isolation, comme l'orchestrateur
+
+- [ ] Code dans `src/BackupEngine/` (namespace `App\BackupEngine`), qui **ne dépend d'aucune autre classe `App\`**. Règle vérifiée en CI (Deptrac, ou règle PHPStan)
+- [ ] DTO d'entrée `BackupContext` : serveur (hôte, port, utilisateur, clé, tunnel SSH), base (type, nom, utilisateur, mot de passe), chemins, destination, chiffrement, préfixe, rétention
+- [ ] `Psr\Log\LoggerInterface` à la place de la façade `Log` (7 usages)
+- [ ] Pas d'envoi de mail dans le moteur : les notifications partent du handler (étape 4)
+- [ ] Interface `BackupLogWriter` pour l'écriture de `BackupTaskLog` et la publication des logs, implémentée hors du moteur (Doctrine + Mercure)
+- [ ] Interface `DestinationFactory` pour construire `Local`, `S3` et `Sftp` à partir d'une `BackupDestination`
+
+### Portage
+
+- [ ] `Tasks/*` (`AbstractBackupTask`, `DatabaseBackupTask`, `FileBackupTask`), `Destinations/*`, `Adapters/SFTPAdapter`, `Contracts/*`, exceptions
 - [ ] Dépendances : `phpseclib/phpseclib` 3, `league/flysystem` 3, `league/flysystem-aws-s3-v3`, `aws/aws-sdk-php`
 - [ ] Commandes externes (`pg_dump -Fc -b`, `mysqldump`, `tar`, `openssl`) inchangées, pour que les sauvegardes restent restaurables par [restore-postgresql-dump.md](restore-postgresql-dump.md)
 - [ ] Timeout : `Process::setTimeout()` et commandes longues sur SFTP bornées par `BACKUP_JOB_TIMEOUT`
-- [ ] Tests d'intégration : PostgreSQL, MySQL, fichiers, vers local, S3 (MinIO ou Garage) et SFTP, avec et sans chiffrement
-- [ ] **Test de non-régression** : une sauvegarde faite par le bundle est restaurable de la même façon qu'une sauvegarde faite par Laravel (même nom de fichier, même format, même chiffrement)
 
-**Terminé quand :** le bundle fait une sauvegarde complète de chaque type vers chaque destination, depuis une commande Symfony de test.
+### Tests
+
+- [ ] Tests unitaires **sans base de données** (DTO en entrée, faux SFTP, fausse destination)
+- [ ] Tests d'intégration : PostgreSQL, MySQL, fichiers, vers local, S3 (MinIO ou Garage) et SFTP, avec et sans chiffrement
+- [ ] **Non-régression** : une sauvegarde faite par Symfony est restaurable de la même façon qu'une sauvegarde faite par Laravel (même nom de fichier, même format, même chiffrement)
+
+**Terminé quand :** le moteur fait une sauvegarde complète de chaque type vers chaque destination depuis une commande Symfony de test, et la CI confirme qu'il ne dépend d'aucune autre partie de l'application.
 
 ---
 
-## 4a. Orchestrateur en bundle : 4 à 6 j
+## 3a. Orchestrateur intégré, prêt à devenir un bundle : 3 à 5 j
 
-Voir [orchestrateur-analyse.md](orchestrateur-analyse.md). À faire avec l'équipe de l'autre application.
+Voir [orchestrateur-analyse.md](orchestrateur-analyse.md). Décision : l'orchestrateur est **intégré dans le projet**, mais écrit comme un bundle pour pouvoir l'extraire plus tard sans le réécrire.
 
-### Extraction
+### Isolation, pour une extraction future
 
-- [ ] Package `<organisation>/orchestrator-bundle` : `CronTask`, `ScheduleService`, `OrchestratorProvider`, `Orchestrator`, `CronJob`, `CronJobHandler`, dispatcher QUEUE
+- [ ] Code dans `src/Orchestrator/` (namespace `App\Orchestrator`), qui **ne dépend d'aucune autre classe `App\`**. Règle vérifiée en CI (Deptrac, ou règle PHPStan)
+- [ ] Configuration propre (`config/packages/orchestrator.yaml`), lue par une classe `Configuration`, comme dans un bundle
+- [ ] Le reste de Vanguard ne parle à l'orchestrateur que par ses interfaces et ses événements
+- [ ] Mapping Doctrine de `CronTask` dans `src/Orchestrator/` (table `cron_tasks`, créée par une migration Doctrine)
+
+### Reprise du code
+
+- [ ] Reprendre `CronTask`, `ScheduleService`, `OrchestratorProvider`, `Orchestrator`, `CronJob`, `CronJobHandler` et le dispatcher QUEUE
+- [ ] **Ne pas reprendre** le type API, `BigDataJobService`, `EventBigDataMessage`, `EtlJobType`, `JobOrigin` : ils sont propres à l'autre application
 - [ ] `CronTaskDispatcherInterface` (un service taggé par type) : le type API / BigData reste dans l'autre application
 - [ ] `CronJobDispatchingEvent` pour enrichir le message : `parent_job_id`, `big_data_job` et `user` passent dans un listener de l'autre application
 - [ ] `CronTaskMessageInterface` à la place de l'instanciation par réflexion selon le nombre de paramètres
-- [ ] Paramètres du bundle avec valeurs par défaut : `frequency`, `default_timezone`
+- [ ] Paramètres avec valeurs par défaut : `frequency`, `default_timezone`
 
 ### Corrections
 
@@ -154,44 +205,46 @@ Voir [orchestrateur-analyse.md](orchestrateur-analyse.md). À faire avec l'équi
 ### Validation
 
 - [ ] Tests : ajout, modification, pause, suppression d'une tâche pendant que le Scheduler tourne ; arrêt et redémarrage du worker avec une échéance manquée ; deux workers du Scheduler en même temps
-- [ ] L'autre application passe au bundle sans régression
+- [ ] Les corrections sont signalées à l'équipe de l'autre application
 
-**Terminé quand :** le bundle est publié en version 1.0 et utilisé en production par l'autre application.
+**Terminé quand :** l'orchestrateur tourne dans Vanguard, ses tests passent, et la CI confirme qu'il ne dépend d'aucune autre partie de l'application.
 
 ---
 
-## 4b. Planification des sauvegardes : 3 à 5 j
+## 3b. Planification des sauvegardes : 2 à 4 j
 
 ### Lien entre BackupTask et CronTask
 
-- [ ] Migration additive : `backup_tasks.cron_task_id`
-- [ ] Conversion en expression cron : `daily` + `time_to_run_at` → `MM HH * * *` ; `custom_cron_expression` → tel quel ; fuseau `UTC`
-- [ ] **Mode hebdomadaire** : choisir le jour (celui de `last_scheduled_weekly_run_at`, sinon de la dernière sauvegarde) et le stocker. Migration additive `backup_tasks.weekly_day`
-- [ ] Commande `app:backup-tasks:sync-cron` : **réconciliation** de toutes les `BackupTask` avec leurs `CronTask` (création, mise à jour, pause, suppression), idempotente
-- [ ] Planifier cette commande **chaque minute** tant que Laravel reste l'interface : les modifications faites par Laravel ne déclenchent pas les listeners Doctrine
-- [ ] Listener Doctrine `BackupTaskCronSyncListener` pour les modifications faites depuis Symfony
+- [ ] Migration Doctrine : `backup_tasks.cron_task_id`, `backup_tasks.weekly_day`
+- [ ] Conversion en expression cron : `daily` + `time_to_run_at` → `MM HH * * *` ; `weekly` → `MM HH * * <weekly_day>` ; `custom_cron_expression` → tel quel ; fuseau `UTC`
+- [ ] **Mode hebdomadaire** : `app:import-from-laravel` fixe le jour (celui de `last_scheduled_weekly_run_at`, sinon de la dernière sauvegarde)
+- [ ] `app:import-from-laravel` crée une `CronTask` pour chaque `BackupTask` existante
+- [ ] Listener Doctrine `BackupTaskCronSyncListener` : création, modification, pause et suppression d'une `BackupTask` répercutées sur sa `CronTask`
+- [ ] Contrainte de validation **« heure unique par serveur »**, pour **tous** les modes, cron personnalisé compris : refuser une tâche dont une exécution, sur les 366 prochains jours, tombe à la même minute qu'une exécution d'une autre tâche du même serveur. Les tâches existantes en conflit ne bloquent pas la reprise, mais devront être corrigées à leur prochaine modification
 
 ### Exécution
 
 - [ ] `RunBackupTaskMessage` (respecte `CronTaskMessageInterface`), routé sur le transport `backups`, `max_retries: 0`
-- [ ] `RunBackupTaskHandler` : verrou par tâche (Lock, TTL supérieur à `BACKUP_JOB_TIMEOUT`), statut `running` / `ready` mis à jour (l'interface Laravel l'affiche), appel du moteur, écriture de `BackupTaskLog`, `last_run_at`
+- [ ] `RunBackupTaskHandler` : verrou par tâche (Lock, TTL supérieur à `BACKUP_JOB_TIMEOUT`), statut `running` / `ready`, appel du moteur, écriture de `BackupTaskLog`, `last_run_at`
+- [ ] Conditions de lancement reprises de Laravel : compte de l'utilisateur suspendu, tâche en pause, **autre sauvegarde en cours sur le même serveur** (verrou par serveur distant). Dans ces trois cas, l'exécution est **abandonnée et journalisée**, sans nouvel essai, comme aujourd'hui
 - [ ] Lancement manuel : envoi direct de `RunBackupTaskMessage` (bouton, API `POST backup-tasks/{id}/run`, webhook)
 - [ ] Calcul de la prochaine exécution avec `CronExpressionTrigger` (le même que l'orchestrateur)
 
-### Maintenance et workers
+### Tâches de maintenance
 
-- [ ] Schedule statique pour les tâches de maintenance (voir l'étude), **désactivé tant que Laravel les exécute** : elles basculent à l'étape 9
-- [ ] Workers : un seul `messenger:consume scheduler_OrchestratorProvider` (et le schedule de réconciliation), N `messenger:consume backups`, avec `--time-limit` et `--memory-limit`, sous systemd ou Supervisor
+- [ ] Schedule statique `#[AsSchedule('maintenance')]` : les 8 tâches de l'étude (7 commandes Vanguard + purge des jetons expirés), sans `ExecuteScheduledBackupTasksCommand` ni `ResetInoperativeBackupTasksCommand` (remplacées) et sans `FetchNewFeatures` (reportée). Liste dans [inventaire-laravel.md](inventaire-laravel.md#7-commandes-artisan)
 
-**Terminé quand :** en préproduction, sur une copie de la base, chaque tâche part à l'heure prévue depuis Symfony, et une modification faite dans l'interface Laravel est prise en compte en moins de 2 minutes.
+**Terminé quand :** en local, chaque tâche part à l'heure prévue, une modification faite dans Symfony est prise en compte en moins d'une minute et demie, et deux exécutions de la même tâche ne se chevauchent jamais.
 
 ---
 
-## 5. Notifications et logs : 5 à 7 j
+## 4. Notifications, logs en direct et workers : 6 à 8 j
 
-### Mails liés aux sauvegardes (nécessaires au jalon 1)
+### Mails
 
-- [ ] `BackupTaskFailed`, `BackupTasks/OutputMail`, `BackupConnectionFailure`
+- [ ] Liés aux sauvegardes : `BackupTaskFailed`, `BackupTasks/OutputMail`, `BackupConnectionFailure`
+- [ ] Récapitulatif hebdomadaire : `User/SummaryBackupMail`
+- [ ] Serveurs distants : `RemoteServers/SuccessfullyRemovedKey`, `RemoteServers/FailedToRemoveKey`
 - [ ] Templates Twig repris des vues Blade, même rendu
 
 ### Flux de notification (Notifier)
@@ -200,63 +253,75 @@ Voir [orchestrateur-analyse.md](orchestrateur-analyse.md). À faire avec l'équi
 - [ ] Lecture de la configuration des `NotificationStream` (webhook, jeton, chat) et des préférences de chaque tâche (succès et/ou échec)
 - [ ] Respect du **quiet mode** de l'utilisateur
 
-### Logs en direct
+### Logs en direct : Mercure (remplace Reverb)
 
-- [ ] Mercure : publication des lignes de log pendant la sauvegarde (utile dès l'étape 8)
-- [ ] En mode hybride, l'interface Laravel ne reçoit plus le streaming Reverb : le log s'affiche à la fin (ou au rafraîchissement). À annoncer aux utilisateurs
+- [ ] Publication des lignes de log pendant la sauvegarde, et du statut de la tâche, sur un topic par tâche (`/backup-tasks/{id}`)
+- [ ] Topics privés : jeton JWT d'abonnement limité aux tâches de l'utilisateur
+- [ ] Remplace les événements `StreamBackupTaskLogEvent`, `CreatedBackupTaskLog`, `BackupTaskStatusChanged` et les canaux de `routes/channels.php`
 
-### Jalon 1 : sauvegardes exécutées par Symfony en production
+### Workers : Messenger (remplace Horizon)
 
-- [ ] Sauvegarde complète de la base de production
-- [ ] Déployer Symfony en production (workers seulement, pas d'interface)
-- [ ] Lancer `app:backup-tasks:sync-cron`, vérifier qu'il y a une `CronTask` par `BackupTask` active
-- [ ] **Dans Laravel** : retirer `ExecuteScheduledBackupTasksCommand` et `ResetInoperativeBackupTasksCommand` du scheduler, et faire passer le bouton « Lancer » et le webhook par Symfony (dispatch sur le transport `backups`, ou appel HTTP), puis déployer
-- [ ] Démarrer les workers Symfony
-- [ ] Surveiller pendant une semaine : chaque tâche s'exécute une fois et une seule, les notifications arrivent, les logs sont écrits
-- [ ] **Retour arrière** prêt : remettre les deux commandes dans le scheduler Laravel et arrêter les workers Symfony
+| Transport                         | Contenu                                                          | Workers |
+| --------------------------------- | ---------------------------------------------------------------- | ------- |
+| `scheduler_OrchestratorProvider`  | rafraîchissement du planning et déclenchement des `CronJob`      | **1**   |
+| `scheduler_maintenance`           | tâches de maintenance                                            | **1**   |
+| `backups`                         | `RunBackupTaskMessage`                                           | N (sauvegardes en parallèle) |
+| `async`                           | mails, notifications, contrôles de connexion, suppression de clés SSH | 1 ou 2  |
+| `failed`                          | transport d'échec (Doctrine), consulté avec `messenger:failed:show` / `retry` | —       |
 
-**Terminé quand :** une semaine de sauvegardes en production exécutées uniquement par Symfony, sans échec ni doublon.
+- [ ] Configuration `messenger.yaml` : transports Redis avec un préfixe propre à Symfony, routing, `retry_strategy` par transport, transport d'échec
+- [ ] Options des workers : `--time-limit`, `--memory-limit`, `--limit`, arrêt propre au déploiement (`messenger:stop-workers`)
+- [ ] Suivi (remplace le tableau de bord Horizon) : `messenger:stats`, `messenger:failed:show`. Option : petite page d'administration « Files d'attente » (taille des files, messages en échec, dernier rafraîchissement de l'orchestrateur)
+- [ ] Alerte si un message part dans le transport d'échec, et si une tâche n'a pas eu de sauvegarde réussie depuis plus longtemps que sa fréquence
+
+### Jalon 1 : sauvegardes planifiées de bout en bout, en local
+
+- [ ] Sur une copie fraîche : migrations, `app:import-from-laravel`, démarrage de tous les workers et de Mercure
+- [ ] Pendant au moins une semaine en local, vers des serveurs et destinations de test : chaque tâche s'exécute une fois et une seule, les notifications arrivent, les logs sont écrits, les sauvegardes sont restaurables
+
+**Terminé quand :** le jalon 1 est validé.
 
 ---
 
-## 6. Sécurité et comptes : 6 à 10 j
+## 5. Sécurité et comptes : 6 à 10 j
 
 - [ ] Connexion par formulaire. Les mots de passe bcrypt existants sont acceptés (`password_hashers: auto`)
 - [ ] « Se souvenir de moi », réinitialisation du mot de passe
-- [ ] 2FA avec `scheb/2fa-bundle` : TOTP (secrets repris de la table laragear), codes de secours, appareils de confiance (revalidation acceptée), `EnforceTwoFactor`
+- [ ] 2FA avec `scheb/2fa-bundle` : TOTP (secrets repris par `app:import-from-laravel`), codes de secours, appareils de confiance (revalidation acceptée), `EnforceTwoFactor`
 - [ ] Mails 2FA : `EnabledMail`, `DisabledMail`, `AdminDisabledTwoFactorMail`, `BackupCodeConsumedMail`, `LowBackupCodesNoticeMail`, `NoBackupCodesRemainingNoticeMail`, `RegeneratedBackupCodesMail`, `ViewedBackupCodesMail`, `LongstandingTwoFactorFollowUpMail`
-- [ ] OAuth avec `knpuniversity/oauth2-client-bundle` : GitHub, GitLab, Bitbucket, liés par `UserConnection`
+- [ ] OAuth avec `knpuniversity/oauth2-client-bundle` : GitHub, GitLab, Bitbucket, liés par `UserConnection`. URL de callback à déclarer chez chaque fournisseur avant la bascule
 - [ ] État du compte (`CheckAccountState`), suspensions, levée des suspensions
 - [ ] Voters reprenant les 6 policies : `BackupDestination`, `BackupTask`, `NotificationStream`, `RemoteServer`, `Script`, `Tag`
 - [ ] Langue et fuseau de l'utilisateur (`UserLanguage`), traductions reprises de `lang/`
 - [ ] Journal d'audit (table `simple-laravel-audit`), sessions actives
 - [ ] Autres mails de compte : `WelcomeMail`, `DeletionConfirmationMail`, `DeviceAuthenticationLogIn`, `SuspensionLiftedMail`, `QuietModeExpiredMail`
 
-**Terminé quand :** un utilisateur existant se connecte sur Symfony avec son mot de passe et sa 2FA actuels, et les tests de sécurité réécrits passent.
+**Terminé quand :** un utilisateur de la copie de production se connecte en local avec son mot de passe et sa 2FA actuels, et les tests de sécurité réécrits passent.
 
 ---
 
-## 7. API Platform : 6 à 9 j
+## 6. API Platform : 6 à 9 j
 
 - [ ] Ressources : `BackupTask`, `BackupDestination`, `RemoteServer`, `NotificationStream`, `Tag`, `BackupTaskLog`, `User` (utilisateur courant)
 - [ ] Opérations métier : `backup-tasks/upcoming`, `{id}/status`, `{id}/latest-log`, `{id}/run`, `ssh-key`
-- [ ] Authentification : `AccessTokenHandler` qui lit `personal_access_tokens` (SHA-256), pour **garder les jetons existants** ; abilities → Voters ; `POST sanctum/token` (même chemin, ou chemin documenté)
+- [ ] Authentification : `AccessTokenHandler` qui lit `personal_access_tokens` (SHA-256), pour **garder les jetons existants** ; abilities → Voters ; `POST sanctum/token` (même chemin)
 - [ ] Limites de débit : 100/min en lecture, 30/min en écriture (RateLimiter)
 - [ ] Suivi d'usage (`TrackAPIUsage` → event subscriber, table `api_usages`)
-- [ ] Format choisi à l'étape 0 : JSON compatible avec les `*Resource` actuels, ou `/api/v2`
-- [ ] Tests : un test par route actuelle, en comparant la réponse Laravel et la réponse Symfony sur les mêmes données
+- [ ] **Format JSON actuel conservé** (décision de l'étape 0) :
+  - [ ] Format `json` seul, JSON-LD / Hydra désactivés
+  - [ ] Classes de sortie (DTO) qui reproduisent les champs des `*Resource` Laravel
+  - [ ] Enveloppe `{"data": {...}}` pour un élément
+  - [ ] Collections paginées au format Laravel : `{"data": [...], "links": {...}, "meta": {...}}`, avec un normalizer de collection maison
+  - [ ] Paramètres de pagination `page` et `per_page` (`pagination_items_per_page_parameter_name`)
+  - [ ] Erreurs : 404 et 403 au format actuel (`{"message": ...}`, parfois avec `error`), et 422 au format Laravel (`{"message": ..., "errors": {"champ": [...]}}`)
+- [ ] Tests de compatibilité : pour chaque route, comparer la réponse de Symfony à celle de Laravel (lancé en local depuis `laravel-legacy/`, sur la même copie de base)
 - [ ] Mails : `PersonalAccessTokenExpiringSoonMail`
 
-### Jalon 2 : API servie par Symfony
-
-- [ ] Le reverse proxy envoie `/api/*` vers Symfony
-- [ ] Surveillance des erreurs pendant une semaine. Retour arrière : renvoyer `/api/*` vers Laravel
-
-**Terminé quand :** l'API est servie par Symfony en production, sans régression pour les clients existants.
+**Terminé quand :** jalon 2, toutes les routes répondent comme Laravel sur la même copie de base, avec les jetons existants.
 
 ---
 
-## 8. Interface : 25 à 35 j
+## 7. Interface : 20 à 28 j
 
 Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : rendu, actions, validations, droits, et tests repris de la matrice de parité.
 
@@ -268,50 +333,84 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - [ ] **Flux de notification** (7) : CRUD, envoi de test
 - [ ] **Scripts** (8) : CRUD, rattachement aux tâches
 - [ ] **Tags** (5) : CRUD
-- [ ] **Profil** (9) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, et selon les décisions : Experiments, Year in review
-- [ ] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP (selon les décisions)
-- [ ] **Divers** : Spotlight (selon les décisions), bandeau des nouveautés, génération des clés SSH
-- [ ] Page de statistiques (remplace Pulse, selon les décisions)
+- [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review »
+- [ ] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse)
+- [ ] **Divers** : génération des clés SSH
+- [ ] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js)
+- Non portés : Spotlight, Pulse (lien du menu admin), page Experiments. Bandeau des nouveautés reporté
 
-**Terminé quand :** toutes les lignes « interface » de la matrice de parité sont couvertes, et une recette fonctionnelle complète est validée en préproduction.
+**Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
 
 ---
 
-## 9. Recette et bascule : 5 à 8 j
+## 8. Recette longue, répétition et bascule : 5 à 8 j
 
-### Recette
+### Recette longue, en local
 
 - [ ] Matrice de parité entièrement cochée
-- [ ] Recette en préproduction sur une copie de la base de production : chaque écran, chaque type de sauvegarde, chaque destination, chaque canal de notification, la 2FA, l'OAuth, l'API
-- [ ] **Répétition générale** de la bascule en préproduction, chronométrée
+- [ ] Recette complète sur une copie fraîche : chaque écran, chaque type de sauvegarde, chaque destination, chaque canal de notification, la 2FA, l'OAuth, l'API
+- [ ] Fonctionnement continu pendant la durée choisie (plusieurs semaines), avec les workers et Mercure, sans erreur inexpliquée
+- [ ] [Évolutions Laravel à reporter](#évolutions-laravel-à-reporter) : tout est reporté
 
-### Bascule
+### Préparation du VPS (sans rien changer pour Laravel)
+
+- [ ] PHP 8.4 ou plus en FPM, avec les extensions nécessaires (vérifier que Laravel, encore en production, le supporte, ou installer un pool FPM séparé)
+- [ ] Nouveau répertoire, par exemple `/var/www/vanguard-symfony`, avec `.env.local` de production (secrets, `APP_KEY` Laravel pour la reprise, DSN Redis, Mercure, Mailer)
+- [ ] Mercure : hub en service (binaire Mercure ou Caddy), nginx relaie `/.well-known/mercure`
+- [ ] Services des workers (systemd ou Supervisor) : un par ligne du tableau de l'étape 4, **créés mais désactivés**
+- [ ] Vhost nginx Symfony écrit, **non activé**
+- [ ] URL de callback OAuth vérifiées chez GitHub, GitLab et Bitbucket
+- [ ] Clés SSH de Vanguard (`storage/app/ssh*` côté Laravel) copiées dans le nouveau répertoire, avec leur passphrase : sans elles, plus aucun serveur distant n'est joignable
+
+### Répétition générale sur le VPS
+
+- [ ] Copie de la base de production dans une base temporaire (par exemple `vanguard_rehearsal`)
+- [ ] Symfony pointé sur cette base, servi sur un nom d'hôte ou un port de test, **workers de sauvegarde et notifications désactivés** (pour ne pas lancer de sauvegardes en double avec Laravel)
+- [ ] Déroulé complet du jour J, chronométré : migrations, `app:import-from-laravel`, tests rapides
+- [ ] Retour arrière testé
+- [ ] Suppression de la base temporaire
+
+### Jour J : bascule
 
 - [ ] Annonce aux utilisateurs (créneau, appareils de confiance 2FA peut-être à revalider)
-- [ ] Mode maintenance sur Laravel
-- [ ] Arrêt du scheduler et des workers Laravel (Horizon, Reverb)
-- [ ] Sauvegarde complète de la base, `APP_KEY` mise en lieu sûr
-- [ ] `app:secrets:reencrypt`, puis passage des colonnes au type de chiffrement Symfony
-- [ ] Activation du schedule de maintenance Symfony ; arrêt de la réconciliation `sync-cron` chaque minute (le listener Doctrine suffit désormais)
-- [ ] Le reverse proxy envoie tout le trafic vers Symfony
-- [ ] Tests rapides : connexion, 2FA, tableau de bord, lancement manuel d'une sauvegarde, API
-- [ ] **Retour arrière** documenté et testé pendant la répétition : restaurer la base et `APP_KEY`, renvoyer le trafic vers Laravel
+- [ ] Côté Laravel : `php artisan down`, arrêt du cron du scheduler, de Horizon et de Reverb
+- [ ] Dump complet de la base (`pg_dump -Fc`), `APP_KEY` Laravel mise en lieu sûr
+- [ ] `doctrine:migrations:migrate`, puis `app:import-from-laravel`
+- [ ] Démarrage de Mercure et des workers Symfony
+- [ ] nginx : activation du vhost Symfony, **désactivation du lien vers le code Laravel**, `nginx -t` puis rechargement
+- [ ] Tests rapides : connexion, 2FA, tableau de bord, logs en direct, lancement manuel d'une sauvegarde, API avec un jeton existant
+- [ ] Lancer à la main les sauvegardes dont l'échéance est tombée pendant la coupure
+
+### Retour arrière (préparé et testé pendant la répétition)
+
+1. Arrêter les workers Symfony et Mercure
+2. Restaurer le dump pris au jour J
+3. nginx : réactiver le lien vers le code Laravel
+4. Côté Laravel : redémarrer Horizon, Reverb et le cron du scheduler, puis `php artisan up`
 
 ### Après la bascule
 
-- [ ] Surveillance renforcée pendant deux semaines
-- [ ] Suppression des tables propres à Laravel (liste de l'étape 2)
-- [ ] Archivage du code Laravel (tag Git), mise à jour du `README` et de la documentation (`docs/`)
-- [ ] Mise à jour de [restore-postgresql-dump.md](restore-postgresql-dump.md) si des chemins ou des noms ont changé
+- [ ] Surveillance renforcée pendant deux semaines (transport d'échec, logs, sauvegardes réussies par tâche)
+- [ ] Migration de nettoyage : suppression des tables propres à Laravel (voir l'étape 1)
+- [ ] Retrait de `APP_KEY` Laravel du `.env.local` une fois les secrets rechiffrés et vérifiés
+- [ ] Après la période de surveillance : arrêt définitif des services Laravel (Horizon, Reverb), archivage puis suppression du répertoire Laravel sur le VPS
+- [ ] Suppression du worktree local `laravel-legacy/` (`git worktree remove laravel-legacy`)
+- [ ] Mise à jour du `README` et de la documentation (`docs/`), dont [restore-postgresql-dump.md](restore-postgresql-dump.md) si des chemins ou des noms ont changé
 
-**Terminé quand :** Laravel est arrêté et Symfony tourne seul en production depuis deux semaines.
+**Terminé quand :** jalon 4, Symfony tourne seul en production depuis deux semaines.
 
 ---
 
-## Correctifs Laravel à reporter
+## Après la migration
 
-Correctifs faits sur l'application Laravel pendant le chantier, à reporter dans Symfony :
+- [ ] Bandeau des nouveautés : commande `FetchNewFeatures` (lecture de `new_features.json`), cache, bandeau masquable par utilisateur (`UserDismissal`). ~1 j
 
-| Date | Commit Laravel | Sujet | Reporté dans Symfony |
-| ---- | -------------- | ----- | -------------------- |
-|      |                |       |                      |
+---
+
+## Évolutions Laravel à reporter
+
+Laravel continue d'évoluer en production pendant le chantier. Noter ici chaque correctif ou migration, pour le reporter dans Symfony avant la bascule :
+
+| Date | Commit Laravel | Type (correctif, migration, fonction) | Sujet | Reporté dans Symfony |
+| ---- | -------------- | ------------------------------------- | ----- | -------------------- |
+|      |                |                                       |       |                      |
