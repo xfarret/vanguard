@@ -3,6 +3,7 @@
 > **Statut :** étude uniquement, non réalisée.
 > **Date :** 2026-12-16. Version de Vanguard étudiée : `1.13.2`, en Laravel 13 (branche `upgrade13`).
 > Les versions de paquets citées évoluent : les revérifier avant de lancer le chantier.
+> Plan d'action détaillé : [migration-symfony-todo.md](migration-symfony-todo.md).
 
 ## Synthèse
 
