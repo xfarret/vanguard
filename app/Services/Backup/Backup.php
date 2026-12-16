@@ -20,6 +20,8 @@ use App\Services\Backup\Contracts\SFTPInterface;
 use App\Services\Backup\Destinations\Contracts\BackupDestinationInterface;
 use App\Services\Backup\Destinations\Local;
 use App\Services\Backup\Destinations\S3;
+use App\Services\Backup\Destinations\Sftp;
+use App\Services\Backup\Destinations\SftpConnector;
 use App\Services\Backup\Traits\BackupHelpers;
 use Closure;
 use DateTime;
@@ -90,10 +92,11 @@ abstract class Backup
      * @param  string  $remotePath  Path to the remote file
      * @param  BackupDestination  $backupDestination  Backup destination model
      * @param  string  $fileName  Name of the file to be backed up
-     * @param  string  $storagePath  Storage path for the backup
+     * @param  string|null  $storagePath  Storage path for the backup (required by the local driver)
      * @return bool True if backup was successful, false otherwise
      *
      * @throws RuntimeException|FilesystemException If an unsupported destination driver is specified
+     * @throws SFTPConnectionException If the SFTP destination cannot be reached
      */
     public function backupDestinationDriver(
         string $destinationDriver,
@@ -101,7 +104,7 @@ abstract class Backup
         string $remotePath,
         BackupDestination $backupDestination,
         string $fileName,
-        string $storagePath
+        ?string $storagePath
     ): bool {
         switch ($destinationDriver) {
             case BackupConstants::DRIVER_S3:
@@ -112,7 +115,16 @@ abstract class Backup
 
                 return (new S3($client, $bucketName))->streamFiles($sftp, $remotePath, $fileName, $storagePath);
             case BackupConstants::DRIVER_LOCAL:
+                if ($storagePath === null) {
+                    throw new RuntimeException('A store path is required for a local backup destination.');
+                }
+
                 return (new Local($sftp, $storagePath))->streamFiles($sftp, $remotePath, $fileName, $storagePath);
+            case BackupConstants::DRIVER_SFTP:
+                $destinationSftp = $this->createSftpConnector()->connect($backupDestination);
+
+                return (new Sftp($destinationSftp, (string) $backupDestination->getAttribute('sftp_path')))
+                    ->streamFiles($sftp, $remotePath, $fileName, $storagePath);
             default:
                 throw new RuntimeException('Unsupported destination driver: ' . $destinationDriver);
         }
@@ -270,13 +282,13 @@ abstract class Backup
      *
      * @throws SFTPConnectionException If there's an error in connection or unsupported database type
      */
-    public function getRemoteDatabaseSize(SFTPInterface $sftp, string $databaseType, string $databaseName, string $password): int
+    public function getRemoteDatabaseSize(SFTPInterface $sftp, string $databaseType, string $databaseName, string $password, ?string $databaseUsername = null): int
     {
         $this->logInfo('Getting remote database size.', ['database_type' => $databaseType, 'database' => $databaseName]);
 
         $this->validateSFTP($sftp);
 
-        $sizeCommand = $this->buildSizeCommand($databaseType, $databaseName, $password);
+        $sizeCommand = $this->buildSizeCommand($databaseType, $databaseName, $password, $databaseUsername);
 
         $output = $sftp->exec($sizeCommand);
         $this->logDebug('Database size command output.', ['command' => $sizeCommand, 'output' => $output]);
@@ -509,7 +521,8 @@ abstract class Backup
         string $remoteDumpPath,
         string $databasePassword,
         string $databaseName,
-        ?string $databaseTablesToExcludeInTheBackup
+        ?string $databaseTablesToExcludeInTheBackup,
+        ?string $databaseUsername = null
     ): void {
         $this->logInfo('Dumping remote database.', ['database_type' => $databaseType, 'remote_dump_path' => $remoteDumpPath]);
 
@@ -540,12 +553,7 @@ abstract class Backup
 
             $myCnfPath = '/tmp/.my.cnf.' . uniqid('backup', true);
 
-            $createCnfCommand = sprintf(
-                'echo "[client]\npassword=\"%s\"\n" > %s && chmod 600 %s',
-                str_replace('"', '\"', $databasePassword),
-                escapeshellarg($myCnfPath),
-                escapeshellarg($myCnfPath)
-            );
+            $createCnfCommand = $this->buildMysqlOptionFileCommand($myCnfPath, $databasePassword, $databaseUsername);
 
             $sftp->exec($createCnfCommand);
 
@@ -566,8 +574,9 @@ abstract class Backup
             $envVarsCommand = sprintf('PGPASSWORD=%s ', escapeshellarg($databasePassword));
 
             $dumpCommand = sprintf(
-                '%spg_dump -c --if-exists -b %s %s > %s 2> %s',
+                '%spg_dump%s -c --if-exists -b %s %s > %s 2> %s',
                 $envVarsCommand,
+                $this->postgresUserOptions($databaseUsername),
                 $excludeTablesOption,
                 escapeshellarg($databaseName),
                 escapeshellarg($tempOutputPath),
@@ -771,11 +780,13 @@ abstract class Backup
      * Create an instance of BackupDestinationInterface based on the backup destination type.
      *
      * @param  BackupDestination  $backupDestination  The backup destination model
+     * @param  string|null  $storagePath  The store path of the backup task, for destinations that list a directory
      * @return BackupDestinationInterface The created backup destination instance
      *
      * @throws RuntimeException If the backup destination type is unsupported
+     * @throws SFTPConnectionException If the SFTP destination cannot be reached
      */
-    public function createBackupDestinationInstance(BackupDestination $backupDestination): BackupDestinationInterface
+    public function createBackupDestinationInstance(BackupDestination $backupDestination, ?string $storagePath = null): BackupDestinationInterface
     {
         switch ($backupDestination->getAttribute('type')) {
             case BackupConstants::DRIVER_CUSTOM_S3:
@@ -784,6 +795,12 @@ abstract class Backup
                 $client = $backupDestination->getS3Client();
 
                 return new S3($client, $backupDestination->getAttribute('s3_bucket_name'));
+            case BackupConstants::DRIVER_SFTP:
+                return new Sftp(
+                    $this->createSftpConnector()->connect($backupDestination),
+                    (string) $backupDestination->getAttribute('sftp_path'),
+                    $storagePath
+                );
             default:
                 throw new RuntimeException('Unsupported backup destination type: ' . $backupDestination->getAttribute('type'));
         }
@@ -833,6 +850,14 @@ abstract class Backup
     protected function createSFTP(string $host, int $port, int $timeout = 120): SFTPInterface
     {
         return ($this->sftpFactory)($host, $port, $timeout);
+    }
+
+    /**
+     * Create the connector that opens SSH sessions to SFTP backup destinations.
+     */
+    protected function createSftpConnector(): SftpConnector
+    {
+        return new SftpConnector($this->sftpFactory);
     }
 
     /**
@@ -929,7 +954,7 @@ abstract class Backup
         $this->logInfo('Rotating old backups.', ['backup_task_id' => $backupTaskId, 'backup_limit' => $backupLimit]);
 
         try {
-            /** @var array<array<string, mixed>> $files */
+            /** @var array<string|array<string, mixed>> $files */
             $files = $backupDestination->listFiles(sprintf('%s%d_*%s', $pattern, $backupTaskId, $fileExtension));
 
             $this->logDebug('Files filtered and sorted.', ['file_count' => count($files)]);
@@ -937,13 +962,13 @@ abstract class Backup
             while (count($files) > $backupLimit) {
                 $oldestFile = array_pop($files);
 
-                if (! is_array($oldestFile)) {
+                if (! is_string($oldestFile) && ! is_array($oldestFile)) {
                     $this->logError('Invalid file structure encountered.', ['file' => $oldestFile]);
 
                     continue;
                 }
 
-                $file = $oldestFile['Key'] ?? $oldestFile['name'] ?? null;
+                $file = is_string($oldestFile) ? $oldestFile : ($oldestFile['Key'] ?? $oldestFile['name'] ?? null);
 
                 if (! is_string($file)) {
                     $this->logError('Invalid file name or key.', ['file' => $oldestFile]);
@@ -975,6 +1000,49 @@ abstract class Backup
     }
 
     /**
+     * Build the command that writes the MySQL option file used by mysqldump.
+     *
+     * printf writes one real line per option on every shell (echo "...\n..."
+     * leaves a literal "\n" under bash, so mysqldump ignored the file), and
+     * the umask creates the file readable by its owner only.
+     */
+    private function buildMysqlOptionFileCommand(string $path, string $databasePassword, ?string $databaseUsername): string
+    {
+        $quote = static fn (string $value): string => '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $value) . '"';
+
+        $lines = ['[client]'];
+
+        if ($databaseUsername !== null) {
+            $lines[] = 'user=' . $quote($databaseUsername);
+        }
+
+        $lines[] = 'password=' . $quote($databasePassword);
+
+        return sprintf(
+            "(umask 077 && printf '%%s\\n' %s > %s)",
+            implode(' ', array_map(escapeshellarg(...), $lines)),
+            escapeshellarg($path)
+        );
+    }
+
+    /**
+     * Build the PostgreSQL connection options for a dedicated database user.
+     *
+     * Without a database user, psql and pg_dump connect through the local
+     * socket as the SSH user, as before. With one, they connect over TCP to
+     * localhost: the default pg_hba.conf only accepts password authentication
+     * there ("peer" authentication on the socket requires the system user).
+     */
+    private function postgresUserOptions(?string $databaseUsername): string
+    {
+        if ($databaseUsername === null) {
+            return '';
+        }
+
+        return ' -h localhost -U ' . escapeshellarg($databaseUsername);
+    }
+
+    /**
      * Build the appropriate size command based on database type.
      *
      * @param  string  $databaseType  Type of the database
@@ -984,17 +1052,19 @@ abstract class Backup
      *
      * @throws SFTPConnectionException If the database type is unsupported
      */
-    private function buildSizeCommand(string $databaseType, string $databaseName, string $password): string
+    private function buildSizeCommand(string $databaseType, string $databaseName, string $password, ?string $databaseUsername = null): string
     {
         return match ($databaseType) {
             BackupConstants::DATABASE_TYPE_MYSQL => sprintf(
-                "mysql -p%s -e \"SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = '%s';\"",
+                "mysql%s -p%s -e \"SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = '%s';\"",
+                $databaseUsername !== null ? ' -u ' . escapeshellarg($databaseUsername) : '',
                 escapeshellarg($password),
                 escapeshellarg($databaseName)
             ),
             BackupConstants::DATABASE_TYPE_POSTGRESQL => sprintf(
-                "PGPASSWORD=%s psql -d %s -c \"SELECT pg_database_size('%s');\" -t",
+                "PGPASSWORD=%s psql%s -d %s -c \"SELECT pg_database_size('%s');\" -t",
                 escapeshellarg($password),
+                $this->postgresUserOptions($databaseUsername),
                 escapeshellarg($databaseName),
                 escapeshellarg($databaseName)
             ),

@@ -36,6 +36,11 @@ php artisan test
 
 La CI utilise elle aussi une base `vanguard_testing` (`.env.example.ci` et les workflows).
 
+Chaque processus de test travaille aussi dans son propre dossier temporaire (`/tmp/vanguard-tests-<pid>`, supprimé à la fin) :
+
+- **clés SSH** : `storage_path()`, `app.ssh.*` et la clé par défaut de `ServerConnectionManager` y pointent. Les tests qui génèrent, déplacent ou suppriment des clés (`test_create_keys()`, `vanguard:generate-ssh-key`) ne touchent donc jamais `storage/app/ssh` ;
+- **caches** : config, routes, événements, vues compilées et manifeste blade-icons. `vanguard:refresh`, testé pour de vrai, lance `config:cache` et `optimize` : écrit dans `bootstrap/cache`, ce cache de la config de test était ensuite lu par l'application de dev.
+
 ## Gérer le conteneur
 
 | Action | Commande |

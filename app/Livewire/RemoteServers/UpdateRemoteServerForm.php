@@ -36,6 +36,9 @@ class UpdateRemoteServerForm extends Component
     /** @var int Port number for the remote server connection */
     public int $port = 22;
 
+    /** @var string|null Optional database user for database backups (defaults to the SSH user) */
+    public ?string $databaseUsername = '';
+
     /** @var string|null Optional database password for the remote server */
     public ?string $databasePassword = '';
 
@@ -48,6 +51,7 @@ class UpdateRemoteServerForm extends Component
         $this->host = $this->remoteServer->getAttribute('ip_address');
         $this->username = $this->remoteServer->getAttribute('username');
         $this->port = (int) $this->remoteServer->getAttribute('port');
+        $this->databaseUsername = $this->remoteServer->getAttribute('database_username') ?? '';
         $this->databasePassword = '';
     }
 
@@ -65,6 +69,7 @@ class UpdateRemoteServerForm extends Component
             'host' => ['required', 'string', 'ip', 'unique:remote_servers,ip_address,' . $this->remoteServer->getAttribute('id')],
             'username' => ['required', 'string'],
             'port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'databaseUsername' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9_.@-]+$/'],
             'databasePassword' => ['string', 'nullable'],
         ], [
             'host.unique' => __('This remote server has already been added.'),
@@ -74,6 +79,7 @@ class UpdateRemoteServerForm extends Component
             'port.integer' => __('Please enter a valid port number.'),
             'port.min' => __('The port number you have entered is invalid.'),
             'port.max' => __('The port number you have entered is invalid.'),
+            'databaseUsername.regex' => __('The database username may only contain letters, numbers, dots, dashes, underscores and @.'),
         ]);
 
         $this->remoteServer->update([
@@ -81,6 +87,7 @@ class UpdateRemoteServerForm extends Component
             'ip_address' => $this->host,
             'username' => $this->username,
             'port' => $this->port,
+            'database_username' => $this->databaseUsername ?: null,
         ]);
 
         if ($this->databasePassword) {

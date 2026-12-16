@@ -173,3 +173,28 @@ test('it does not update the database password unless set', function (): void {
 
     $this->assertEquals('password', $remoteServer->getDecryptedDatabasePassword());
 });
+
+test('the database username can be updated and cleared', function (): void {
+    $user = User::factory()->create();
+    $remoteServer = RemoteServer::factory()->create([
+        'user_id' => $user->id,
+        'database_username' => 'old_user',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(UpdateRemoteServerForm::class, ['remoteServer' => $remoteServer])
+        ->assertSet('databaseUsername', 'old_user')
+        ->set('databaseUsername', 'new_user')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect($remoteServer->fresh()->database_username)->toBe('new_user');
+
+    Livewire::test(UpdateRemoteServerForm::class, ['remoteServer' => $remoteServer->fresh()])
+        ->set('databaseUsername', '')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect($remoteServer->fresh()->database_username)->toBeNull();
+});

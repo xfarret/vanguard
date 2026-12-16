@@ -30,6 +30,7 @@ test('user can list their remote servers', function (): void {
                         'ip_address',
                         'username',
                         'port',
+                        'database_username',
                         'is_database_password_set',
                     ],
                     'status' => [
@@ -73,6 +74,7 @@ test('user can create a new remote server', function (): void {
                 'ip_address' => '192.168.1.1',
                 'username' => 'testuser',
                 'port' => 22,
+                'database_username' => null,
                 'is_database_password_set' => true,
             ],
         ]);
@@ -116,6 +118,7 @@ test('user can view a specific remote server', function (): void {
                 'ip_address' => $server->ip_address,
                 'username' => $server->username,
                 'port' => $server->port,
+                'database_username' => null,
                 'is_database_password_set' => true,
             ],
         ]);
@@ -153,6 +156,7 @@ test('user can update their remote server', function (): void {
                 'ip_address' => '192.168.1.2',
                 'username' => 'updateduser',
                 'port' => 2222,
+                'database_username' => null,
                 'is_database_password_set' => true,
             ],
         ]);
@@ -185,6 +189,7 @@ test('user can update their remote server without changing password', function (
                 'ip_address' => '192.168.1.2',
                 'username' => 'updateduser',
                 'port' => 2222,
+                'database_username' => null,
                 'is_database_password_set' => true,
             ],
         ]);
@@ -302,4 +307,40 @@ test('updating a remote server with an ip address that already exists returns va
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['ip_address']);
+});
+
+test('user can set a database username on a remote server', function (): void {
+    Sanctum::actingAs($this->user, ['create-remote-servers']);
+
+    $response = $this->postJson('/api/remote-servers', [
+        'label' => 'Database Server',
+        'ip_address' => '192.168.1.50',
+        'username' => 'sshuser',
+        'port' => 22,
+        'database_username' => 'backup_user',
+        'database_password' => 'secret',
+    ]);
+
+    $response->assertStatus(201)
+        ->assertJsonPath('data.connection.database_username', 'backup_user');
+
+    $this->assertDatabaseHas('remote_servers', [
+        'ip_address' => '192.168.1.50',
+        'database_username' => 'backup_user',
+    ]);
+});
+
+test('a database username with shell characters is rejected', function (): void {
+    Sanctum::actingAs($this->user, ['create-remote-servers']);
+
+    $response = $this->postJson('/api/remote-servers', [
+        'label' => 'Database Server',
+        'ip_address' => '192.168.1.51',
+        'username' => 'sshuser',
+        'port' => 22,
+        'database_username' => 'user"; rm -rf /',
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors('database_username');
 });

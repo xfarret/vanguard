@@ -152,6 +152,22 @@
                         </div>
                         @endif
 
+                        <div class="sm:col-span-6">
+                            <x-input-label for="databaseUsername" :value="__('Database Username')"/>
+                            <x-text-input
+                                id="databaseUsername"
+                                class="mt-1 block w-full"
+                                type="text"
+                                wire:model="databaseUsername"
+                                name="databaseUsername"
+                                autocomplete="off"
+                            />
+                            <x-input-error :messages="$errors->get('databaseUsername')" class="mt-2"/>
+                            <x-input-explain>
+                                {{ __('Optional. The database user used for database backups. Leave empty to use the SSH user.') }}
+                            </x-input-explain>
+                        </div>
+
                         <div class="sm:col-span-6" x-data="{ show: false }">
                             <x-input-label for="databasePassword" :value="__('Database Password')"/>
                             <div class="relative mt-1 rounded-md shadow-sm">

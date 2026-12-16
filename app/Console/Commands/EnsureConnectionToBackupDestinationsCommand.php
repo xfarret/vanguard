@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Jobs\CheckBackupDestinationSftpConnectionJob;
 use App\Jobs\CheckBackupDestinationsS3ConnectionJob;
 use App\Models\BackupDestination;
 use Illuminate\Console\Command;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Bus;
 /**
  * Command to ensure connectivity to all available backup destinations.
  *
- * This command checks and initiates connection tests for S3 backup destinations.
+ * This command checks and initiates connection tests for S3 and SFTP backup destinations.
  */
 class EnsureConnectionToBackupDestinationsCommand extends Command
 {
@@ -23,7 +24,7 @@ class EnsureConnectionToBackupDestinationsCommand extends Command
     /**
      * Execute the console command.
      *
-     * Dispatches jobs to check connections for eligible S3 backup destinations.
+     * Dispatches jobs to check connections for eligible S3 and SFTP backup destinations.
      */
     public function handle(): void
     {
@@ -37,11 +38,17 @@ class EnsureConnectionToBackupDestinationsCommand extends Command
             return;
         }
 
-        $jobs = $backupDestinations->map(function (BackupDestination $backupDestination): ?CheckBackupDestinationsS3ConnectionJob {
+        $jobs = $backupDestinations->map(function (BackupDestination $backupDestination): CheckBackupDestinationsS3ConnectionJob|CheckBackupDestinationSftpConnectionJob|null {
             if ($backupDestination->isS3Connection()) {
                 $this->info('Dispatching job for backup destination ID: ' . $backupDestination->getAttribute('id'));
 
                 return new CheckBackupDestinationsS3ConnectionJob($backupDestination);
+            }
+
+            if ($backupDestination->isSftpConnection()) {
+                $this->info('Dispatching job for backup destination ID: ' . $backupDestination->getAttribute('id'));
+
+                return new CheckBackupDestinationSftpConnectionJob($backupDestination);
             }
 
             return null;

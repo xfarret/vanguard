@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Jobs\CheckBackupDestinationSftpConnectionJob;
 use App\Jobs\CheckBackupDestinationsS3ConnectionJob;
 use Aws\S3\S3Client;
 use Database\Factories\BackupDestinationFactory;
@@ -20,7 +21,8 @@ use RuntimeException;
 /**
  * Represents a backup destination in the system.
  *
- * This model handles various types of backup destinations including S3, custom S3, and local storage.
+ * This model handles various types of backup destinations including S3, custom S3, local storage
+ * and SFTP (a directory on another server reached over SSH).
  * It provides methods for managing the connection status and interacting with S3 services.
  */
 class BackupDestination extends Model
@@ -32,6 +34,7 @@ class BackupDestination extends Model
     public const string TYPE_CUSTOM_S3 = 'custom_s3';
     public const string TYPE_S3 = 's3';
     public const string TYPE_LOCAL = 'local';
+    public const string TYPE_SFTP = 'sftp';
 
     public const string TYPE_DO_SPACES = 'digitalocean_spaces';
 
@@ -83,6 +86,7 @@ class BackupDestination extends Model
             self::TYPE_CUSTOM_S3 => (string) trans('Custom S3'),
             self::TYPE_LOCAL => (string) trans('Local'),
             self::TYPE_DO_SPACES => (string) trans('DigitalOcean Spaces'),
+            self::TYPE_SFTP => 'SFTP',
             default => null,
         };
     }
@@ -101,6 +105,22 @@ class BackupDestination extends Model
     public function isLocalConnection(): bool
     {
         return $this->type === self::TYPE_LOCAL;
+    }
+
+    /**
+     * Check if the backup destination is an SFTP connection.
+     */
+    public function isSftpConnection(): bool
+    {
+        return $this->type === self::TYPE_SFTP;
+    }
+
+    /**
+     * Get the SSH port of the SFTP destination, 22 when none is set.
+     */
+    public function sftpPort(): int
+    {
+        return (int) ($this->getAttribute('sftp_port') ?: 22);
     }
 
     /**
@@ -159,6 +179,11 @@ class BackupDestination extends Model
     {
         if ($this->isS3Connection()) {
             CheckBackupDestinationsS3ConnectionJob::dispatch($this)
+                ->onQueue('connectivity-checks');
+        }
+
+        if ($this->isSftpConnection()) {
+            CheckBackupDestinationSftpConnectionJob::dispatch($this)
                 ->onQueue('connectivity-checks');
         }
     }
@@ -232,6 +257,7 @@ class BackupDestination extends Model
             's3_secret_key' => 'encrypted',
             's3_bucket_name' => 'encrypted',
             'custom_s3_endpoint' => 'encrypted',
+            'sftp_port' => 'integer',
         ];
     }
 }

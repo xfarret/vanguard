@@ -291,3 +291,9 @@ it('returns false if not marked for deletion', function (): void {
 
     $this->assertFalse($server->isMarkedForDeletion());
 });
+
+it('returns the database username, or null when it is not set', function (): void {
+    expect(RemoteServer::factory()->make(['database_username' => 'backup_user'])->getDatabaseUsername())->toBe('backup_user')
+        ->and(RemoteServer::factory()->make(['database_username' => null])->getDatabaseUsername())->toBeNull()
+        ->and(RemoteServer::factory()->make(['database_username' => '  '])->getDatabaseUsername())->toBeNull();
+});

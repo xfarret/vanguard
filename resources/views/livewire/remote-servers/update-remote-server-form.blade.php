@@ -47,6 +47,21 @@
                 <x-input-error :messages="$errors->get('username')" class="mt-2" />
             </div>
             <div class="mt-4">
+                <x-input-label for="databaseUsername" :value="__('Database Username')" />
+                <x-text-input
+                    id="databaseUsername"
+                    class="mt-1 block w-full"
+                    type="text"
+                    wire:model="databaseUsername"
+                    name="databaseUsername"
+                    autocomplete="off"
+                />
+                <x-input-error :messages="$errors->get('databaseUsername')" class="mt-2" />
+                <x-input-explain>
+                    {{ __('Optional. The database user used for database backups. Leave empty to use the SSH user.') }}
+                </x-input-explain>
+            </div>
+            <div class="mt-4">
                 <x-input-label for="databasePassword" :value="__('Database Password')" />
                 <x-text-input
                     id="databasePassword"

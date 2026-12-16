@@ -26,6 +26,7 @@ class RemoteServerResource extends JsonResource
                 'ip_address' => $this->resource->ip_address,
                 'username' => $this->resource->username,
                 'port' => $this->resource->port,
+                'database_username' => $this->resource->database_username,
                 'is_database_password_set' => ! is_null($this->resource->database_password),
             ],
             'status' => [

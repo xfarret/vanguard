@@ -48,6 +48,9 @@ class CreateRemoteServerForm extends Component
     /** @var string Public key for SSH connection */
     public string $ourPublicKey = '';
 
+    /** @var string|null Optional database user for database backups (defaults to the SSH user) */
+    public ?string $databaseUsername = '';
+
     /** @var string|null Optional database password for the remote server */
     public ?string $databasePassword = '';
 
@@ -65,6 +68,7 @@ class CreateRemoteServerForm extends Component
             'host' => ['required', 'string', 'unique:remote_servers,ip_address', 'ip'],
             'username' => ['string', 'nullable'],
             'port' => ['integer', 'min:1', 'max:65535', 'nullable'],
+            'databaseUsername' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9_.@-]+$/'],
             'databasePassword' => ['string', 'nullable'],
         ];
         if ($this->useTunnelSSH) {
@@ -80,6 +84,7 @@ class CreateRemoteServerForm extends Component
             'port.integer' => __('Please enter a valid port number.'),
             'port.min' => __('The port number you have entered is invalid.'),
             'port.max' => __('The port number you have entered is invalid.'),
+            'databaseUsername.regex' => __('The database username may only contain letters, numbers, dots, dashes, underscores and @.'),
         ]);
 
         $this->showingConnectionView = true;
@@ -103,6 +108,7 @@ class CreateRemoteServerForm extends Component
             'port' => $this->port,
             'user_id' => Auth::id(),
             'connectivity_status' => RemoteServer::STATUS_ONLINE,
+            'database_username' => $this->databaseUsername ?: null,
             'database_password' => $this->databasePassword ? Crypt::encryptString($this->databasePassword) : null,
         ]);
 

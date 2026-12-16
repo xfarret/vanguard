@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\BackupDestinations;
 
+use App\Livewire\BackupDestinations\Concerns\HasSftpFields;
 use App\Models\BackupDestination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
@@ -16,10 +17,12 @@ use Toaster;
  * Livewire component for updating a backup destination.
  *
  * This component handles the form submission and validation for updating
- * various types of backup destinations, including custom S3, S3, and local.
+ * various types of backup destinations, including custom S3, S3, local and SFTP.
  */
 class UpdateBackupDestinationForm extends Component
 {
+    use HasSftpFields;
+
     public string $label;
     public string $type = 'custom_s3';
     public ?string $s3AccessKey = null;
@@ -41,13 +44,14 @@ class UpdateBackupDestinationForm extends Component
 
         $this->validate([
             'label' => ['required', 'string'],
-            'type' => ['required', 'string', 'in:custom_s3,s3,local,digitalocean_spaces'],
+            'type' => ['required', 'string', 'in:custom_s3,s3,local,digitalocean_spaces,sftp'],
             's3AccessKey' => ['nullable', 'required_if:type,custom_s3,s3,digitalocean_spaces'],
             's3SecretKey' => ['nullable', 'required_if:type,custom_s3,s3,digitalocean_spaces'],
             's3BucketName' => ['nullable', 'required_if:type,custom_s3,s3,digitalocean_spaces'],
             'customS3Region' => ['nullable', 'required_if:type,s3'], // Not required for custom S3 connections or DO spaces.
             'customS3Endpoint' => ['nullable', 'required_if:type,custom_s3,digitalocean_spaces'],
             'usePathStyleEndpoint' => ['boolean', 'required_if:type,s3,custom_s3,digitalocean_spaces'],
+            ...$this->sftpRules(),
         ], [
             'label.required' => __('Please enter a label.'),
             'type.required' => __('Please select a type.'),
@@ -57,6 +61,7 @@ class UpdateBackupDestinationForm extends Component
             's3BucketName.required_if' => __('Please enter a valid S3 bucket name.'),
             'customS3Region.required_if' => __('Please enter a valid S3 region.'),
             'customS3Endpoint.required_if' => __('Please enter a valid S3 endpoint URL.'),
+            ...$this->sftpMessages(),
         ]);
 
         $this->backupDestination->update([
@@ -68,6 +73,7 @@ class UpdateBackupDestinationForm extends Component
             'custom_s3_region' => $this->customS3Region ?? null,
             'custom_s3_endpoint' => $this->customS3Endpoint ?? null,
             'path_style_endpoint' => $this->usePathStyleEndpoint,
+            ...$this->sftpAttributes(),
         ]);
 
         $this->backupDestination->save();
@@ -93,6 +99,7 @@ class UpdateBackupDestinationForm extends Component
         $this->customS3Region = $backupDestination->getAttribute('custom_s3_region') ?? null;
         $this->customS3Endpoint = $backupDestination->getAttribute('custom_s3_endpoint') ?? null;
         $this->usePathStyleEndpoint = $backupDestination->getAttribute('path_style_endpoint') ?? false;
+        $this->fillSftpFields($backupDestination);
     }
 
     /**

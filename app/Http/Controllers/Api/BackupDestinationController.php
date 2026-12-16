@@ -130,13 +130,17 @@ class BackupDestinationController extends Controller
     {
         $rules = [
             'label' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'string', 'in:custom_s3,s3,local'],
+            'type' => ['required', 'string', 'in:custom_s3,s3,local,sftp'],
             's3_access_key' => ['nullable', 'required_if:type,custom_s3,s3', 'string', 'max:255'],
             's3_secret_key' => ['nullable', 'required_if:type,custom_s3,s3', 'string', 'max:255'],
             's3_bucket_name' => ['nullable', 'required_if:type,custom_s3,s3', 'string', 'max:255'],
             'custom_s3_region' => ['nullable', 'required_if:type,s3', 'string', 'max:255'],
             'custom_s3_endpoint' => ['nullable', 'required_if:type,custom_s3', 'string', 'max:255'],
             'path_style_endpoint' => ['boolean', 'required_if:type,s3,custom_s3'],
+            'sftp_host' => ['nullable', 'required_if:type,sftp', 'string', 'max:255'],
+            'sftp_port' => ['nullable', 'integer', 'between:1,65535'],
+            'sftp_username' => ['nullable', 'required_if:type,sftp', 'string', 'max:255'],
+            'sftp_path' => ['nullable', 'required_if:type,sftp', 'string', 'max:255', 'regex:/^\/([^\/\0]+\/?)*$/'],
         ];
 
         if ($isUpdate) {

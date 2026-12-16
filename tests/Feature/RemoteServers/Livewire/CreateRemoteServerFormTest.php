@@ -124,3 +124,53 @@ test('username is set correctly after provider method called', function (): void
 
     Toaster::assertDispatched('The username has been updated to ":username".', ['username' => 'ploi']);
 });
+
+test('a user can set a database username when creating a remote server', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+
+    Livewire::test(CreateRemoteServerForm::class)
+        ->set('label', 'Database Server')
+        ->set('host', '127.0.0.1')
+        ->set('username', 'sshuser')
+        ->set('port', 22)
+        ->set('databaseUsername', 'backup_user')
+        ->set('databasePassword', 'password')
+        ->set('testOverride', true)
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('remote_servers', [
+        'label' => 'Database Server',
+        'username' => 'sshuser',
+        'database_username' => 'backup_user',
+    ]);
+});
+
+test('the database username is stored as null when left empty', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+
+    Livewire::test(CreateRemoteServerForm::class)
+        ->set('label', 'Database Server')
+        ->set('host', '127.0.0.1')
+        ->set('username', 'sshuser')
+        ->set('port', 22)
+        ->set('databaseUsername', '')
+        ->set('testOverride', true)
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect(RemoteServer::where('label', 'Database Server')->first()->database_username)->toBeNull();
+});
+
+test('the database username cannot contain shell characters', function (): void {
+    Livewire::test(CreateRemoteServerForm::class)
+        ->set('label', 'Database Server')
+        ->set('host', '127.0.0.1')
+        ->set('databaseUsername', 'user$(whoami)')
+        ->call('submit')
+        ->assertHasErrors(['databaseUsername' => 'regex']);
+});

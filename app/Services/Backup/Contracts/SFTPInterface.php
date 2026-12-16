@@ -110,4 +110,12 @@ interface SFTPInterface
      * @return array<string, mixed>|false An array of file information if successful, false otherwise
      */
     public function stat(string $filename): array|false;
+
+    /**
+     * List the entries of a directory on the remote server, with their attributes.
+     *
+     * @param  string  $dir  The path of the directory to list
+     * @return array<string, array<string, mixed>>|false The entries keyed by name, or false on failure
+     */
+    public function rawlist(string $dir): array|false;
 }

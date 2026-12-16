@@ -28,7 +28,12 @@ class BackupDestinationResource extends JsonResource
             'updated_at' => $this->resource->updated_at,
         ];
 
-        if ($this->resource->type !== 'local') {
+        if ($this->resource->type === 'sftp') {
+            $data['sftp_host'] = $this->resource->sftp_host;
+            $data['sftp_port'] = $this->resource->sftpPort();
+            $data['sftp_username'] = $this->resource->sftp_username;
+            $data['sftp_path'] = $this->resource->sftp_path;
+        } elseif ($this->resource->type !== 'local') {
             $data['s3_bucket_name'] = $this->resource->s3_bucket_name;
             $data['path_style_endpoint'] = $this->resource->path_style_endpoint;
 

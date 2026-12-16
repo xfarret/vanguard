@@ -23,6 +23,22 @@ class BackupDestinationFactory extends Factory
         ];
     }
 
+    public function sftp(): self
+    {
+        return $this->state([
+            'type' => 'sftp',
+            's3_access_key' => null,
+            's3_secret_key' => null,
+            's3_bucket_name' => null,
+            'custom_s3_region' => null,
+            'custom_s3_endpoint' => null,
+            'sftp_host' => 'backup.example.com',
+            'sftp_port' => 22,
+            'sftp_username' => 'vanguard',
+            'sftp_path' => '/var/backups/vanguard',
+        ]);
+    }
+
     public function reachable(): self
     {
         return $this->state([

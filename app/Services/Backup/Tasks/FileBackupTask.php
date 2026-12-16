@@ -102,7 +102,7 @@ class FileBackupTask extends AbstractBackupTask
         // It is so heavily coupled to assuming it's a third party driver that it will be a nuisance to sort.
         // It will need to be addressed.
         if ($this->backupTask->isRotatingBackups() && ! $backupDestinationModel->isLocalConnection()) {
-            $backupDestination = $this->createBackupDestinationInstance($backupDestinationModel);
+            $backupDestination = $this->createBackupDestinationInstance($backupDestinationModel, $storagePath);
             $this->rotateOldBackups($backupDestination, $this->backupTask->getAttribute('id'), $this->backupTask->getAttribute('maximum_backups_to_keep'), '.zip', 'backup_');
             $this->logMessage(sprintf('Initiating backup rotation. Retention limit: %s backups.', $this->backupTask->getAttribute('maximum_backups_to_keep')));
         }

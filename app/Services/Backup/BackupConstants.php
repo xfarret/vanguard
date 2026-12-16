@@ -52,6 +52,11 @@ class BackupConstants
     public const string DRIVER_LOCAL = 'local';
 
     /**
+     * Identifier for the SFTP storage driver: a directory on another server reached over SSH.
+     */
+    public const string DRIVER_SFTP = 'sftp';
+
+    /**
      * Maximum number of retry attempts for zip operations.
      */
     public const int ZIP_RETRY_MAX_ATTEMPTS = 3;

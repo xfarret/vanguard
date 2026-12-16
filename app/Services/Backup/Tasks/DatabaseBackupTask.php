@@ -68,7 +68,15 @@ class DatabaseBackupTask extends AbstractBackupTask
         $dumpFileName = $this->generateBackupFileName('sql');
         $remoteDumpPath = '/tmp/' . $dumpFileName;
 
-        $this->dumpRemoteDatabase($sftp, $databaseType, $remoteDumpPath, $databasePassword, $databaseName, $this->backupTask->getAttribute('excluded_database_tables'));
+        $this->dumpRemoteDatabase(
+            $sftp,
+            $databaseType,
+            $remoteDumpPath,
+            $databasePassword,
+            $databaseName,
+            $this->backupTask->getAttribute('excluded_database_tables'),
+            $remoteServer->getDatabaseUsername()
+        );
         $this->measureRemoteFileSize($sftp, $remoteDumpPath);
 
         if ($this->backupTask->hasEncryptionPassword()) {
@@ -85,7 +93,7 @@ class DatabaseBackupTask extends AbstractBackupTask
         // It is so heavily coupled to assuming it's a third party driver that it will be a nuisance to sort.
         // It will need to be addressed.
         if ($this->backupTask->isRotatingBackups() && ! $backupDestinationModel->isLocalConnection()) {
-            $backupDestination = $this->createBackupDestinationInstance($backupDestinationModel);
+            $backupDestination = $this->createBackupDestinationInstance($backupDestinationModel, $storagePath);
             $this->rotateOldBackups($backupDestination, $this->backupTask->getAttribute('id'), $this->backupTask->getAttribute('maximum_backups_to_keep'), '.sql', 'backup_');
             $this->logMessage(sprintf('Initiating backup rotation. Retention limit: %s backups.', $this->backupTask->getAttribute('maximum_backups_to_keep')));
         }

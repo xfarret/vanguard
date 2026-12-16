@@ -91,6 +91,18 @@ class RemoteServer extends Model
     }
 
     /**
+     * Get the database user to use for database backups.
+     *
+     * Returns null when none is set: the dump then runs as the SSH user.
+     */
+    public function getDatabaseUsername(): ?string
+    {
+        $databaseUsername = trim((string) $this->getAttribute('database_username'));
+
+        return $databaseUsername === '' ? null : $databaseUsername;
+    }
+
+    /**
      * Get the decrypted database password for the server.
      */
     public function getDecryptedDatabasePassword(): ?string

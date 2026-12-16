@@ -156,4 +156,16 @@ class SFTPAdapter implements SFTPInterface
     {
         return $this->sftp->stat($filename);
     }
+
+    /**
+     * List the entries of a directory on the remote server, with their attributes.
+     *
+     * @param  string  $dir  The path of the directory to list
+     * @return array<string, array<string, mixed>>|false The entries keyed by name, or false on failure
+     */
+    #[Override]
+    public function rawlist(string $dir): array|false
+    {
+        return $this->sftp->rawlist($dir);
+    }
 }

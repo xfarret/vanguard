@@ -32,6 +32,7 @@
                             {{ __('DigitalOcean S3 Spaces') }}
                         </option>
                         <option value="local">{{ __('Local') }}</option>
+                        <option value="sftp">{{ __('SFTP (another server)') }}</option>
                     </x-select>
                     <x-input-error :messages="$errors->get('type')" class="mt-2" />
                 </div>
@@ -88,6 +89,10 @@
                         </x-input-explain>
                     </div>
                 </div>
+            @endif
+
+            @if ($type === \App\Models\BackupDestination::TYPE_SFTP)
+                @include('livewire.backup-destinations.partials.sftp-fields')
             @endif
 
             @if ($type === \App\Models\BackupDestination::TYPE_CUSTOM_S3 || $type === \App\Models\BackupDestination::TYPE_DO_SPACES)

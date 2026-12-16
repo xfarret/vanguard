@@ -164,6 +164,7 @@ class RemoteServerController extends Controller
             'ip_address' => ['required', 'string', 'ip'],
             'username' => ['required', 'string', 'max:255'],
             'port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'database_username' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9_.@-]+$/'],
             'database_password' => ['nullable', 'string', 'max:255'],
         ];
 

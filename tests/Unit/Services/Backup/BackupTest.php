@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+
 use App\Exceptions\BackupTaskRuntimeException;
 use App\Exceptions\BackupTaskZipException;
 use App\Models\BackupDestination;
@@ -12,6 +13,8 @@ use App\Services\Backup\Destinations\Contracts\BackupDestinationInterface;
 use App\Services\Backup\Destinations\S3;
 use Aws\S3\S3Client;
 use Illuminate\Support\Facades\Config;
+use Mockery\MockInterface;
+use phpseclib3\Crypt\Common\PrivateKey;
 use Tests\Unit\Services\Backup\BackupTestClass;
 
 beforeEach(function (): void {
@@ -103,6 +106,9 @@ it('gets remote directory size', function (): void {
 });
 
 it('establishes SFTP connection', function (): void {
+    // A real key pair in the isolated test storage (see Tests\TestCase): no alias
+    // mock of PublicKeyLoader, which would replace the class for every later test.
+    Config::set('app.ssh.passphrase', 'test_passphrase');
     test_create_keys();
     $remoteServer = RemoteServer::factory()->create([
         'ip_address' => '192.168.1.1',
@@ -116,14 +122,9 @@ it('establishes SFTP connection', function (): void {
     ]);
 
     $mockSftp = Mockery::mock(SFTPInterface::class);
-    $mockSftp->shouldReceive('login')->andReturn(true);
+    $mockSftp->shouldReceive('login')->with('testuser', Mockery::type(PrivateKey::class))->andReturn(true);
 
     $this->backup->shouldReceive('createSFTP')->andReturn($mockSftp);
-    $this->backup->shouldReceive('get_ssh_private_key')->andReturn('mock_private_key');
-
-    Mockery::mock('alias:phpseclib3\Crypt\PublicKeyLoader')
-        ->shouldReceive('load')
-        ->andReturn(Mockery::mock('phpseclib3\Crypt\Common\PrivateKey'));
 
     $sftp = $this->backup->establishSFTPConnection($backupTask);
 
@@ -302,7 +303,7 @@ it('dumps remote database', function (): void {
     $this->mockSftp->shouldReceive('isConnected')->andReturn(true);
 
     $this->mockSftp->shouldReceive('exec')
-        ->with(Mockery::pattern('/^echo "\[client\]\\npassword=.*> \/tmp\/\.my\.cnf\./'))
+        ->with(Mockery::pattern("/^\\(umask 077 && printf '%s\\\\n' '\\[client\\]' 'password=.*' > '\\/tmp\\/\\.my\\.cnf\\./"))
         ->andReturn('');
 
     $this->mockSftp->shouldReceive('exec')
@@ -401,4 +402,61 @@ it('gets excluded directories for Laravel project', function (): void {
         ->toContain('vendor/*')
         ->toContain('public/storage')
         ->toContain('some/other/link');
+});
+
+/**
+ * Mock the SFTP commands of a successful dump and return the list of the
+ * commands that were run.
+ *
+ * @return ArrayObject<int, string>
+ */
+function recordDumpCommands(MockInterface $sftp): ArrayObject
+{
+    $commands = new ArrayObject;
+
+    $sftp->shouldReceive('isConnected')->andReturn(true);
+    $sftp->shouldReceive('exec')->andReturnUsing(function (string $command) use ($commands): string {
+        $commands[] = $command;
+
+        return match (true) {
+            str_starts_with($command, 'head -n'), str_starts_with($command, 'tail -n 10') => '1',
+            str_starts_with($command, 'stat -c') => '1024',
+            default => '',
+        };
+    });
+
+    return $commands;
+}
+
+it('dumps a MySQL database as the given database user', function (): void {
+    $commands = recordDumpCommands($this->mockSftp);
+
+    $this->backup->dumpRemoteDatabase($this->mockSftp, 'mysql', '/path/to/dump.sql', 'secret', 'testdb', null, 'backup_user');
+
+    expect($commands[0])->toStartWith("(umask 077 && printf '%s\\n' '[client]' 'user=\"backup_user\"' 'password=\"secret\"' > '/tmp/.my.cnf.")
+        ->and(collect($commands)->first(fn (string $command): bool => str_starts_with($command, 'mysqldump')))->not->toContain('-u');
+});
+
+it('dumps a MySQL database as the SSH user when no database user is set', function (): void {
+    $commands = recordDumpCommands($this->mockSftp);
+
+    $this->backup->dumpRemoteDatabase($this->mockSftp, 'mysql', '/path/to/dump.sql', 'secret', 'testdb', null);
+
+    expect($commands[0])->toStartWith("(umask 077 && printf '%s\\n' '[client]' 'password=\"secret\"' > '/tmp/.my.cnf.");
+});
+
+it('dumps a PostgreSQL database as the given database user over TCP', function (): void {
+    $commands = recordDumpCommands($this->mockSftp);
+
+    $this->backup->dumpRemoteDatabase($this->mockSftp, 'postgresql', '/path/to/dump.sql', 'secret', 'testdb', null, 'backup_user');
+
+    expect($commands[0])->toStartWith("PGPASSWORD='secret' pg_dump -h localhost -U 'backup_user' -c --if-exists -b  'testdb' > ");
+});
+
+it('dumps a PostgreSQL database as the SSH user when no database user is set', function (): void {
+    $commands = recordDumpCommands($this->mockSftp);
+
+    $this->backup->dumpRemoteDatabase($this->mockSftp, 'postgresql', '/path/to/dump.sql', 'secret', 'testdb', null);
+
+    expect($commands[0])->toStartWith("PGPASSWORD='secret' pg_dump -c --if-exists -b  'testdb' > ");
 });
