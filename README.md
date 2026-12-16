@@ -88,7 +88,9 @@ Les tests ont besoin des services Docker. Pour passer outre exceptionnellement :
 
 ### Intégration continue
 
-`.github/workflows/symfony-ci.yml` s'exécute à chaque push et pull request sur la branche `symfony`. Il lance l'audit des dépendances, les lints Symfony, PHP CS Fixer, PHPStan, Rector, Deptrac et PHPUnit, avec PostgreSQL et Redis.
+`.github/workflows/symfony-ci.yml` s'exécute à chaque push sur la branche `symfony`, sauf quand seule la documentation change, et à la demande depuis l'onglet Actions. Il lance l'audit des dépendances, les lints Symfony, PHP CS Fixer, PHPStan, Rector, Deptrac et PHPUnit, avec PostgreSQL 17 et Redis.
+
+La CI n'utilise pas de conteneurs : PostgreSQL et Redis sont installés par apt, pour ne pas dépendre des limites de Docker Hub. Un push annule l'exécution précédente de la même branche, et une exécution est arrêtée au bout de 15 minutes.
 
 ## Organisation du code
 

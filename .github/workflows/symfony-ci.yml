@@ -1,10 +1,16 @@
 name: Symfony CI
 
+# GitHub Actions est gratuit et sans quota pour un dépôt public. La CI évite quand
+# même les exécutions inutiles : pas de lancement pour la documentation seule, une
+# seule exécution par branche (la précédente est annulée), durée plafonnée.
 on:
   push:
     branches: [ symfony ]
-  pull_request:
-    branches: [ symfony ]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'LICENSE'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,27 +22,8 @@ concurrency:
 jobs:
   quality:
     name: Qualité et tests
-    runs-on: ubuntu-latest
-
-    services:
-      database:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: vanguard
-          POSTGRES_USER: vanguard
-          POSTGRES_PASSWORD: vanguard
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U vanguard -d vanguard"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     env:
       DATABASE_URL: postgresql://vanguard:vanguard@127.0.0.1:5432/vanguard?serverVersion=17&charset=utf8
@@ -44,6 +31,21 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # PostgreSQL et Redis sont installés par apt, sans conteneur : la CI ne dépend
+      # pas de Docker Hub, qui a refusé le téléchargement des images au premier essai.
+      - name: PostgreSQL 17
+        uses: ikalnytskyi/action-setup-postgres@v9
+        with:
+          postgres-version: '17'
+          username: vanguard
+          password: vanguard
+          database: vanguard
+
+      - name: Redis
+        run: |
+          sudo apt-get install -y -qq redis-server
+          redis-cli ping
 
       - uses: shivammathur/setup-php@v2
         with:
