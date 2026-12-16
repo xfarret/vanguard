@@ -677,6 +677,36 @@ class BackupTask extends Model
     }
 
     /**
+     * Get the database engine chosen for the task, or null to detect it on the remote server.
+     */
+    public function configuredDatabaseType(): ?string
+    {
+        $type = $this->getAttribute('database_type');
+
+        return is_string($type) && $type !== '' ? $type : null;
+    }
+
+    /**
+     * Get the database host, or null to use the database server of the remote server itself.
+     */
+    public function databaseHost(): ?string
+    {
+        $host = $this->getAttribute('database_host');
+
+        return is_string($host) && trim($host) !== '' ? trim($host) : null;
+    }
+
+    /**
+     * Get the database port, or null to use the default port of the database engine.
+     */
+    public function databasePort(): ?int
+    {
+        $port = $this->getAttribute('database_port');
+
+        return $port !== null ? (int) $port : null;
+    }
+
+    /**
      * Calculate the next run time for the task.
      */
     public function calculateNextRun(): ?Carbon
@@ -936,6 +966,7 @@ class BackupTask extends Model
             'last_scheduled_weekly_run_at' => 'datetime',
             'encryption_password' => 'encrypted',
             'run_webhook_last_used_at' => 'datetime',
+            'database_port' => 'integer',
         ];
     }
 

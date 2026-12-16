@@ -31,6 +31,11 @@ class BackupTaskResource extends JsonResource
                 'database_name' => $this->resource->database_name ?? null,
                 'excluded_tables' => $this->resource->excluded_database_tables ?? null,
             ],
+            'database_connection' => [
+                'type' => $this->resource->database_type ?? null,
+                'host' => $this->resource->database_host ?? null,
+                'port' => $this->resource->database_port ?? null,
+            ],
             'schedule' => [
                 'frequency' => $this->resource->frequency,
                 'scheduled_utc_time' => $this->resource->time_to_run_at,

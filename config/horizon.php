@@ -56,7 +56,7 @@ return [
             'maxJobs' => 0,
             'memory' => 128,
             'tries' => 1,
-            'timeout' => 1800,
+            'timeout' => max(60, (int) env('BACKUP_JOB_TIMEOUT', 1800)),
             'nice' => 0,
         ],
     ],

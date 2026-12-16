@@ -49,6 +49,11 @@ interface SFTPInterface
     public function exec(string $command): bool|string;
 
     /**
+     * Set how long, in seconds, to wait for a command or a reply (0: wait without limit).
+     */
+    public function setTimeout(int $timeout): void;
+
+    /**
      * Check if the SFTP connection is currently established.
      *
      * @return bool True if connected, false otherwise
@@ -70,9 +75,11 @@ interface SFTPInterface
      *
      * @param  string  $remote_file  The path to the remote file
      * @param  string|false  $local_file  The path to save the file locally, or false to return the file contents
+     * @param  int  $offset  The byte to start reading from
+     * @param  int  $length  The number of bytes to read (-1: up to the end of the file)
      * @return bool|string The file contents if $local_file is false, true if the file was successfully saved, or false on failure
      */
-    public function get(string $remote_file, string|false $local_file = false): bool|string;
+    public function get(string $remote_file, string|false $local_file = false, int $offset = 0, int $length = -1): bool|string;
 
     /**
      * Delete a file or directory on the remote server.

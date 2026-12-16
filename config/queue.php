@@ -43,7 +43,9 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            // Must exceed the longest job, or a running backup is handed to another worker:
+            // derived from BACKUP_JOB_TIMEOUT (see config/backup.php) unless set explicitly.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', max(60, (int) env('BACKUP_JOB_TIMEOUT', 1800)) + 300),
             'block_for' => null,
             'after_commit' => false,
         ],

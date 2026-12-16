@@ -302,3 +302,19 @@ it('returns false if the backup destination is not local', function (): void {
 
     $this->assertFalse($backupDestination->isLocalConnection());
 });
+
+it('addresses the bucket as the destination asks', function (bool $pathStyle, string $expectedUrl): void {
+    $backupDestination = BackupDestination::factory()->create([
+        'type' => BackupDestination::TYPE_CUSTOM_S3,
+        'custom_s3_region' => 'garage',
+        'custom_s3_endpoint' => 'http://localhost:3900',
+        's3_access_key' => 'access_key_id',
+        's3_secret_key' => 'secret_access_key',
+        'path_style_endpoint' => $pathStyle,
+    ]);
+
+    expect($backupDestination->getS3Client()->getObjectUrl('vanguard', 'backup.dump'))->toBe($expectedUrl);
+})->with([
+    'path style' => [true, 'http://localhost:3900/vanguard/backup.dump'],
+    'virtual host' => [false, 'http://vanguard.localhost:3900/backup.dump'],
+]);

@@ -46,8 +46,13 @@ it('puts file', function (): void {
 });
 
 it('gets file', function (): void {
-    $this->mockSFTP->shouldReceive('get')->once()->with('/remote/file', false)->andReturn('file content');
+    $this->mockSFTP->shouldReceive('get')->once()->with('/remote/file', false, 0, -1)->andReturn('file content');
     expect($this->adapter->get('/remote/file'))->toBe('file content');
+});
+
+it('reads a byte range of a remote file', function (): void {
+    $this->mockSFTP->shouldReceive('get')->once()->with('/remote/file', false, 1024, 512)->andReturn('part');
+    expect($this->adapter->get('/remote/file', false, 1024, 512))->toBe('part');
 });
 
 it('deletes file', function (): void {

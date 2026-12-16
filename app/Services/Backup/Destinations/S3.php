@@ -12,12 +12,13 @@ use Aws\S3\S3Client;
 use DateTime;
 use DateTimeInterface;
 use Exception;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
-use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
-use League\Flysystem\Filesystem;
-use League\Flysystem\FilesystemException;
 use Override;
+use Psr\Http\Message\StreamInterface;
+use RuntimeException;
+use Throwable;
 
 /**
  * S3 Backup Destination
@@ -28,6 +29,16 @@ use Override;
 class S3 implements BackupDestinationInterface
 {
     use BackupHelpers;
+
+    /**
+     * The smallest part sent in a multipart upload (S3 requires 5 MiB, except for the last part).
+     */
+    public const int MIN_PART_SIZE = 16 * 1024 * 1024;
+
+    /**
+     * The most parts S3 accepts in one multipart upload.
+     */
+    public const int MAX_PARTS = 10000;
 
     /**
      * Constructor for S3 backup destination.
@@ -71,17 +82,19 @@ class S3 implements BackupDestinationInterface
     }
 
     /**
-     * Stream files from a remote location to the S3 bucket.
+     * Stream a remote file to the S3 bucket.
      *
-     * @param  SFTPInterface  $sftp  The SFTP interface to use for file transfer
-     * @param  string  $remoteZipPath  The path of the remote zip file
+     * The file is read from the remote server in parts, each sent as one part
+     * of a multipart upload: nothing is written on the Vanguard server and
+     * only one part is held in memory at a time.
+     *
+     * @param  SFTPInterface  $sftp  The SFTP interface to read the remote file with
+     * @param  string  $remoteZipPath  The path of the remote file
      * @param  string  $fileName  The name of the file being transferred
      * @param  string|null  $storagePath  The storage path within the S3 bucket
-     * @param  int  $retries  The number of retry attempts in case of failure (default: 3)
-     * @param  int  $delay  The delay between retry attempts in seconds (default: 5)
+     * @param  int  $retries  The number of attempts for each part (default: 3)
+     * @param  int  $delay  The delay between attempts in seconds (default: 5)
      * @return bool True if the file was successfully streamed, false otherwise
-     *
-     * @throws FilesystemException If an error occurs during the file system operations
      */
     #[Override]
     public function streamFiles(
@@ -96,11 +109,7 @@ class S3 implements BackupDestinationInterface
 
         $this->logStartStreaming($remoteZipPath, $fileName, $fullPath);
 
-        return $this->retryCommand(
-            fn (): bool => $this->performFileStreaming($sftp, $remoteZipPath, $fullPath),
-            $retries,
-            $delay
-        );
+        return $this->performFileStreaming($sftp, $remoteZipPath, $this->objectKey($fullPath), max(1, $retries), $delay);
     }
 
     /**
@@ -113,38 +122,6 @@ class S3 implements BackupDestinationInterface
     public function getFullPath(string $fileName, ?string $storagePath): string
     {
         return $storagePath ? sprintf('%s/%s', $storagePath, $fileName) : $fileName;
-    }
-
-    /**
-     * Create a Flysystem filesystem for S3 operations.
-     *
-     * @return Filesystem The created Flysystem filesystem
-     */
-    public function createS3Filesystem(): Filesystem
-    {
-        $awsS3V3Adapter = new AwsS3V3Adapter($this->s3Client, $this->bucketName);
-        $filesystem = new Filesystem($awsS3V3Adapter);
-        Log::debug('S3 filesystem created.');
-
-        return $filesystem;
-    }
-
-    /**
-     * Write a stream to S3 using Flysystem.
-     *
-     * @param  Filesystem  $filesystem  The Flysystem filesystem
-     * @param  string  $fullPath  The full path (key) of the file in S3
-     * @param  resource  $stream  The stream to write
-     *
-     * @throws FilesystemException If an error occurs during the write operation
-     */
-    public function writeStreamToS3(Filesystem $filesystem, string $fullPath, $stream): void
-    {
-        $filesystem->writeStream($fullPath, $stream);
-        if (is_resource($stream)) {
-            fclose($stream);
-        }
-        Log::debug('Stream written to S3.', ['file_name' => $fullPath]);
     }
 
     /**
@@ -174,6 +151,23 @@ class S3 implements BackupDestinationInterface
     }
 
     /**
+     * The size of each uploaded part: at least 16 MiB, and large enough to
+     * stay within the 10,000 parts S3 allows for one upload.
+     */
+    public function partSize(int $fileSize): int
+    {
+        $minimum = self::MIN_PART_SIZE;
+        $needed = (int) ceil($fileSize / self::MAX_PARTS);
+
+        if ($needed <= $minimum) {
+            return $minimum;
+        }
+
+        // Round up to a whole MiB.
+        return (int) (ceil($needed / 1048576) * 1048576);
+    }
+
+    /**
      * Filter and sort files based on a pattern.
      *
      * @param  array<int, array{Key: string, LastModified: DateTimeResult}>  $contents  The array of file contents from S3
@@ -183,7 +177,7 @@ class S3 implements BackupDestinationInterface
     private function filterAndSortFiles(array $contents, string $pattern): array
     {
         return Collection::make($contents)
-            ->filter(fn (array $file): bool => str_contains($file['Key'], $pattern))
+            ->filter(fn (array $file): bool => $this->matchesPattern($file['Key'], $pattern))
             ->sortByDesc(fn (array $file): DateTime => $this->getLastModifiedDateTime($file))
             ->map(fn (array $file): string => $file['Key'])
             ->values()
@@ -206,26 +200,178 @@ class S3 implements BackupDestinationInterface
     }
 
     /**
-     * Perform file streaming from SFTP to S3.
-     *
-     * @param  SFTPInterface  $sftp  The SFTP interface
-     * @param  string  $remoteZipPath  The path of the remote zip file
-     * @param  string  $fullPath  The full path (key) of the file in S3
-     * @return bool True if streaming was successful, false otherwise
-     *
-     * @throws FilesystemException If an error occurs during file system operations
+     * The object key for a path: S3 keys do not start with a slash.
      */
-    private function performFileStreaming(SFTPInterface $sftp, string $remoteZipPath, string $fullPath): bool
+    private function objectKey(string $fullPath): string
     {
-        $filesystem = $this->createS3Filesystem();
-        $tempFile = $this->downloadFileViaSFTP($sftp, $remoteZipPath);
-        $stream = $this->openFileAsStream($tempFile);
+        return ltrim($fullPath, '/');
+    }
 
-        $this->writeStreamToS3($filesystem, $fullPath, $stream);
-        $this->cleanUpTempFile($tempFile);
+    /**
+     * Upload the remote file part by part, aborting the upload on failure.
+     */
+    private function performFileStreaming(SFTPInterface $sftp, string $remotePath, string $key, int $attempts, int $delay): bool
+    {
+        $stat = $sftp->stat($remotePath);
+        $fileSize = is_array($stat) && isset($stat['size']) ? (int) $stat['size'] : -1;
 
-        $this->logSuccessfulStreaming($fullPath);
+        if ($fileSize < 0) {
+            Log::error('Unable to read the size of the remote file.', ['remote_path' => $remotePath, 'error' => $sftp->getLastError()]);
+
+            return false;
+        }
+
+        if ($fileSize === 0) {
+            $this->s3Client->putObject(['Bucket' => $this->bucketName, 'Key' => $key, 'Body' => '']);
+            $this->logSuccessfulStreaming($key);
+
+            return true;
+        }
+
+        $partSize = $this->partSize($fileSize);
+        $partCount = (int) ceil($fileSize / $partSize);
+
+        $upload = $this->s3Client->createMultipartUpload(['Bucket' => $this->bucketName, 'Key' => $key]);
+        $uploadId = (string) $upload['UploadId'];
+
+        Log::info('Multipart upload to S3 started.', [
+            'key' => $key,
+            'file_size' => $fileSize,
+            'part_size' => $partSize,
+            'parts' => $partCount,
+        ]);
+
+        $parts = [];
+        $loggedDecile = 0;
+
+        try {
+            for ($partNumber = 1; $partNumber <= $partCount; $partNumber++) {
+                $offset = ($partNumber - 1) * $partSize;
+                $length = min($partSize, $fileSize - $offset);
+
+                $parts[] = [
+                    'PartNumber' => $partNumber,
+                    'ETag' => $this->uploadPart($sftp, $remotePath, $key, $uploadId, $partNumber, $offset, $length, $attempts, $delay),
+                ];
+
+                $decile = intdiv($partNumber * 10, $partCount);
+
+                if ($decile > $loggedDecile && $partNumber < $partCount) {
+                    $loggedDecile = $decile;
+                    Log::info('Multipart upload to S3 in progress.', ['key' => $key, 'progress' => ($decile * 10) . '%']);
+                }
+            }
+
+            $this->s3Client->completeMultipartUpload([
+                'Bucket' => $this->bucketName,
+                'Key' => $key,
+                'UploadId' => $uploadId,
+                'MultipartUpload' => ['Parts' => $parts],
+            ]);
+        } catch (Throwable $throwable) {
+            Log::error('Multipart upload to S3 failed, aborting it.', ['key' => $key, 'error' => $throwable->getMessage()]);
+            $this->abortUpload($key, $uploadId);
+
+            return false;
+        }
+
+        $this->logSuccessfulStreaming($key);
 
         return true;
+    }
+
+    /**
+     * Wrap a part in a stream kept in memory.
+     *
+     * Given a string, the AWS SDK buffers it in php://temp, which spills to
+     * the system temporary directory beyond 2 MiB: every part would be
+     * written to disk, and a full /tmp makes the upload fail.
+     */
+    private function memoryStream(string $body): StreamInterface
+    {
+        $resource = fopen('php://memory', 'r+b');
+
+        if ($resource === false) {
+            throw new RuntimeException('Failed to open a memory stream for the part.');
+        }
+
+        fwrite($resource, $body);
+        rewind($resource);
+
+        return Utils::streamFor($resource);
+    }
+
+    /**
+     * Read one part of the remote file and upload it, with retries.
+     *
+     * @return string The ETag of the uploaded part
+     *
+     * @throws RuntimeException If the part still fails after the last attempt
+     */
+    private function uploadPart(
+        SFTPInterface $sftp,
+        string $remotePath,
+        string $key,
+        string $uploadId,
+        int $partNumber,
+        int $offset,
+        int $length,
+        int $attempts,
+        int $delay
+    ): string {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $body = $sftp->get($remotePath, false, $offset, $length);
+
+                if (! is_string($body) || strlen($body) !== $length) {
+                    throw new RuntimeException(sprintf(
+                        'Read %s bytes of the remote file at offset %d instead of %d: %s',
+                        is_string($body) ? (string) strlen($body) : 'no',
+                        $offset,
+                        $length,
+                        $sftp->getLastError()
+                    ));
+                }
+
+                $result = $this->s3Client->uploadPart([
+                    'Bucket' => $this->bucketName,
+                    'Key' => $key,
+                    'UploadId' => $uploadId,
+                    'PartNumber' => $partNumber,
+                    'Body' => $this->memoryStream($body),
+                ]);
+
+                unset($body);
+
+                return (string) $result['ETag'];
+            } catch (Throwable $throwable) {
+                if ($attempt >= $attempts) {
+                    throw new RuntimeException(sprintf('Part %d failed after %d attempts: %s', $partNumber, $attempts, $throwable->getMessage()), 0, $throwable);
+                }
+
+                Log::warning('Uploading a part to S3 failed, retrying.', [
+                    'key' => $key,
+                    'part' => $partNumber,
+                    'attempt' => $attempt,
+                    'error' => $throwable->getMessage(),
+                ]);
+
+                if ($delay > 0) {
+                    sleep($delay);
+                }
+            }
+        }
+    }
+
+    /**
+     * Abort a multipart upload, so that its parts do not stay billed in the bucket.
+     */
+    private function abortUpload(string $key, string $uploadId): void
+    {
+        try {
+            $this->s3Client->abortMultipartUpload(['Bucket' => $this->bucketName, 'Key' => $key, 'UploadId' => $uploadId]);
+        } catch (Throwable $throwable) {
+            Log::warning('Aborting the multipart upload to S3 failed.', ['key' => $key, 'upload_id' => $uploadId, 'error' => $throwable->getMessage()]);
+        }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\BackupTasks\Forms;
 
+use App\Livewire\BackupTasks\Concerns\HasDatabaseConnectionFields;
 use App\Models\BackupTask;
 use App\Models\NotificationStream;
 use App\Models\RemoteServer;
@@ -29,6 +30,8 @@ use Toaster;
  */
 class CreateBackupTaskForm extends Component
 {
+    use HasDatabaseConnectionFields;
+
     public string $label = '';
 
     public string $description = '';
@@ -102,6 +105,9 @@ class CreateBackupTaskForm extends Component
         'backupsToKeep' => 'Maximum Backups to Keep',
         'sourcePath' => 'Path of Directory on Remote Server to Backup',
         'databaseName' => 'Database Name',
+        'databaseType' => 'Database Type',
+        'databaseHost' => 'Database Host',
+        'databasePort' => 'Database Port',
         'excludedDatabaseTables' => 'Excluded Database Tables',
         'appendedFileName' => 'Additional Filename Text',
         'storePath' => 'Backup Destination Directory',
@@ -319,6 +325,8 @@ class CreateBackupTaskForm extends Component
 
         if ($this->backupType === BackupTask::TYPE_FILES) {
             $baseRules['sourcePath'] = ['required', 'string', 'regex:/^(\/[^\/\0]+)+\/?$/'];
+        } else {
+            $baseRules = [...$baseRules, ...$this->databaseConnectionRules()];
         }
 
         if ($this->remoteServerId !== null) {
@@ -369,6 +377,7 @@ class CreateBackupTaskForm extends Component
             'Maximum Backups to Keep' => (string) $this->backupsToKeep,
             'Source Path' => $this->sourcePath ?? 'Not Set',
             'Database Name' => $this->databaseName ?? 'Not Set',
+            'Database Connection' => $this->backupType === BackupTask::TYPE_DATABASE ? $this->databaseConnectionSummary() : 'Not Set',
             'Excluded Database Tables' => $this->excludedDatabaseTables ?? 'None',
             'Additional Filename Text' => $this->appendedFileName ?? 'Not Set',
             'Backup Destination Directory' => $this->storePath ?? 'Root directory of backup destination',
@@ -602,6 +611,7 @@ class CreateBackupTaskForm extends Component
             'sourcePath.regex' => __('The path must be a valid Unix path.'),
             'timeToRun.regex' => __('You have entered an invalid time. Please enter a time in the format HH:MM.'),
             'cronExpression.regex' => __('You have entered an invalid cron expression.'),
+            ...$this->databaseConnectionMessages(),
         ];
     }
 
@@ -626,6 +636,7 @@ class CreateBackupTaskForm extends Component
             'maximum_backups_to_keep' => $this->backupsToKeep,
             'type' => $this->backupType,
             'database_name' => $this->databaseName,
+            ...$this->databaseConnectionAttributes(),
             'appended_file_name' => $this->appendedFileName,
             'store_path' => $this->storePath,
             'excluded_database_tables' => $this->excludedDatabaseTables,
@@ -645,7 +656,7 @@ class CreateBackupTaskForm extends Component
         return match ($this->currentStep) {
             1 => array_intersect_key($allRules, array_flip(['label', 'description', 'selectedTags'])),
             2 => array_intersect_key($allRules, array_flip(['remoteServerId', 'backupType', 'backupDestinationId', 'backupsToKeep'])),
-            3 => array_intersect_key($allRules, array_flip(['sourcePath', 'databaseName', 'excludedDatabaseTables', 'appendedFileName', 'storePath'])),
+            3 => array_intersect_key($allRules, array_flip(['sourcePath', 'databaseName', 'databaseType', 'databaseHost', 'databasePort', 'excludedDatabaseTables', 'appendedFileName', 'storePath'])),
             4 => array_intersect_key($allRules, array_flip(['frequency', 'timeToRun', 'cronExpression'])),
             5 => array_intersect_key($allRules, array_flip(['selectedStreams'])),
             6 => [], // Summary step, no validation needed

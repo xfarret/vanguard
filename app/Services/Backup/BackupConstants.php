@@ -27,6 +27,12 @@ class BackupConstants
     public const string DATABASE_TYPE_MYSQL = 'mysql';
 
     /**
+     * Seconds to wait for a short SSH command or reply. Long commands (dump,
+     * zip) run without this limit: the job timeout bounds them instead.
+     */
+    public const int SSH_COMMAND_TIMEOUT = 120;
+
+    /**
      * Identifier for PostgreSQL database type.
      */
     public const string DATABASE_TYPE_POSTGRESQL = 'postgresql';

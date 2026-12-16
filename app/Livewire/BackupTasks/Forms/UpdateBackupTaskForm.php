@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\BackupTasks\Forms;
 
+use App\Livewire\BackupTasks\Concerns\HasDatabaseConnectionFields;
 use App\Models\BackupTask;
 use App\Models\NotificationStream;
 use App\Models\RemoteServer;
@@ -23,6 +24,8 @@ use Toaster;
 
 class UpdateBackupTaskForm extends Component
 {
+    use HasDatabaseConnectionFields;
+
     public BackupTask $backupTask;
 
     public string $label = '';
@@ -183,6 +186,7 @@ class UpdateBackupTaskForm extends Component
         }
 
         $this->backupsToKeep = (int) $this->backupTask->getAttribute('maximum_backups_to_keep');
+        $this->fillDatabaseConnectionFields($this->backupTask);
 
         if ($this->backupTask->getAttribute('time_to_run_at')) {
             $this->timeToRun = Carbon::createFromFormat('H:i', $this->backupTask->getAttribute('time_to_run_at'), 'UTC')?->setTimezone($this->userTimezone)->format('H:i');
@@ -257,6 +261,8 @@ class UpdateBackupTaskForm extends Component
 
         if ($this->backupType === BackupTask::TYPE_FILES) {
             $baseRules['sourcePath'] = ['required', 'string', 'regex:/^(\/[^\/\0]+)+\/?$/'];
+        } else {
+            $baseRules = [...$baseRules, ...$this->databaseConnectionRules()];
         }
 
         return $baseRules;
@@ -292,6 +298,7 @@ class UpdateBackupTaskForm extends Component
             'sourcePath.regex' => __('The path must be a valid Unix path.'),
             'timeToRun.regex' => __('You have entered an invalid time. Please enter a time in the format HH:MM.'),
             'cronExpression.regex' => __('You have entered an invalid cron expression.'),
+            ...$this->databaseConnectionMessages(),
         ];
     }
 
@@ -311,6 +318,7 @@ class UpdateBackupTaskForm extends Component
             'maximum_backups_to_keep' => $this->backupsToKeep,
             'type' => $this->backupType,
             'database_name' => $this->databaseName,
+            ...$this->databaseConnectionAttributes(),
             'appended_file_name' => $this->appendedFileName,
             'store_path' => $this->storePath,
         ]);

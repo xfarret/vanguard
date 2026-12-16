@@ -28,7 +28,8 @@ class ResetInoperativeBackupTasksCommand extends Command
      */
     public function handle(): void
     {
-        $timeoutPeriod = 30 * 60; // 30 minutes
+        // A backup job may run up to the job timeout without updating the task: reset only after it.
+        $timeoutPeriod = (int) config('backup.job_timeout') + (int) config('backup.timeout_margin');
 
         $tasks = BackupTask::where('status', BackupTask::STATUS_RUNNING)
             ->where('last_script_update_at', '<', now()->subSeconds($timeoutPeriod))

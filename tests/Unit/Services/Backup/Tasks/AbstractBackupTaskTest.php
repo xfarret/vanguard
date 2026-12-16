@@ -7,6 +7,7 @@ namespace Tests\Unit\Services\Backup\Tasks;
 use App\Mail\BackupTaskFailed;
 use App\Models\BackupTask;
 use App\Models\BackupTaskLog;
+use App\Services\Backup\BackupConstants;
 use App\Services\Backup\Contracts\SFTPInterface;
 use App\Services\Backup\Tasks\AbstractBackupTask;
 use Exception;
@@ -89,6 +90,9 @@ it('gets remote directory size', function (): void {
 it('zips remote directory', function (): void {
     $mock = Mockery::mock(SFTPInterface::class);
     $mock->shouldReceive('isConnected')->andReturn(true);
+    // The zip may outlast the SSH timeout: it runs without one, then the timeout is restored.
+    $mock->shouldReceive('setTimeout')->with(0)->once()->ordered();
+    $mock->shouldReceive('setTimeout')->with(BackupConstants::SSH_COMMAND_TIMEOUT)->once()->ordered();
     $mock->shouldReceive('exec')->with('du --version')->andReturn('du (GNU coreutils) 8.32');
     $mock->shouldReceive('exec')->with(Mockery::pattern('/^du -sb/'))->andReturn('1024');
     $mock->shouldReceive('exec')->with("df -P '/tmp' | tail -1 | awk '{print $4}'")->andReturn('5000000');

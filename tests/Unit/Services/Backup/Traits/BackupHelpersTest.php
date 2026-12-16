@@ -58,6 +58,22 @@ it('throws exception when SFTP download fails', function (): void {
     $this->helperClass->publicDownloadFileViaSFTP($mockSftp, '/remote/path');
 })->throws(Exception::class, 'Failed to download the remote file: SFTP error');
 
+it('deletes the partial temporary file when the SFTP download fails', function (): void {
+    $tempFile = null;
+    $mockSftp = Mockery::mock(SFTPInterface::class);
+    $mockSftp->shouldReceive('get')->andReturnUsing(function (string $remote, string $local) use (&$tempFile): bool {
+        $tempFile = $local;
+        file_put_contents($local, 'partial');
+
+        return false;
+    });
+    $mockSftp->shouldReceive('getLastError')->andReturn('No space left on device');
+
+    expect(fn () => $this->helperClass->publicDownloadFileViaSFTP($mockSftp, '/remote/path'))->toThrow(Exception::class)
+        ->and($tempFile)->toBeString()
+        ->and(file_exists((string) $tempFile))->toBeFalse();
+});
+
 it('opens file as stream', function (): void {
     $tempFile = tempnam(sys_get_temp_dir(), 'test');
     file_put_contents($tempFile, 'test content');

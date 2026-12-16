@@ -36,6 +36,7 @@ beforeEach(function (): void {
 
     $this->sftpMock = Mockery::mock(SFTPAdapter::class);
     $this->sftpMock->shouldReceive('isConnected')->andReturn(true);
+    $this->sftpMock->shouldReceive('setTimeout')->byDefault();
     $this->sftpMock->shouldReceive('exec')->andReturn(''); // Default behavior
     $this->sftpMock->shouldReceive('delete')->andReturn(true)->byDefault();
 

@@ -183,7 +183,7 @@ class Local implements BackupDestinationInterface
     {
         return collect($files)
             ->map(fn ($file): string => $this->getRelativePath($file))
-            ->filter(fn ($file): bool => str_contains($file, $pattern))
+            ->filter(fn ($file): bool => $this->matchesPattern($file, $pattern))
             ->sortByDesc(fn ($file): DateTime => $this->getLastModifiedDateTime($this->getFullPath($file)))
             ->values()
             ->all();

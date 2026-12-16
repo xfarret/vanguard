@@ -63,7 +63,7 @@ it('creates an SFTP destination instance that lists the store path of the task',
 
 it('rotates old backups listed as plain paths', function (): void {
     $destination = Mockery::mock(BackupDestinationInterface::class);
-    $destination->shouldReceive('listFiles')->with('backup_1_*.zip')->andReturn([
+    $destination->shouldReceive('listFiles')->with('*backup_1_*.zip')->andReturn([
         '/srv/backups/backup_1_3.zip',
         '/srv/backups/backup_1_2.zip',
         '/srv/backups/backup_1_1.zip',

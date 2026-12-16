@@ -44,6 +44,22 @@ trait BackupHelpers
     }
 
     /**
+     * Check whether a file matches a backup listing pattern.
+     *
+     * A pattern with wildcards ("*backup_12_*.zip") is matched against the
+     * file name, without its directory; any other pattern is matched as a
+     * plain substring of the path, as before.
+     */
+    protected function matchesPattern(string $path, string $pattern): bool
+    {
+        if (strpbrk($pattern, '*?[') === false) {
+            return str_contains($path, $pattern);
+        }
+
+        return fnmatch($pattern, basename($path));
+    }
+
+    /**
      * Download a file via SFTP.
      *
      * @param  SFTPInterface  $sftp  The SFTP interface to use
@@ -57,6 +73,8 @@ trait BackupHelpers
         $tempFile = tempnam(sys_get_temp_dir(), 'sftp');
         if (! $sftp->get($remoteZipPath, $tempFile)) {
             $error = $sftp->getLastError();
+            // A failed download leaves a partial file: the caller never gets its path to delete it.
+            $this->cleanUpTempFile($tempFile);
             Log::error('Failed to download the remote file.', ['remote_zip_path' => $remoteZipPath, 'error' => $error]);
             throw new Exception('Failed to download the remote file: ' . $error);
         }

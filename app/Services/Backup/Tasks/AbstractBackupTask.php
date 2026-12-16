@@ -245,7 +245,7 @@ abstract class AbstractBackupTask extends Backup
         $encryptCommand = $this->buildEncryptCommand($remoteFilePath, $iv);
 
         $this->logMessage('Encrypting backup file.');
-        $result = $sftp->exec($encryptCommand);
+        $result = $this->execLongRunningCommand($sftp, $encryptCommand);
 
         if ($result === false) {
             $this->handleEncryptionFailure($sftp->getLastError() ?: 'Unknown error during encryption');

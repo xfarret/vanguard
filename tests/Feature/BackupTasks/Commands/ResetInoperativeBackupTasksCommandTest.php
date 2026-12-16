@@ -35,12 +35,12 @@ it('should reset tasks that exceed the threshold', function (): void {
 
     $backupTask = BackupTask::factory()->create([
         'status' => BackupTask::STATUS_RUNNING,
-        'last_script_update_at' => now()->subSeconds(31 * 60),
+        'last_script_update_at' => now()->subSeconds(36 * 60),
     ]);
 
     $backupTaskTwo = BackupTask::factory()->create([
         'status' => BackupTask::STATUS_RUNNING,
-        'last_script_update_at' => now()->subSeconds(35 * 60),
+        'last_script_update_at' => now()->subSeconds(41 * 60),
     ]);
 
     $backupTaskThree = BackupTask::factory()->create([
@@ -126,7 +126,7 @@ it('should not perform any action when all tasks are already in the ready state'
 it('should only reset tasks that are in the running state and exceed the threshold', function (): void {
     $backupTaskRunning = BackupTask::factory()->create([
         'status' => BackupTask::STATUS_RUNNING,
-        'last_script_update_at' => now()->subSeconds(35 * 60),
+        'last_script_update_at' => now()->subSeconds(41 * 60),
     ]);
 
     $backupTaskReady = BackupTask::factory()->create([

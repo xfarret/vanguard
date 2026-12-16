@@ -136,6 +136,7 @@
                         {{ __('The name of the database you want to back up.') }}
                     </x-input-explain>
                 </div>
+                @include('livewire.backup-tasks.partials.database-connection-fields')
                 <div class="mt-4">
                     <x-input-label for="excludedDatabaseTables" :value="__('Excluded Database Tables')" />
                     <x-text-input

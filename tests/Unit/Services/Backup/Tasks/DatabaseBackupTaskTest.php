@@ -35,6 +35,7 @@ beforeEach(function (): void {
 
     $this->sftpMock = Mockery::mock(SFTPAdapter::class);
     $this->sftpMock->shouldReceive('isConnected')->andReturn(true);
+    $this->sftpMock->shouldReceive('setTimeout')->byDefault();
     $this->sftpMock->shouldReceive('exec')->andReturn(''); // Default behavior
     $this->s3Mock = Mockery::mock(S3::class);
 
@@ -245,4 +246,56 @@ test('handle unexpected exception', function (): void {
         'id' => $this->backupTask->id,
         'status' => BackupTask::STATUS_READY,
     ]);
+});
+
+test('perform backup uses the configured database type, host and port', function (): void {
+    $this->backupTask->update([
+        'database_type' => BackupConstants::DATABASE_TYPE_POSTGRESQL,
+        'database_host' => 'db.internal',
+        'database_port' => 5444,
+    ]);
+
+    $task = Mockery::mock(DBBackupTaskTestClass::class, [$this->backupTask->id])
+        ->makePartial()
+        ->shouldAllowMockingProtectedMethods();
+
+    $task->shouldReceive('establishSFTPConnection')->andReturn($this->sftpMock);
+    $task->shouldReceive('recordBackupTaskLog')->andReturn(
+        BackupTaskLog::factory()->create(['backup_task_id' => $this->backupTask->id])
+    );
+    $task->shouldReceive('updateBackupTaskLogOutput')->andReturnNull();
+    $task->shouldReceive('logMessage')->andReturnNull();
+    $task->shouldReceive('updateBackupTaskStatus');
+    $task->shouldReceive('backupDestinationDriver')->andReturn(true);
+    $task->shouldReceive('createBackupDestinationInstance')->andReturn($this->s3Mock);
+    $task->shouldReceive('rotateOldBackups')->andReturnNull();
+    $this->sftpMock->shouldReceive('delete')->andReturn(true);
+
+    $task->shouldNotReceive('getDatabaseType');
+    $task->shouldReceive('dumpRemoteDatabase')
+        ->once()
+        ->withArgs(fn ($sftp, string $type, string $path, string $password, string $name, $excluded, $username, ?string $host, ?int $port): bool => $type === BackupConstants::DATABASE_TYPE_POSTGRESQL
+            && $host === 'db.internal'
+            && $port === 5444)
+        ->andReturnNull();
+
+    $task->handle();
+});
+
+test('perform backup detects the database type when none is configured', function (): void {
+    $this->sftpMock->shouldReceive('delete')->andReturn(true);
+    $this->databaseBackupTask->shouldReceive('updateBackupTaskStatus');
+    $this->databaseBackupTask->shouldReceive('backupDestinationDriver')->andReturn(true);
+    $this->databaseBackupTask->shouldReceive('createBackupDestinationInstance')->andReturn($this->s3Mock);
+    $this->databaseBackupTask->shouldReceive('rotateOldBackups')->andReturnNull();
+
+    $this->databaseBackupTask->shouldReceive('getDatabaseType')->once()->andReturn(BackupConstants::DATABASE_TYPE_MYSQL);
+    $this->databaseBackupTask->shouldReceive('dumpRemoteDatabase')
+        ->once()
+        ->withArgs(fn ($sftp, string $type, string $path, string $password, string $name, $excluded, $username, ?string $host, ?int $port): bool => $type === BackupConstants::DATABASE_TYPE_MYSQL
+            && $host === null
+            && $port === null)
+        ->andReturnNull();
+
+    $this->databaseBackupTask->handle();
 });

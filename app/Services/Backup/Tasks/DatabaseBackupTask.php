@@ -23,7 +23,7 @@ class DatabaseBackupTask extends AbstractBackupTask
      *
      * This method executes the following steps:
      * 1. Establishes an SFTP connection to the remote server.
-     * 2. Detects the database type.
+     * 2. Uses the configured database type, or detects it on the remote server.
      * 3. Dumps the remote database to a temporary file.
      * 4. Measures the size of the resulting dump file.
      * 5. Optionally encrypts the backup.
@@ -60,12 +60,25 @@ class DatabaseBackupTask extends AbstractBackupTask
             }
         }
 
-        $databaseType = $this->getDatabaseType($sftp);
-        $this->logMessage('Detected database type: ' . ucfirst($databaseType) . '.');
+        $databaseType = $this->backupTask->configuredDatabaseType();
+
+        if ($databaseType === null) {
+            $databaseType = $this->getDatabaseType($sftp);
+            $this->logMessage('Detected database type: ' . ucfirst($databaseType) . '.');
+        } else {
+            $this->logMessage('Configured database type: ' . ucfirst($databaseType) . '.');
+        }
+
+        $databaseHost = $this->backupTask->databaseHost();
+        $databasePort = $this->backupTask->databasePort();
+
+        if ($databaseHost !== null || $databasePort !== null) {
+            $this->logMessage(sprintf('Connecting to the database at %s:%s.', $databaseHost ?? 'localhost', $databasePort ?? 'default port'));
+        }
 
         $this->backupTask->setScriptUpdateTime();
 
-        $dumpFileName = $this->generateBackupFileName('sql');
+        $dumpFileName = $this->generateBackupFileName($this->dumpFileExtension($databaseType));
         $remoteDumpPath = '/tmp/' . $dumpFileName;
 
         $this->dumpRemoteDatabase(
@@ -75,7 +88,9 @@ class DatabaseBackupTask extends AbstractBackupTask
             $databasePassword,
             $databaseName,
             $this->backupTask->getAttribute('excluded_database_tables'),
-            $remoteServer->getDatabaseUsername()
+            $remoteServer->getDatabaseUsername(),
+            $databaseHost,
+            $databasePort
         );
         $this->measureRemoteFileSize($sftp, $remoteDumpPath);
 
@@ -94,7 +109,8 @@ class DatabaseBackupTask extends AbstractBackupTask
         // It will need to be addressed.
         if ($this->backupTask->isRotatingBackups() && ! $backupDestinationModel->isLocalConnection()) {
             $backupDestination = $this->createBackupDestinationInstance($backupDestinationModel, $storagePath);
-            $this->rotateOldBackups($backupDestination, $this->backupTask->getAttribute('id'), $this->backupTask->getAttribute('maximum_backups_to_keep'), '.sql', 'backup_');
+            // No extension filter: the count covers the PostgreSQL custom dumps (.dump) and the plain SQL dumps (.sql) made before them.
+            $this->rotateOldBackups($backupDestination, $this->backupTask->getAttribute('id'), $this->backupTask->getAttribute('maximum_backups_to_keep'), '', 'backup_');
             $this->logMessage(sprintf('Initiating backup rotation. Retention limit: %s backups.', $this->backupTask->getAttribute('maximum_backups_to_keep')));
         }
 

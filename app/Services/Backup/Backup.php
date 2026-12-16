@@ -282,16 +282,23 @@ abstract class Backup
      *
      * @throws SFTPConnectionException If there's an error in connection or unsupported database type
      */
-    public function getRemoteDatabaseSize(SFTPInterface $sftp, string $databaseType, string $databaseName, string $password, ?string $databaseUsername = null): int
-    {
+    public function getRemoteDatabaseSize(
+        SFTPInterface $sftp,
+        string $databaseType,
+        string $databaseName,
+        string $password,
+        ?string $databaseUsername = null,
+        ?string $databaseHost = null,
+        ?int $databasePort = null
+    ): int {
         $this->logInfo('Getting remote database size.', ['database_type' => $databaseType, 'database' => $databaseName]);
 
         $this->validateSFTP($sftp);
 
-        $sizeCommand = $this->buildSizeCommand($databaseType, $databaseName, $password, $databaseUsername);
+        $sizeCommand = $this->buildSizeCommand($databaseType, $databaseName, $password, $databaseUsername, $databaseHost, $databasePort);
 
         $output = $sftp->exec($sizeCommand);
-        $this->logDebug('Database size command output.', ['command' => $sizeCommand, 'output' => $output]);
+        $this->logDebug('Database size command output.', ['command' => $this->maskSecret($sizeCommand, $password), 'output' => $output]);
 
         if (! is_string($output) || (trim($output) === '' || trim($output) === '0')) {
             $this->logError('Failed to get the database size.');
@@ -339,7 +346,7 @@ abstract class Backup
         /** @var PrivateKey $asymmetricKey */
         $asymmetricKey = PublicKeyLoader::load(get_ssh_private_key(), config('app.ssh.passphrase'));
 
-        $sftp = $this->createSFTP($remoteServer->ip_address, (int) $remoteServer->port, 120);
+        $sftp = $this->createSFTP($remoteServer->ip_address, (int) $remoteServer->port, BackupConstants::SSH_COMMAND_TIMEOUT);
 
         $loginSuccess = $sftp->login($remoteServer->username, $asymmetricKey);
 
@@ -434,7 +441,7 @@ abstract class Backup
         $this->logDebug('Executing zip command with filtered output.', ['zip_command' => $zipCommand]);
 
         $result = $this->retryCommand(
-            fn (): bool|string => $sftp->exec($zipCommand),
+            fn (): bool|string => $this->execLongRunningCommand($sftp, $zipCommand),
             BackupConstants::ZIP_RETRY_MAX_ATTEMPTS,
             BackupConstants::ZIP_RETRY_DELAY_SECONDS
         );
@@ -522,9 +529,16 @@ abstract class Backup
         string $databasePassword,
         string $databaseName,
         ?string $databaseTablesToExcludeInTheBackup,
-        ?string $databaseUsername = null
+        ?string $databaseUsername = null,
+        ?string $databaseHost = null,
+        ?int $databasePort = null
     ): void {
-        $this->logInfo('Dumping remote database.', ['database_type' => $databaseType, 'remote_dump_path' => $remoteDumpPath]);
+        $this->logInfo('Dumping remote database.', [
+            'database_type' => $databaseType,
+            'database_host' => $databaseHost ?? 'local',
+            'database_port' => $databasePort ?? 'default',
+            'remote_dump_path' => $remoteDumpPath,
+        ]);
 
         $this->validateSFTP($sftp);
 
@@ -553,7 +567,7 @@ abstract class Backup
 
             $myCnfPath = '/tmp/.my.cnf.' . uniqid('backup', true);
 
-            $createCnfCommand = $this->buildMysqlOptionFileCommand($myCnfPath, $databasePassword, $databaseUsername);
+            $createCnfCommand = $this->buildMysqlOptionFileCommand($myCnfPath, $databasePassword, $databaseUsername, $databaseHost, $databasePort);
 
             $sftp->exec($createCnfCommand);
 
@@ -573,10 +587,11 @@ abstract class Backup
 
             $envVarsCommand = sprintf('PGPASSWORD=%s ', escapeshellarg($databasePassword));
 
+            // Custom format (-Fc): compressed, restored with pg_restore (which takes --clean --if-exists).
             $dumpCommand = sprintf(
-                '%spg_dump%s -c --if-exists -b %s %s > %s 2> %s',
+                '%spg_dump%s -Fc -b %s %s > %s 2> %s',
                 $envVarsCommand,
-                $this->postgresUserOptions($databaseUsername),
+                $this->postgresConnectionOptions($databaseUsername, $databaseHost, $databasePort),
                 $excludeTablesOption,
                 escapeshellarg($databaseName),
                 escapeshellarg($tempOutputPath),
@@ -590,9 +605,9 @@ abstract class Backup
             throw new DatabaseDumpException('Unsupported database type.');
         }
 
-        $this->logDebug('Database dump command.', ['command' => $dumpCommand]);
+        $this->logDebug('Database dump command.', ['command' => $this->maskSecret($dumpCommand, $databasePassword)]);
 
-        $output = $sftp->exec($dumpCommand);
+        $output = $this->execLongRunningCommand($sftp, $dumpCommand);
         $this->logDebug('Database dump command output.', ['output' => $output]);
 
         $errorOutput = $sftp->exec('cat ' . escapeshellarg($tempErrorLogPath));
@@ -623,8 +638,9 @@ abstract class Backup
                 escapeshellarg($tempOutputPath)
             );
         } else {
+            // A custom format archive starts with the "PGDMP" signature.
             $verifyCommand = sprintf(
-                'head -n 20 %s | grep -E "CREATE|ALTER|SET|COMMENT" > /dev/null && echo "1" || echo "0"',
+                'head -c 5 %s | grep -q "PGDMP" && echo "1" || echo "0"',
                 escapeshellarg($tempOutputPath)
             );
         }
@@ -840,6 +856,14 @@ abstract class Backup
     }
 
     /**
+     * The extension of a dump file: PostgreSQL dumps use the custom archive format.
+     */
+    public function dumpFileExtension(string $databaseType): string
+    {
+        return $databaseType === BackupConstants::DATABASE_TYPE_POSTGRESQL ? 'dump' : 'sql';
+    }
+
+    /**
      * Create an SFTP interface instance.
      *
      * @param  string  $host  The host to connect to
@@ -955,7 +979,8 @@ abstract class Backup
 
         try {
             /** @var array<string|array<string, mixed>> $files */
-            $files = $backupDestination->listFiles(sprintf('%s%d_*%s', $pattern, $backupTaskId, $fileExtension));
+            // The leading wildcard keeps the backups named with an appended file name text.
+            $files = $backupDestination->listFiles(sprintf('*%s%d_*%s', $pattern, $backupTaskId, $fileExtension));
 
             $this->logDebug('Files filtered and sorted.', ['file_count' => count($files)]);
 
@@ -1000,20 +1025,67 @@ abstract class Backup
     }
 
     /**
+     * Run a command that may outlast the SSH timeout, such as a dump or a zip.
+     *
+     * When the timeout expires, phpseclib returns while the command still
+     * runs and its channel stays open: the next command then fails with
+     * "Please close the channel (1) before trying to open it again". The
+     * job timeout bounds these commands instead.
+     */
+    protected function execLongRunningCommand(SFTPInterface $sftp, string $command): bool|string
+    {
+        $sftp->setTimeout(0);
+
+        try {
+            return $sftp->exec($command);
+        } finally {
+            $sftp->setTimeout(BackupConstants::SSH_COMMAND_TIMEOUT);
+        }
+    }
+
+    /**
+     * Hide a secret, as it appears quoted in a shell command, before logging the command.
+     */
+    private function maskSecret(string $command, string $secret): string
+    {
+        if ($secret === '') {
+            return $command;
+        }
+
+        return str_replace([escapeshellarg($secret), $secret], ["'********'", '********'], $command);
+    }
+
+    /**
      * Build the command that writes the MySQL option file used by mysqldump.
      *
      * printf writes one real line per option on every shell (echo "...\n..."
      * leaves a literal "\n" under bash, so mysqldump ignored the file), and
      * the umask creates the file readable by its owner only.
+     *
+     * A port without a host targets 127.0.0.1: the client ignores the port
+     * when it connects to "localhost" through the Unix socket.
      */
-    private function buildMysqlOptionFileCommand(string $path, string $databasePassword, ?string $databaseUsername): string
-    {
+    private function buildMysqlOptionFileCommand(
+        string $path,
+        string $databasePassword,
+        ?string $databaseUsername,
+        ?string $databaseHost = null,
+        ?int $databasePort = null
+    ): string {
         $quote = static fn (string $value): string => '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $value) . '"';
 
         $lines = ['[client]'];
 
         if ($databaseUsername !== null) {
             $lines[] = 'user=' . $quote($databaseUsername);
+        }
+
+        if ($databaseHost !== null || $databasePort !== null) {
+            $lines[] = 'host=' . $quote($databaseHost ?? '127.0.0.1');
+        }
+
+        if ($databasePort !== null) {
+            $lines[] = 'port=' . $databasePort;
         }
 
         $lines[] = 'password=' . $quote($databasePassword);
@@ -1026,20 +1098,55 @@ abstract class Backup
     }
 
     /**
-     * Build the PostgreSQL connection options for a dedicated database user.
+     * Build the PostgreSQL connection options.
      *
-     * Without a database user, psql and pg_dump connect through the local
-     * socket as the SSH user, as before. With one, they connect over TCP to
-     * localhost: the default pg_hba.conf only accepts password authentication
-     * there ("peer" authentication on the socket requires the system user).
+     * Without a database user or host, psql and pg_dump connect through the
+     * local socket as the SSH user, as before. With a database user, they
+     * connect over TCP to localhost unless a host is given: the default
+     * pg_hba.conf only accepts password authentication there ("peer"
+     * authentication on the socket requires the system user).
      */
-    private function postgresUserOptions(?string $databaseUsername): string
+    private function postgresConnectionOptions(?string $databaseUsername, ?string $databaseHost = null, ?int $databasePort = null): string
     {
-        if ($databaseUsername === null) {
-            return '';
+        $host = $databaseHost ?? ($databaseUsername !== null ? 'localhost' : null);
+
+        $options = '';
+
+        if ($host !== null) {
+            $options .= ' -h ' . ($databaseHost !== null ? escapeshellarg($host) : $host);
         }
 
-        return ' -h localhost -U ' . escapeshellarg($databaseUsername);
+        if ($databasePort !== null) {
+            $options .= ' -p ' . $databasePort;
+        }
+
+        if ($databaseUsername !== null) {
+            $options .= ' -U ' . escapeshellarg($databaseUsername);
+        }
+
+        return $options;
+    }
+
+    /**
+     * Build the MySQL connection options for a command line client.
+     */
+    private function mysqlConnectionOptions(?string $databaseUsername, ?string $databaseHost = null, ?int $databasePort = null): string
+    {
+        $options = '';
+
+        if ($databaseHost !== null || $databasePort !== null) {
+            $options .= ' -h ' . escapeshellarg($databaseHost ?? '127.0.0.1');
+        }
+
+        if ($databasePort !== null) {
+            $options .= ' -P ' . $databasePort;
+        }
+
+        if ($databaseUsername !== null) {
+            $options .= ' -u ' . escapeshellarg($databaseUsername);
+        }
+
+        return $options;
     }
 
     /**
@@ -1052,19 +1159,25 @@ abstract class Backup
      *
      * @throws SFTPConnectionException If the database type is unsupported
      */
-    private function buildSizeCommand(string $databaseType, string $databaseName, string $password, ?string $databaseUsername = null): string
-    {
+    private function buildSizeCommand(
+        string $databaseType,
+        string $databaseName,
+        string $password,
+        ?string $databaseUsername = null,
+        ?string $databaseHost = null,
+        ?int $databasePort = null
+    ): string {
         return match ($databaseType) {
             BackupConstants::DATABASE_TYPE_MYSQL => sprintf(
                 "mysql%s -p%s -e \"SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = '%s';\"",
-                $databaseUsername !== null ? ' -u ' . escapeshellarg($databaseUsername) : '',
+                $this->mysqlConnectionOptions($databaseUsername, $databaseHost, $databasePort),
                 escapeshellarg($password),
                 escapeshellarg($databaseName)
             ),
             BackupConstants::DATABASE_TYPE_POSTGRESQL => sprintf(
                 "PGPASSWORD=%s psql%s -d %s -c \"SELECT pg_database_size('%s');\" -t",
                 escapeshellarg($password),
-                $this->postgresUserOptions($databaseUsername),
+                $this->postgresConnectionOptions($databaseUsername, $databaseHost, $databasePort),
                 escapeshellarg($databaseName),
                 escapeshellarg($databaseName)
             ),

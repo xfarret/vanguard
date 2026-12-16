@@ -16,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
  * Job to run a file backup task.
  *
  * This job is queued and executes a FileBackupTask for a specific backup task ID.
- * It has a timeout of 30 minutes to allow for potentially long-running file backup operations.
+ * Its timeout comes from config('backup.job_timeout') (BACKUP_JOB_TIMEOUT, 30 minutes by default).
  */
 class RunFileBackupTaskJob implements ShouldQueue
 {
@@ -28,7 +28,7 @@ class RunFileBackupTaskJob implements ShouldQueue
     /**
      * The number of seconds the job can run before timing out.
      */
-    public int $timeout = 1800; // 30 minutes
+    public int $timeout = 1800; // Replaced by config('backup.job_timeout') in the constructor.
 
     /**
      * Create a new job instance.
@@ -37,7 +37,7 @@ class RunFileBackupTaskJob implements ShouldQueue
      */
     public function __construct(public int $backupTaskId)
     {
-        //
+        $this->timeout = (int) config('backup.job_timeout');
     }
 
     /**
