@@ -33,6 +33,21 @@ L'application répond sur http://127.0.0.1:8010. La sonde http://127.0.0.1:8010/
 
 Les secrets locaux (clés d'API, DSN réels) vont dans `.env.local`, qui n'est pas versionné. `.env` ne contient que des valeurs par défaut.
 
+### Base de données
+
+Symfony travaille sur le schéma de la base Laravel, repris tel quel. Pour développer avec des données réelles, recharger la base locale depuis une base Laravel :
+
+```sh
+# depuis un dump de production (pg_dump -Fc) ou depuis l'URL d'une base Laravel locale
+sh bin/refresh-local-db chemin/vers/production.dump
+```
+
+Le script remplace la base locale, joue les migrations, met toutes les tâches en pause, puis lance la reprise `app:import-from-laravel`. Les secrets (clés S3, mots de passe) restent chiffrés au format de Laravel : `.env.local` doit contenir l'`APP_KEY` de la base copiée.
+
+```sh
+LARAVEL_APP_KEY=base64:…   # APP_KEY de l'application Laravel dont vient la base
+```
+
 ## Services locaux
 
 `docker compose up -d --wait` démarre les services du fichier `compose.yaml` (et de `compose.override.yaml` en développement) :
@@ -128,8 +143,8 @@ Ce dossier n'est jamais modifié, et il sera supprimé après la bascule (`git w
 
 | Étape | Contenu | État |
 | --- | --- | --- |
-| 0 | Inventaire et socle Symfony | terminé, première CI à valider |
-| 1 | Doctrine et reprise des données | à faire |
+| 0 | Inventaire et socle Symfony | terminé |
+| 1 | Doctrine et reprise des données | en cours |
 | 2 | Moteur de sauvegarde | à faire |
 | 3 | Orchestrateur et planification | à faire |
 | 4 | Notifications, Mercure, workers | à faire |

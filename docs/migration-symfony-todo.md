@@ -8,7 +8,7 @@ Cocher au fil de l'eau (`[x]`). Estimation totale : **~65 à 99 jours-homme**.
 1. **Ce chantier ne touche que la branche `symfony`.** Les branches Laravel (`main` en production, `upgrade13` en préproduction) sont gérées à part, hors de ce plan. Le code Laravel n'y est que **lu**, comme référence.
 2. **Pas de cohabitation.** La version Symfony est développée et testée **en local**, sur une copie de la base de production, aussi longtemps que nécessaire. Laravel reste seul en production jusqu'à la **bascule unique** (étape 8) : le code Symfony est déployé dans un nouveau répertoire du VPS, nginx pointe dessus, et le lien vers le code Laravel est désactivé.
 3. **100 % Symfony.** Horizon et Reverb sont abandonnés : files d'attente avec Messenger, planification avec Scheduler et l'orchestrateur, temps réel avec Mercure.
-4. **La base de production est reprise telle quelle** à la bascule. Tout ce qui la transforme (migrations Doctrine, rechiffrement des secrets, création des `CronTask`…) passe par des **commandes rejouables**, testées sur chaque nouvelle copie locale avant d'être lancées sur la production.
+4. **La base de production est reprise telle quelle** à la bascule. Tout ce qui la transforme (migrations Doctrine, vérification des secrets, création des `CronTask`…) passe par des **commandes rejouables**, testées sur chaque nouvelle copie locale avant d'être lancées sur la production.
 5. **Chaque étape a un critère de fin** (« Terminé quand »). On ne passe pas à l'étape suivante tant qu'il n'est pas rempli.
 6. **Les tests Pest sont la spécification.** Pour chaque domaine porté, les comportements couverts par les tests Pest sont réécrits en tests Symfony.
 
@@ -54,6 +54,7 @@ L'étape 3a peut avancer en parallèle des étapes 1 et 2. Les étapes 6 et 7 pe
   - reportée après la bascule : **bandeau des nouveautés** (`FetchNewFeatures`, `new_features.json`), voir [Après la migration](#après-la-migration)
 - [x] **Hébergement** : **rien ne change** : même VPS, même base PostgreSQL, même Redis (décidé le 2026-12-16)
 - [x] **Workers et temps réel** : **100 % Symfony**, Horizon et Reverb abandonnés (décidé le 2026-12-16). Voir l'étape 4
+- [x] **Chiffrement des secrets** : **format et clé de Laravel conservés** (décidé le 2026-12-16). Symfony lit et écrit le format de `Crypt::encryptString()` avec l'`APP_KEY` de Laravel (`LARAVEL_APP_KEY`). Aucun rechiffrement à la bascule, et un retour arrière vers Laravel relit les secrets écrits par Symfony
 - [x] **Mise en production** : **bascule unique, sans cohabitation**, après une longue période de tests en local. Nouveau répertoire sur le VPS, nginx pointé dessus, lien vers le code Laravel désactivé (décidé le 2026-12-16). Voir l'étape 8
 
 ### Inventaire avant de porter ✅ (2026-12-16)
@@ -72,7 +73,7 @@ Résultats : [inventaire-laravel.md](inventaire-laravel.md) et [matrice-parite.m
 - [x] **Données sensibles dans `audit_logs`** : **purgées** par `app:import-from-laravel`, et exclues de l'audit Symfony (décidé le 2026-12-16). Voir l'étape 1
 - [x] **Heure unique par serveur** : **étendue aux tâches en cron personnalisé** (décidé le 2026-12-16). Voir l'étape 3b
 
-### Socle Symfony (2026-12-16, en attente de la première CI verte)
+### Socle Symfony (terminé le 2026-12-16)
 
 - [x] **Code Laravel de référence dans `laravel-legacy/`**, consultable à tout moment pendant le chantier, pour vérifier que le portage va dans le bon sens :
   - [x] Worktree Git **détaché** de `upgrade13` : `git worktree add --detach laravel-legacy upgrade13`. Détaché pour ne pas bloquer la branche `upgrade13` (elle reste utilisable ailleurs) et ne jamais la modifier
@@ -103,48 +104,62 @@ Résultats : [inventaire-laravel.md](inventaire-laravel.md) et [matrice-parite.m
 
 ### Copie locale de la base de production
 
-- [ ] Procédure de rafraîchissement : dump de production (`pg_dump -Fc`), restauration en local (voir [restore-postgresql-dump.md](restore-postgresql-dump.md))
-- [ ] Désactiver les envois réels sur la copie : `MAILER_DSN` vers Mailpit, flux de notification neutralisés, tâches de sauvegarde mises en pause par défaut, sauf celles pointant vers des serveurs et destinations de test
-- [ ] `APP_KEY` de production dans `.env.local` (jamais commitée), pour lire les secrets Laravel
+- [x] Procédure de rafraîchissement : `sh bin/refresh-local-db <fichier.dump | URL de la base Laravel>`. Le script restaure la copie dans le PostgreSQL de Docker, marque la migration de référence comme jouée, joue les migrations suivantes, met les tâches en pause et lance `app:import-from-laravel`. Il utilise le `pg_dump` 17 de l'image Docker, car un `pg_dump` 18 produit des fichiers que `pg_restore` 17 ne lit pas. Voir aussi [restore-postgresql-dump.md](restore-postgresql-dump.md)
+- [ ] Désactiver les envois réels sur la copie :
+  - [x] `MAILER_DSN` vers Mailpit (CLI Symfony)
+  - [x] toutes les tâches de sauvegarde mises en pause par `bin/refresh-local-db`
+  - [ ] flux de notification neutralisés : à faire avec l'étape 4, quand Symfony saura envoyer des notifications
+- [ ] `APP_KEY` de la base copiée dans `.env.local` (`LARAVEL_APP_KEY`, jamais commitée). **La base Laravel de développement (port 5444) contient des secrets chiffrés avec une autre clé que celle de `laravel-legacy/.env`** : Laravel lui-même ne peut pas les lire. Il faut l'`APP_KEY` avec laquelle ces données ont été chiffrées (probablement celle de la production)
 
 ### Entités, mappées sur les tables existantes
 
-- [ ] `User`
-- [ ] `RemoteServer`
-- [ ] `BackupDestination`
-- [ ] `BackupTask`, `BackupTaskData`, `BackupTaskLog`
-- [ ] `NotificationStream`, `BackupTaskNotificationStream`
-- [ ] `Script` (et sa table de liaison avec les tâches)
-- [ ] `Tag` et `Taggable` : **relation polymorphe** (`taggable_type` / `taggable_id`), sans équivalent natif dans Doctrine. À traiter avec une entité de liaison et un discriminateur, ou un repository dédié
-- [ ] `PersonalAccessToken`, `ApiUsage`
-- [ ] `UserConnection`, `UserDismissal`, `UserSuspension`
-- [ ] Tables de paquets à garder : two-factor (laragear), audit (`simple-laravel-audit`)
-- [ ] Comportements de l'inventaire reproduits (événements Doctrine, méthodes d'entité, repositories)
-- [ ] Journal d'audit : listener Doctrine sur les 6 modèles audités, même format (`message`, `context`, `ip_address`, `guard`, `user_id`) pour que l'historique existant reste lisible. Colonnes exclues : celles de Laravel, **plus** `password`, toutes les colonnes chiffrées et les jetons
+- [x] 18 entités dans `src/Entity/`, une par table reprise, avec leurs repositories. Colonnes, types, longueurs, valeurs par défaut et commentaires identiques au schéma Laravel
+  - `User`, `RemoteServer`, `BackupDestination`, `BackupTask`, `BackupTaskData`, `BackupTaskLog`, `NotificationStream`, `BackupTaskNotificationStream` (table de liaison avec clé et horodatages), `Script` (UUID, liaison `backup_task_script`), `Tag`, `Taggable`, `PersonalAccessToken`, `ApiUsage`, `UserConnection`, `UserDismissal`, `UserSuspension`, `TwoFactorAuthentication`, `AuditLog`
+- [x] Relations polymorphes : les colonnes `*_type` gardent le nom de classe Laravel (`App\Models\User`, `App\Models\BackupTask`), sans « morph map ». `Taggable` est une entité à clé composée (étiquette, type, identifiant)
+- [x] Types : `inet` (adresses IP des utilisateurs) et `laravel_encrypted` (secrets, voir la décision sur le chiffrement) dans `src/Doctrine/Type/`
+- [x] Comportements de l'inventaire :
+  - `webhook_token` généré à la création (64 caractères alphanumériques, comme `Str::random(64)`)
+  - horodatages `created_at` / `updated_at` remplis par Doctrine
+  - scopes Eloquent remplacés par des méthodes de repository (`findNotPaused()`, `findReady()`, `findNeedingNotification()`, `findActive()`, `hasSuspendedAccount()`…), qui prennent l'heure dans l'horloge Symfony
+  - `NotificationStream` : les colonnes `receive_*_notifications` restent des dates utilisées comme booléens, comme dans Laravel
+- [x] Journal d'audit (`src/Audit/AuditLogger.php`) : écouteur Doctrine sur les 6 entités auditées, même format que le paquet Laravel (`message` « BackupTask Created », `context` avec `id`, `class`, attributs ou `old` / `new`, `ip_address` ou « console », `guard`, `user_id`). Colonnes exclues : celles de Laravel, plus `password`, `remember_token`, les colonnes chiffrées et les jetons
+- [ ] Méthodes métier restantes (exécution, webhook, URL du webhook…) : portées avec les étapes 2 à 6, au moment où elles servent
 
 ### Schéma
 
-- [ ] Migration de base : `doctrine:migrations:version --add --all` sur le schéma Laravel **tel qu'il sera en production à la bascule** (y compris les migrations de `upgrade13`)
+- [x] Migration de référence `Version20261216000000` : le schéma Laravel des 19 tables reprises, extrait avec `pg_dump --schema-only` d'une base à jour des migrations de `upgrade13`. Marquée comme jouée sur une copie (et en production), exécutée seulement sur une base vide (tests, CI)
+- [x] Migration d'alignement `Version20261216000100`, jouée à la bascule et compatible avec Laravel en cas de retour arrière :
+  - séquences `serial` remplacées par des colonnes `IDENTITY` (attendues par Doctrine DBAL 4), qui repartent du plus grand identifiant existant
+  - colonnes `created_at` / `updated_at` de `backup_task_script` supprimées (jamais remplies par Laravel)
+  - valeurs par défaut des colonnes `receive_*_notifications` supprimées (elles valaient l'heure de la migration Laravel, différente sur chaque base)
+  - clé primaire sur `taggables`, index en double supprimé sur `two_factor_authentications`, table `messenger_messages`
+- [x] Tables propres à Laravel (`jobs`, `cache`, `sessions`, `pulse_*`…) ignorées par Doctrine (`schema_filter`)
+- [x] `doctrine:schema:validate` sans écart sur la copie locale et sur une base de test vide
 - [ ] Les migrations Laravel ajoutées pendant le chantier sont notées dans [Évolutions Laravel à reporter](#évolutions-laravel-à-reporter) et reportées dans le mapping
-- [ ] `doctrine:schema:validate` sans écart sur la copie de production
-- [ ] Migration Doctrine de nettoyage, jouée à la bascule : suppression des tables propres à Laravel (`jobs`, `failed_jobs`, `job_batches`, `cache`, `cache_locks`, `sessions`, `password_reset_tokens`, `migrations`, `pulse_*`, `features`…)
+- [ ] Migration de nettoyage (suppression des tables propres à Laravel) : déplacée dans [Après la bascule](#après-la-bascule), car un retour arrière vers Laravel a besoin de ces tables (`migrations`, `jobs`, `sessions`…)
 
 ### Commande de reprise `app:import-from-laravel`
 
-Commande **rejouable** (sans effet si elle a déjà été lancée), exécutée sur chaque nouvelle copie locale, puis une seule fois sur la production à la bascule. Elle s'enrichit au fil des étapes :
+Commande **rejouable** (sans effet si elle a déjà été lancée), exécutée sur chaque nouvelle copie locale, puis une seule fois sur la production à la bascule. Chaque étape est une classe de `src/LaravelImport/Step/`, dans sa propre transaction. `--dry-run` affiche ce qui serait fait sans rien écrire. Les étapes suivantes du plan en ajoutent :
 
-- [ ] Rechiffrement des secrets : déchiffre avec `APP_KEY` (format Laravel : JSON base64 `iv` / `value` / `mac`, AES-256-CBC), rechiffre au format Symfony
+- [x] Vérification des secrets (au lieu du rechiffrement, voir la décision) : chaque valeur chiffrée doit se déchiffrer avec `LARAVEL_APP_KEY`, sinon la commande échoue et liste les valeurs illisibles
   - `backup_destinations` : `s3_access_key`, `s3_secret_key`, `s3_bucket_name`, `custom_s3_endpoint`
   - `backup_tasks.encryption_password`, `remote_servers.database_password`
-  - secrets TOTP et codes de secours (two-factor)
+  - `two_factor_authentications` : `shared_secret`, `recovery_codes`
 - [ ] Création des `CronTask` (étape 3b)
 - [ ] Jour fixe des tâches hebdomadaires (étape 3b)
-- [ ] Purge des données sensibles de `audit_logs.context` : `password` des utilisateurs, colonnes chiffrées (`s3_access_key`, `s3_secret_key`, `s3_bucket_name`, `custom_s3_endpoint`, `encryption_password`, `database_password`) et jetons (`webhook_token`, `two_factor_verified_token`), dans les attributs, `old` et `new`
-- [ ] `remote_servers.database_password` : accepter les valeurs chiffrées **et** les valeurs restées en clair
-- [ ] `webhook_token` : générer les jetons manquants (remplace le remplissage à la lecture de Laravel)
-- [ ] Journal de ce qui a été fait, et code de sortie non nul en cas d'erreur
+- [x] Purge des données sensibles de `audit_logs.context` : valeurs remplacées par `[encrypted]`, le marqueur que la page d'audit de Laravel affiche déjà. Clés : `password`, `remember_token`, `two_factor_verified_token`, colonnes chiffrées, `webhook_token`, à la racine et dans `old` / `new`
+- [x] `remote_servers.database_password` : les valeurs restées en clair sont chiffrées (format Laravel, lisible par les deux applications)
+- [x] `webhook_token` : jetons manquants générés (remplace le remplissage à la lecture de Laravel)
+- [x] Journal de ce qui a été fait, et code de sortie non nul en cas d'erreur
 
-**Terminé quand :** sur une copie fraîche, `doctrine:migrations:migrate` puis `app:import-from-laravel` passent sans erreur, toutes les entités se chargent, secrets compris, et les tests de repository passent.
+### Tests
+
+- [x] `zenstruck/foundry` (fabriques, dans `tests/Factory/`) et `dama/doctrine-test-bundle` (chaque test dans une transaction annulée). La base de test est créée par les migrations, donc avec le schéma Laravel
+- [x] Chiffreur compatible Laravel, testé contre une valeur chiffrée par `Illuminate\Encryption\Encrypter`
+- [x] Entités (jeton de webhook, horodatages, scripts, flux de notification, secrets chiffrés en base), repositories, audit, reprise rejouable
+
+**Terminé quand :** sur une copie fraîche, `doctrine:migrations:migrate` puis `app:import-from-laravel` passent sans erreur, toutes les entités se chargent, secrets compris, et les tests de repository passent. **Reste** : l'`APP_KEY` de la base copiée, pour que la vérification des secrets passe sur la copie locale.
 
 ---
 
@@ -397,8 +412,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 ### Après la bascule
 
 - [ ] Surveillance renforcée pendant deux semaines (transport d'échec, logs, sauvegardes réussies par tâche)
-- [ ] Migration de nettoyage : suppression des tables propres à Laravel (voir l'étape 1)
-- [ ] Retrait de `APP_KEY` Laravel du `.env.local` une fois les secrets rechiffrés et vérifiés
+- [ ] Migration de nettoyage, une fois le retour arrière exclu : suppression des tables propres à Laravel (`jobs`, `failed_jobs`, `job_batches`, `cache`, `cache_locks`, `sessions`, `password_reset_tokens`, `migrations`, `pulse_*`, `features`) et retrait de leur nom du `schema_filter` de Doctrine
 - [ ] Après la période de surveillance : arrêt définitif des services Laravel (Horizon, Reverb), archivage puis suppression du répertoire Laravel sur le VPS
 - [ ] Suppression du worktree local `laravel-legacy/` (`git worktree remove laravel-legacy`)
 - [ ] Mise à jour du `README` et de la documentation (`docs/`), dont [restore-postgresql-dump.md](restore-postgresql-dump.md) si des chemins ou des noms ont changé

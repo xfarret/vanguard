@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Repository;
+
+use App\Entity\BackupTask;
+use App\Entity\PersonalAccessToken;
+use App\Entity\User;
+use App\Entity\UserSuspension;
+use App\Repository\BackupTaskRepository;
+use App\Repository\PersonalAccessTokenRepository;
+use App\Repository\UserRepository;
+use App\Repository\UserSuspensionRepository;
+use App\Tests\Factory\BackupTaskFactory;
+use App\Tests\Factory\PersonalAccessTokenFactory;
+use App\Tests\Factory\TwoFactorAuthenticationFactory;
+use App\Tests\Factory\UserFactory;
+use App\Tests\Factory\UserSuspensionFactory;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+/**
+ * Méthodes de repository qui remplacent les scopes Eloquent (docs/inventaire-laravel.md).
+ */
+final class RepositoryScopesTest extends KernelTestCase
+{
+    use ClockSensitiveTrait;
+    use Factories;
+    use ResetDatabase;
+
+    public function testBackupTasksNotPausedAndReady(): void
+    {
+        $active = BackupTaskFactory::createOne();
+        $paused = BackupTaskFactory::createOne(['pausedAt' => new \DateTimeImmutable()]);
+        $running = BackupTaskFactory::createOne(['status' => BackupTask::STATUS_RUNNING]);
+        $repository = self::getContainer()->get(BackupTaskRepository::class);
+
+        self::assertSame([$active->getId(), $running->getId()], array_map(static fn (BackupTask $t): ?int => $t->getId(), $repository->findNotPaused()));
+        self::assertSame([$active->getId(), $paused->getId()], array_map(static fn (BackupTask $t): ?int => $t->getId(), $repository->findReady()));
+    }
+
+    public function testPersonalAccessTokensExpiringAndNeedingNotification(): void
+    {
+        self::mockTime('2026-12-16 12:00:00');
+        $soon = PersonalAccessTokenFactory::createOne(['expiresAt' => new \DateTimeImmutable('2026-12-18 12:00:00')]);
+        $notifiedToday = PersonalAccessTokenFactory::createOne(['expiresAt' => new \DateTimeImmutable('2026-12-18 12:00:00'), 'lastNotificationSentAt' => new \DateTimeImmutable('2026-12-16 08:00:00')]);
+        $notifiedLongAgo = PersonalAccessTokenFactory::createOne(['expiresAt' => new \DateTimeImmutable('2026-12-19 12:00:00'), 'lastNotificationSentAt' => new \DateTimeImmutable('2026-12-14 08:00:00')]);
+        PersonalAccessTokenFactory::createOne(['expiresAt' => new \DateTimeImmutable('2026-12-25 12:00:00')]);
+        PersonalAccessTokenFactory::createOne(['expiresAt' => new \DateTimeImmutable('2026-12-15 12:00:00')]);
+        $repository = self::getContainer()->get(PersonalAccessTokenRepository::class);
+        $ids = static fn (array $tokens): array => array_map(static fn (PersonalAccessToken $t): ?int => $t->getId(), $tokens);
+
+        self::assertEqualsCanonicalizing([$soon->getId(), $notifiedToday->getId(), $notifiedLongAgo->getId()], $ids($repository->findExpiringWithinThreeDays()));
+        self::assertEqualsCanonicalizing([$soon->getId(), $notifiedLongAgo->getId()], $ids($repository->findNeedingNotification()));
+    }
+
+    public function testUserScopes(): void
+    {
+        self::mockTime('2026-12-16 12:00:00');
+        $optedIn = UserFactory::createOne(['weeklySummaryOptInAt' => new \DateTimeImmutable()]);
+        $quiet = UserFactory::createOne(['quietUntil' => new \DateTimeImmutable('+1 day')]);
+        $outdated = UserFactory::createOne();
+        $recent = UserFactory::createOne();
+        TwoFactorAuthenticationFactory::createOne(['authenticatableId' => $outdated->getId(), 'recoveryCodesGeneratedAt' => new \DateTimeImmutable('2025-11-01')]);
+        TwoFactorAuthenticationFactory::createOne(['authenticatableId' => $recent->getId(), 'recoveryCodesGeneratedAt' => new \DateTimeImmutable('2026-06-01')]);
+        $repository = self::getContainer()->get(UserRepository::class);
+        $ids = static fn (array $users): array => array_map(static fn (User $u): ?int => $u->getId(), $users);
+
+        self::assertSame([$optedIn->getId()], $ids($repository->findOptedInToReceiveSummaryEmails()));
+        self::assertSame([$quiet->getId()], $ids($repository->findWithQuietMode()));
+        self::assertSame([$outdated->getId()], $ids($repository->findWithOutdatedBackupCodes()));
+    }
+
+    public function testSuspensions(): void
+    {
+        self::mockTime('2026-12-16 12:00:00');
+        $suspended = UserFactory::createOne();
+        $lifted = UserFactory::createOne();
+        $expired = UserFactory::createOne();
+        $free = UserFactory::createOne();
+        $current = UserSuspensionFactory::createOne(['user' => $suspended, 'suspendedUntil' => new \DateTimeImmutable('2026-12-20')]);
+        UserSuspensionFactory::createOne(['user' => $lifted, 'liftedAt' => new \DateTimeImmutable('2026-12-15')]);
+        UserSuspensionFactory::createOne(['user' => $expired, 'suspendedUntil' => new \DateTimeImmutable('2026-12-10')]);
+        $repository = self::getContainer()->get(UserSuspensionRepository::class);
+
+        self::assertSame([$current->getId()], array_map(static fn (UserSuspension $s): ?int => $s->getId(), $repository->findActive()));
+        self::assertTrue($repository->hasSuspendedAccount($suspended));
+        self::assertFalse($repository->hasSuspendedAccount($lifted));
+        self::assertFalse($repository->hasSuspendedAccount($expired));
+        self::assertTrue($repository->hasPreviousSuspension($lifted));
+        self::assertTrue($repository->hasPreviousSuspension($expired));
+        self::assertFalse($repository->hasPreviousSuspension($free));
+    }
+}

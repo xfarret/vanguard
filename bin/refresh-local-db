@@ -1,0 +1,53 @@
+#!/bin/sh
+# Recharge la base de développement (service « database » de compose.yaml) avec une
+# copie de la base Laravel, puis la prépare pour Symfony. Toutes les données locales
+# sont remplacées.
+#
+#   sh bin/refresh-local-db <source>
+#
+# <source> est soit un fichier .dump (pg_dump -Fc, par exemple celui de la production,
+# voir docs/restore-postgresql-dump.md), soit l'URL d'une base Laravel accessible depuis
+# ce poste (postgresql://user:motdepasse@127.0.0.1:5444/vanguard). La base source n'est
+# que lue.
+#
+# Étapes : restauration, migration de référence marquée comme jouée (le schéma Laravel
+# est déjà là), migrations Doctrine suivantes, mise en pause de toutes les tâches (aucune
+# sauvegarde réelle ne doit partir d'un poste de développement), puis reprise
+# app:import-from-laravel. LARAVEL_APP_KEY (.env.local) doit être la clé APP_KEY de la
+# base copiée, sinon la reprise signale les secrets illisibles.
+set -eu
+
+SOURCE=${1:-}
+if [ -z "$SOURCE" ]; then
+    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+fi
+
+cd "$(dirname "$0")/.."
+PG_IMAGE=public.ecr.aws/docker/library/postgres:17-alpine
+DB=vanguard
+DB_USER=vanguard
+
+db() { docker compose exec -T database "$@"; }
+
+echo "Base locale « $DB » : suppression et recréation"
+db dropdb -U "$DB_USER" --if-exists --force "$DB"
+db createdb -U "$DB_USER" "$DB"
+
+echo "Restauration depuis $(echo "$SOURCE" | sed 's#://[^@]*@#://***@#')"
+if [ -f "$SOURCE" ]; then
+    db pg_restore -U "$DB_USER" -d "$DB" --no-owner --no-privileges < "$SOURCE"
+else
+    # pg_dump de la même version majeure que le serveur local, pour que pg_restore
+    # puisse lire le fichier.
+    docker run --rm --network host "$PG_IMAGE" pg_dump -Fc --no-owner --no-privileges "$SOURCE" \
+        | db pg_restore -U "$DB_USER" -d "$DB" --no-owner --no-privileges
+fi
+
+symfony console doctrine:migrations:sync-metadata-storage -q
+symfony console doctrine:migrations:version 'App\Migrations\Version20261216000000' --add --no-interaction -q
+symfony console doctrine:migrations:migrate --no-interaction --allow-no-migration
+db psql -U "$DB_USER" -d "$DB" -q -c "UPDATE backup_tasks SET paused_at = NOW() WHERE paused_at IS NULL"
+symfony console app:import-from-laravel
+
+echo "Base locale prête."

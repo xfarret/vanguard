@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Entity\TwoFactorAuthentication;
+use App\Entity\User;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Clock\ClockInterface;
+
+/**
+ * @extends ServiceEntityRepository<User>
+ */
+class UserRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry, private readonly ClockInterface $clock)
+    {
+        parent::__construct($registry, User::class);
+    }
+
+    /**
+     * Utilisateurs inscrits au résumé hebdomadaire (scope Laravel optedInToReceiveSummaryEmails()).
+     *
+     * @return list<User>
+     */
+    public function findOptedInToReceiveSummaryEmails(): array
+    {
+        /** @var list<User> */
+        return $this->createQueryBuilder('u')
+            ->andWhere('u.weeklySummaryOptInAt IS NOT NULL')
+            ->orderBy('u.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Utilisateurs dont les codes de secours 2FA ont plus d'un an (scope Laravel withOutdatedBackupCodes()).
+     *
+     * @return list<User>
+     */
+    public function findWithOutdatedBackupCodes(): array
+    {
+        /** @var list<User> */
+        return $this->createQueryBuilder('u')
+            ->innerJoin(TwoFactorAuthentication::class, 'tfa', 'ON', 'tfa.authenticatableType = :type AND tfa.authenticatableId = u.id')
+            ->andWhere('tfa.recoveryCodesGeneratedAt < :limit')
+            ->setParameter('type', User::MORPH_CLASS)
+            ->setParameter('limit', $this->clock->now()->modify('-1 year'))
+            ->orderBy('u.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Utilisateurs en mode silencieux (scope Laravel withQuietMode()).
+     *
+     * @return list<User>
+     */
+    public function findWithQuietMode(): array
+    {
+        /** @var list<User> */
+        return $this->createQueryBuilder('u')
+            ->andWhere('u.quietUntil IS NOT NULL')
+            ->orderBy('u.id')
+            ->getQuery()
+            ->getResult();
+    }
+}

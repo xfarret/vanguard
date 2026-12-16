@@ -1140,6 +1140,46 @@
                 },
                 "additionalProperties": false
             },
+            "dama_doctrine_test": {
+                "$ref": "#/$defs/types/object_null_or_true",
+                "properties": {
+                    "enable_static_connection": {
+                        "$ref": "#/$defs/types/variable",
+                        "default": true
+                    },
+                    "enable_static_meta_data_cache": {
+                        "$ref": "#/$defs/types/boolean",
+                        "default": true
+                    },
+                    "enable_static_query_cache": {
+                        "$ref": "#/$defs/types/boolean",
+                        "default": true
+                    },
+                    "connection_keys": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/array_null_or_true",
+                                "items": {
+                                    "$ref": "#/$defs/types/variable"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/variable"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "default": {
+                    "enable_static_connection": true,
+                    "enable_static_meta_data_cache": true,
+                    "enable_static_query_cache": true,
+                    "connection_keys": []
+                }
+            },
             "debug": {
                 "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
@@ -14012,6 +14052,352 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "zenstruck_foundry": {
+                "$ref": "#/$defs/types/object_null_or_true",
+                "properties": {
+                    "auto_refresh_proxies": {
+                        "$ref": "#/$defs/types/boolean_null",
+                        "default": null,
+                        "description": "Deprecated since zenstruck/foundry 2.0: Since 2.0 auto_refresh_proxies defaults to true and this configuration has no effect.\n\nWhether to auto-refresh proxies by default (https://symfony.com/bundles/ZenstruckFoundryBundle/current/index.html#auto-refresh)",
+                        "deprecated": true
+                    },
+                    "enable_auto_refresh_with_lazy_objects": {
+                        "$ref": "#/$defs/types/boolean_null",
+                        "default": null,
+                        "description": "Enable auto-refresh using PHP 8.4 lazy objects (cannot be enabled if PHP < 8.4)."
+                    },
+                    "faker": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "locale": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "The default locale to use for faker.",
+                                "examples": [
+                                    "fr_FR"
+                                ]
+                            },
+                            "seed": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "Deprecated since zenstruck/foundry 2.4: The \"faker.seed\" configuration is deprecated and will be removed in 3.0. Use environment variable \"FOUNDRY_FAKER_SEED\" instead.\n\nRandom number generator seed to produce the same fake values every run.",
+                                "examples": [
+                                    "1234"
+                                ],
+                                "deprecated": true
+                            },
+                            "manage_seed": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Automatically manage faker seed to ensure consistent data between test runs."
+                            },
+                            "service": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "Service id for custom faker instance.",
+                                "examples": [
+                                    "my_faker"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "locale": null,
+                            "seed": null,
+                            "manage_seed": true,
+                            "service": null
+                        },
+                        "description": "Configure the faker used by your factories."
+                    },
+                    "instantiator": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "use_constructor": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Use the constructor to instantiate objects."
+                            },
+                            "allow_extra_attributes": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Whether or not to skip attributes that do not correspond to properties."
+                            },
+                            "always_force_properties": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Whether or not to skip setters and force set object properties (public/private/protected) directly."
+                            },
+                            "service": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "Service id of your custom instantiator.",
+                                "examples": [
+                                    "my_instantiator"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "use_constructor": true,
+                            "allow_extra_attributes": false,
+                            "always_force_properties": false,
+                            "service": null
+                        },
+                        "description": "Configure the default instantiator used by your object factories."
+                    },
+                    "global_state": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/array_null_or_true",
+                                "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            }
+                        ],
+                        "description": "Stories or invokable services to be loaded before each test."
+                    },
+                    "persistence": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "flush_once": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Flush only once per call of `PersistentObjectFactory::create()` in userland."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "flush_once": false
+                        }
+                    },
+                    "orm": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "auto_persist": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Deprecated since zenstruck/foundry 2.4: Since 2.4 auto_persist defaults to true and this configuration has no effect.\n\nAutomatically persist entities when created.",
+                                "deprecated": true
+                            },
+                            "reset": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "connections": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
+                                        "default": [
+                                            "default"
+                                        ],
+                                        "description": "DBAL connections to reset with ResetDatabase trait"
+                                    },
+                                    "entity_managers": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
+                                        "default": [
+                                            "default"
+                                        ],
+                                        "description": "Entity Managers to reset with ResetDatabase trait"
+                                    },
+                                    "mode": {
+                                        "anyOf": [
+                                            {
+                                                "enum": [
+                                                    null,
+                                                    "!php/enum Zenstruck\\Foundry\\ORM\\ResetDatabase\\ResetDatabaseMode::SCHEMA",
+                                                    "schema",
+                                                    "!php/enum Zenstruck\\Foundry\\ORM\\ResetDatabase\\ResetDatabaseMode::MIGRATE",
+                                                    "migrate",
+                                                    "!php/enum Zenstruck\\Foundry\\ORM\\ResetDatabase\\ResetDatabaseMode::AUTO",
+                                                    "auto",
+                                                    "schema",
+                                                    "migrate",
+                                                    "auto"
+                                                ]
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/param"
+                                            }
+                                        ],
+                                        "default": null,
+                                        "description": "Reset mode to use with ResetDatabase trait (\"auto\" migrates if the app has migrations, otherwise resets the schema)"
+                                    },
+                                    "migrations": {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "properties": {
+                                            "configurations": {
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                        "additionalProperties": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    }
+                                                ],
+                                                "description": "Migration configurations"
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "default": {
+                                            "configurations": []
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "connections": [
+                                        "default"
+                                    ],
+                                    "entity_managers": [
+                                        "default"
+                                    ],
+                                    "mode": null,
+                                    "migrations": {
+                                        "configurations": []
+                                    }
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "auto_persist": true,
+                            "reset": {
+                                "connections": [
+                                    "default"
+                                ],
+                                "entity_managers": [
+                                    "default"
+                                ],
+                                "mode": null,
+                                "migrations": {
+                                    "configurations": []
+                                }
+                            }
+                        }
+                    },
+                    "mongo": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "auto_persist": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Deprecated since zenstruck/foundry 2.4: Since 2.4 auto_persist defaults to true and this configuration has no effect.\n\nAutomatically persist documents when created.",
+                                "deprecated": true
+                            },
+                            "reset": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "document_managers": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
+                                        "default": [
+                                            "default"
+                                        ],
+                                        "description": "Document Managers to reset with ResetDatabase trait"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "document_managers": [
+                                        "default"
+                                    ]
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "auto_persist": true,
+                            "reset": {
+                                "document_managers": [
+                                    "default"
+                                ]
+                            }
+                        }
+                    },
+                    "make_factory": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "default_namespace": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "Factory",
+                                "description": "Default namespace where factories will be created by maker."
+                            },
+                            "add_hints": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Add \"beginner\" hints in the created factory."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "default_namespace": "Factory",
+                            "add_hints": true
+                        }
+                    },
+                    "make_story": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "default_namespace": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "Story",
+                                "description": "Default namespace where stories will be created by maker."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "default_namespace": "Story"
+                        }
+                    }
+                },
+                "additionalProperties": false
             }
         }
     },
@@ -14223,6 +14609,9 @@
                 },
                 "web_profiler": {
                     "$ref": "#/$defs/nodes/web_profiler"
+                },
+                "zenstruck_foundry": {
+                    "$ref": "#/$defs/nodes/zenstruck_foundry"
                 }
             },
             "additionalProperties": false
@@ -14347,6 +14736,9 @@
                 "cache": {
                     "$ref": "#/$defs/nodes/cache"
                 },
+                "dama_doctrine_test": {
+                    "$ref": "#/$defs/nodes/dama_doctrine_test"
+                },
                 "doctrine": {
                     "$ref": "#/$defs/nodes/doctrine"
                 },
@@ -14439,6 +14831,9 @@
                 },
                 "web_profiler": {
                     "$ref": "#/$defs/nodes/web_profiler"
+                },
+                "zenstruck_foundry": {
+                    "$ref": "#/$defs/nodes/zenstruck_foundry"
                 }
             },
             "additionalProperties": false

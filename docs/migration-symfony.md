@@ -81,7 +81,7 @@ Plusieurs colonnes sont chiffrées par `Crypt`, avec `APP_KEY` (AES-256-CBC + HM
 
 Deux options :
 
-Comme il n'y a pas de cohabitation, une **commande de reprise** (`app:import-from-laravel`) déchiffre ces colonnes avec `APP_KEY` et les rechiffre au format Symfony. Elle est rejouée sur chaque copie locale, puis lancée une seule fois sur la production, au moment de la bascule. Symfony n'a jamais besoin de lire le format Laravel en fonctionnement normal.
+Comme il n'y a pas de cohabitation, une **commande de reprise** (`app:import-from-laravel`) vérifie que ces colonnes se déchiffrent avec `APP_KEY`. Symfony garde le format et la clé de Laravel (décision du 2026-12-16) : rien n'est rechiffré, et un retour arrière vers Laravel reste possible. Elle est rejouée sur chaque copie locale, puis lancée une seule fois sur la production, au moment de la bascule. Symfony n'a jamais besoin de lire le format Laravel en fonctionnement normal.
 
 Les **fichiers de sauvegarde** ne sont pas concernés : leur chiffrement passe par `openssl` sur le serveur distant, indépendamment du framework. Les sauvegardes existantes restent restaurables (voir [restore-postgresql-dump.md](restore-postgresql-dump.md)).
 
@@ -301,7 +301,7 @@ Le plan détaillé, avec les décisions prises, est dans [migration-symfony-todo
 | Étape | Contenu                                                                                                                                       | Effort      |
 | ----: | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 |     0 | **Décisions et socle** : projet Symfony 8, CI, qualité, inventaire des comportements implicites, matrice de parité.                            | 3 à 5 j     |
-|     1 | **Domaine Doctrine** : entités mappées sur le schéma existant, repositories, migration de base. Lecture des secrets Laravel, commande de rechiffrement. | 6 à 9 j     |
+|     1 | **Domaine Doctrine** : entités mappées sur le schéma existant, repositories, migration de base. Lecture et écriture des secrets au format Laravel, commande de reprise. | 6 à 9 j     |
 |     2 | **Moteur de sauvegarde, découplé et porté** dans `src/BackupEngine/` : DTO en entrée, `LoggerInterface`, sans dépendance au reste de l'application. | 8 à 12 j    |
 |    3a | **Orchestrateur intégré**, isolé pour devenir un bundle plus tard, avec ses corrections (voir [orchestrateur-analyse.md](orchestrateur-analyse.md)). | 3 à 5 j     |
 |    3b | **Planification** : `CronTask` par `BackupTask` (créées par la reprise, puis tenues à jour par un listener), `RunBackupTaskMessage`, verrous, maintenance. | 2 à 4 j     |
@@ -323,7 +323,7 @@ Pas de cohabitation : Symfony reste en local jusqu'à la bascule. Le jour J, Lar
 | Volume et durée de l'interface                                 | Commencer par EasyAdmin pour les CRUD, et ne réécrire à la main que les écrans à forte valeur              |
 | Comportements implicites perdus (scopes, observers, accesseurs) | Lister les observers, événements de modèle et casts avant l'étape 2. S'appuyer sur les tests Pest comme spécification |
 | Écart entre la copie locale et la production au jour J          | Rafraîchir régulièrement la copie locale. Noter chaque évolution Laravel à reporter. Répétition générale sur le VPS avec une copie du jour |
-| Secrets illisibles après la bascule                            | Commande de rechiffrement testée sur une copie de la production. Garder `APP_KEY` en lieu sûr              |
+| Secrets illisibles après la bascule                            | Format Laravel conservé, vérification des secrets par la reprise sur une copie de la production. Garder `APP_KEY` en lieu sûr |
 | 2FA : appareils de confiance et codes de secours               | Reprendre les secrets TOTP. Accepter que les appareils de confiance soient revalidés                       |
 | Clients d'API cassés                                           | Format JSON actuel reproduit, vérifié route par route contre Laravel sur la même copie de base             |
 | Fin de la synchronisation avec Vanguard d'origine              | Décision assumée. Repérer avant de partir les correctifs du projet d'origine qu'il faut encore récupérer   |

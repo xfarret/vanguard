@@ -48,7 +48,7 @@ Aucun observer et aucun listener ne sont déclarés dans `app/` (pas de dossier 
 | `backup_tasks.encryption_password`                                                              | cast `encrypted`                                      | —                                                                                                                                         |
 | `remote_servers.database_password`                                                              | `Crypt::encryptString()` appelé par les contrôleurs   | `isDatabasePasswordEncrypted()` existe parce que **des valeurs en clair peuvent subsister**. La reprise doit accepter les deux cas          |
 | `two_factor_authentications` : secret, codes de secours                                         | chiffrement laragear (`APP_KEY`)                      | vérifier le format exact pendant l'étape 1                                                                                                |
-| `audit_logs.context`                                                                            | contient des **valeurs déjà chiffrées** (voir plus bas) | elles resteront illisibles après le rechiffrement : décider s'il faut les rechiffrer, les masquer ou les supprimer                        |
+| `audit_logs.context`                                                                            | contient des **valeurs déjà chiffrées** (voir plus bas) | remplacées par `[encrypted]` par `app:import-from-laravel` (décision)                                                                         |
 
 ### Scopes, à transformer en méthodes de repository
 
