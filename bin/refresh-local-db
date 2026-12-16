@@ -30,19 +30,38 @@ DB_USER=vanguard
 
 db() { docker compose exec -T database "$@"; }
 
+# La source est préparée et vérifiée avant de toucher à la base locale.
+case "$SOURCE" in
+    postgres://*|postgresql://*)
+        DUMP=$(mktemp "${TMPDIR:-/tmp}/vanguard-XXXXXX.dump")
+        trap 'rm -f "$DUMP"' EXIT
+        echo "Copie de $(echo "$SOURCE" | sed 's#://[^@]*@#://***@#')"
+        # pg_dump de la même version majeure que le serveur local, pour que pg_restore
+        # puisse lire le fichier.
+        if ! docker run --rm --network host "$PG_IMAGE" pg_dump -Fc --no-owner --no-privileges "$SOURCE" > "$DUMP"; then
+            echo "Erreur : la copie de la base source a échoué. La base locale n'a pas été modifiée." >&2
+            exit 1
+        fi
+        ;;
+    *)
+        if [ ! -f "$SOURCE" ]; then
+            echo "Erreur : « $SOURCE » n'est ni un fichier existant ni une URL postgresql://. La base locale n'a pas été modifiée." >&2
+            exit 1
+        fi
+        DUMP=$SOURCE
+        ;;
+esac
+if [ "$(head -c 5 "$DUMP")" != "PGDMP" ]; then
+    echo "Erreur : « $SOURCE » n'est pas un dump PostgreSQL au format custom (pg_dump -Fc). S'il est chiffré, le déchiffrer d'abord (voir docs/restore-postgresql-dump.md). La base locale n'a pas été modifiée." >&2
+    exit 1
+fi
+
 echo "Base locale « $DB » : suppression et recréation"
 db dropdb -U "$DB_USER" --if-exists --force "$DB"
 db createdb -U "$DB_USER" "$DB"
 
-echo "Restauration depuis $(echo "$SOURCE" | sed 's#://[^@]*@#://***@#')"
-if [ -f "$SOURCE" ]; then
-    db pg_restore -U "$DB_USER" -d "$DB" --no-owner --no-privileges < "$SOURCE"
-else
-    # pg_dump de la même version majeure que le serveur local, pour que pg_restore
-    # puisse lire le fichier.
-    docker run --rm --network host "$PG_IMAGE" pg_dump -Fc --no-owner --no-privileges "$SOURCE" \
-        | db pg_restore -U "$DB_USER" -d "$DB" --no-owner --no-privileges
-fi
+echo "Restauration"
+db pg_restore -U "$DB_USER" -d "$DB" --no-owner --no-privileges < "$DUMP"
 
 symfony console doctrine:migrations:sync-metadata-storage -q
 symfony console doctrine:migrations:version 'App\Migrations\Version20261216000000' --add --no-interaction -q

@@ -24,8 +24,10 @@ composer install
 sh bin/install-git-hooks
 docker compose up -d --wait
 sh docker/garage/init.sh
-symfony console doctrine:database:create --if-not-exists
-symfony console doctrine:migrations:migrate --no-interaction
+# Clé de chiffrement des secrets en base, propre au poste
+echo "LARAVEL_APP_KEY=base64:$(openssl rand -base64 32)" >> .env.local
+# Base vierge (migrations) et données de développement
+symfony console foundry:load-fixtures dev -n
 symfony serve -d
 ```
 
@@ -35,12 +37,24 @@ Les secrets locaux (clés d'API, DSN réels) vont dans `.env.local`, qui n'est p
 
 ### Base de données
 
-Symfony travaille sur le schéma de la base Laravel, repris tel quel. Pour développer avec des données réelles, recharger la base locale depuis une base Laravel :
+Symfony travaille sur le schéma de la base Laravel, repris tel quel par les migrations Doctrine. Le développement se fait sur une base vierge :
 
 ```sh
-# depuis un dump de production (pg_dump -Fc) ou depuis l'URL d'une base Laravel locale
-sh bin/refresh-local-db chemin/vers/production.dump
+symfony console foundry:load-fixtures dev -n
 ```
+
+La commande recrée la base, joue les migrations et charge le jeu de données de `tests/Story/DevelopmentStory.php` : un compte `dev@vanguard.test` (mot de passe `password`), des destinations sur les services Docker (Garage sur le port 3900, SFTP sur le port 2222), des serveurs d'exemple, des tâches et leurs journaux.
+
+Pour la recette, avant la bascule, il faudra travailler sur une copie de la base de production. `bin/refresh-local-db` recharge la base locale depuis une base Laravel :
+
+```sh
+# Source : un fichier de dump au format custom (pg_dump -Fc)…
+sh bin/refresh-local-db ~/Téléchargements/backup_541_20261216144352.dump
+# … ou l'URL d'une base Laravel accessible depuis le poste (lue seulement)
+sh bin/refresh-local-db 'postgresql://postgres:<mot de passe>@127.0.0.1:5444/vanguard'
+```
+
+Le script vérifie la source avant de toucher à la base locale : un chemin introuvable, un fichier qui n'est pas un dump ou une base injoignable l'arrêtent sans rien modifier.
 
 Le script remplace la base locale, joue les migrations, met toutes les tâches en pause, puis lance la reprise `app:import-from-laravel`. Les secrets (clés S3, mots de passe) restent chiffrés au format de Laravel : `.env.local` doit contenir l'`APP_KEY` de la base copiée.
 
@@ -144,7 +158,7 @@ Ce dossier n'est jamais modifié, et il sera supprimé après la bascule (`git w
 | Étape | Contenu | État |
 | --- | --- | --- |
 | 0 | Inventaire et socle Symfony | terminé |
-| 1 | Doctrine et reprise des données | en cours |
+| 1 | Doctrine et reprise des données | terminé |
 | 2 | Moteur de sauvegarde | à faire |
 | 3 | Orchestrateur et planification | à faire |
 | 4 | Notifications, Mercure, workers | à faire |

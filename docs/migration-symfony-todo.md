@@ -100,16 +100,17 @@ Résultats : [inventaire-laravel.md](inventaire-laravel.md) et [matrice-parite.m
 
 ---
 
-## 1. Domaine Doctrine et reprise des données : 6 à 9 j
+## 1. Domaine Doctrine et reprise des données : 6 à 9 j ✅ (2026-12-16)
 
 ### Copie locale de la base de production
 
-- [x] Procédure de rafraîchissement : `sh bin/refresh-local-db <fichier.dump | URL de la base Laravel>`. Le script restaure la copie dans le PostgreSQL de Docker, marque la migration de référence comme jouée, joue les migrations suivantes, met les tâches en pause et lance `app:import-from-laravel`. Il utilise le `pg_dump` 17 de l'image Docker, car un `pg_dump` 18 produit des fichiers que `pg_restore` 17 ne lit pas. Voir aussi [restore-postgresql-dump.md](restore-postgresql-dump.md)
+- [x] **Développement sur une base vierge** (décidé le 2026-12-16) : `symfony console foundry:load-fixtures dev` recrée la base par les migrations et charge un jeu de données (`tests/Story/DevelopmentStory.php`) branché sur les services Docker. La copie de la production ne sert qu'à la recette (étape 8)
+- [x] Procédure de rafraîchissement, pour la recette : `sh bin/refresh-local-db <fichier.dump | URL de la base Laravel>`. Le script restaure la copie dans le PostgreSQL de Docker, marque la migration de référence comme jouée, joue les migrations suivantes, met les tâches en pause et lance `app:import-from-laravel`. Il utilise le `pg_dump` 17 de l'image Docker, car un `pg_dump` 18 produit des fichiers que `pg_restore` 17 ne lit pas. Le script vérifie la source (fichier existant au format custom, ou base joignable) avant de toucher à la base locale. Voir aussi [restore-postgresql-dump.md](restore-postgresql-dump.md)
 - [ ] Désactiver les envois réels sur la copie :
   - [x] `MAILER_DSN` vers Mailpit (CLI Symfony)
   - [x] toutes les tâches de sauvegarde mises en pause par `bin/refresh-local-db`
   - [ ] flux de notification neutralisés : à faire avec l'étape 4, quand Symfony saura envoyer des notifications
-- [ ] `APP_KEY` de la base copiée dans `.env.local` (`LARAVEL_APP_KEY`, jamais commitée). **La base Laravel de développement (port 5444) contient des secrets chiffrés avec une autre clé que celle de `laravel-legacy/.env`** : Laravel lui-même ne peut pas les lire. Il faut l'`APP_KEY` avec laquelle ces données ont été chiffrées (probablement celle de la production)
+- [x] Clé de chiffrement dans `.env.local` (`LARAVEL_APP_KEY`, jamais commitée) : une clé propre au poste pour la base vierge. Pour une copie de la production, il faudra l'`APP_KEY` de la production (étape 8)
 
 ### Entités, mappées sur les tables existantes
 
@@ -159,7 +160,7 @@ Commande **rejouable** (sans effet si elle a déjà été lancée), exécutée s
 - [x] Chiffreur compatible Laravel, testé contre une valeur chiffrée par `Illuminate\Encryption\Encrypter`
 - [x] Entités (jeton de webhook, horodatages, scripts, flux de notification, secrets chiffrés en base), repositories, audit, reprise rejouable
 
-**Terminé quand :** sur une copie fraîche, `doctrine:migrations:migrate` puis `app:import-from-laravel` passent sans erreur, toutes les entités se chargent, secrets compris, et les tests de repository passent. **Reste** : l'`APP_KEY` de la base copiée, pour que la vérification des secrets passe sur la copie locale.
+**Terminé quand :** sur une copie fraîche, `doctrine:migrations:migrate` puis `app:import-from-laravel` passent sans erreur, toutes les entités se chargent, secrets compris, et les tests de repository passent. Atteint sur une base vierge (2026-12-16). La même vérification sur une copie de la production est reportée à la recette (étape 8).
 
 ---
 
@@ -369,6 +370,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 ### Recette longue, en local
 
 - [ ] Matrice de parité entièrement cochée
+- [ ] Copie de la production chargée par `sh bin/refresh-local-db <dump>`, avec l'`APP_KEY` de la production dans `.env.local` : `app:import-from-laravel` passe sans erreur (vérification des secrets comprise)
 - [ ] Recette complète sur une copie fraîche : chaque écran, chaque type de sauvegarde, chaque destination, chaque canal de notification, la 2FA, l'OAuth, l'API
 - [ ] Fonctionnement continu pendant la durée choisie (plusieurs semaines), avec les workers et Mercure, sans erreur inexpliquée
 - [ ] [Évolutions Laravel à reporter](#évolutions-laravel-à-reporter) : tout est reporté

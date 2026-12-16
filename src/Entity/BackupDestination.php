@@ -15,6 +15,17 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\HasLifecycleCallbacks]
 class BackupDestination implements Auditable
 {
+    public const string TYPE_CUSTOM_S3 = 'custom_s3';
+    public const string TYPE_S3 = 's3';
+    public const string TYPE_LOCAL = 'local';
+    public const string TYPE_SFTP = 'sftp';
+    public const string TYPE_DO_SPACES = 'digitalocean_spaces';
+
+    public const string STATUS_REACHABLE = 'reachable';
+    public const string STATUS_UNREACHABLE = 'unreachable';
+    public const string STATUS_UNKNOWN = 'unknown';
+    public const string STATUS_CHECKING = 'checking';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(name: 'id', type: Types::BIGINT)]

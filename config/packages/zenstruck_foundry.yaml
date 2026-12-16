@@ -9,12 +9,15 @@ when@dev: &dev
                 # Reset the database with migrations if the app has any, otherwise with the schema
                 mode: auto
 
-    # If you use the `make:factory --test` command, you may need to uncomment the following.
-    # See https://symfony.com/bundles/ZenstruckFoundryBundle/current/index.html#generate
-    #services:
-    #    App\Tests\Factory\:
-    #        resource: '%kernel.project_dir%/tests/Factory/'
-    #        autowire: true
-    #        autoconfigure: true
+    # Fabriques et jeux de données, dans tests/, chargés par foundry:load-fixtures en dev
+    services:
+        App\Tests\Factory\:
+            resource: '%kernel.project_dir%/tests/Factory/'
+            autowire: true
+            autoconfigure: true
+        App\Tests\Story\:
+            resource: '%kernel.project_dir%/tests/Story/'
+            autowire: true
+            autoconfigure: true
 
 when@test: *dev
