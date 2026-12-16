@@ -9,12 +9,12 @@
 
 |                         |                                                                                                                                                                                         |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Objectif**            | Aligner Vanguard sur la stack de l'équipe (Symfony) et réutiliser les composants maison, en premier lieu l'**orchestrateur** de tâches (Symfony Scheduler + Messenger).                  |
+| **Objectif**            | Aligner Vanguard sur la stack de l'équipe (Symfony) et utiliser les composants Symfony, dont Scheduler et Messenger pour la planification et les workers.                                     |
 | **Faisable ?**          | Oui, mais c'est une **réécriture**, pas une conversion : Livewire, Blade et Eloquent n'ont pas d'équivalent direct.                                                                       |
 | **Approche**            | Nouveau projet Symfony 8 (branche `symfony`) sur **le même schéma PostgreSQL**, développé et testé en local sur une copie de la production. **Bascule unique**, sans cohabitation : Laravel tourne seul jusque-là. |
-| **Effort estimé**       | **~65 à 99 jours-homme**, soit 3 à 5 mois pour une personne. L'interface en représente environ 30 %.                                                                                    |
+| **Effort estimé**       | **~62 à 94 jours-homme**, soit 3 à 5 mois pour une personne. L'interface en représente environ 30 %.                                                                                    |
 | **Ce qui se réutilise** | La logique du moteur de sauvegarde (Flysystem, phpseclib, AWS SDK et les commandes `pg_dump`/`openssl` restent les mêmes), le schéma de base, les données.                               |
-| **Gain principal**      | La planification de Vanguard disparaît au profit de l'orchestrateur, qui gère déjà les plannings dynamiques.                                                                            |
+| **Gain principal**      | La planification passe à Symfony Scheduler : minutes manquées rattrapées, verrous, plus de tâche bloquée en « running ».                                                                  |
 | **Risques principaux**  | Volume de l'interface (72 composants Livewire), reprise des secrets chiffrés avec la clé Laravel (`APP_KEY`), parité fonctionnelle sans suite de tests réutilisable.                    |
 | **Conséquence**         | Fin du suivi du projet Vanguard d'origine : ses évolutions ne pourront plus être récupérées.                                                                                             |
 
@@ -99,8 +99,8 @@ Les **mots de passe** utilisateurs (bcrypt) sont lus tels quels par le `Password
 | Policies (6)                                | Voters                                                                            |     🟢     |
 | Middlewares (5)                             | Event subscribers (`kernel.request`), firewall                                    |     🟢     |
 | Jobs (13) + queue Redis                     | Messages + handlers Messenger                                                     |     🟢     |
-| Horizon                                     | Tableau de bord de l'orchestrateur, ou `messenger:stats` / `messenger:failed:*`   |     🟠     |
-| Scheduler (11 commandes)                    | **Orchestrateur** (Symfony Scheduler)                                             |     🟢     |
+| Horizon                                     | `messenger:stats` / `messenger:failed:*`                                          |     🟠     |
+| Scheduler (11 commandes)                    | Symfony Scheduler (`#[AsSchedule]`, `#[AsCronTask]`)                              |     🟢     |
 | Commandes Artisan (16)                      | Commandes Console                                                                 |     🟢     |
 | Événements (5) + listeners                  | EventDispatcher                                                                   |     🟢     |
 | Broadcasting + Reverb (logs en direct)      | Mercure (`symfony/mercure-bundle`) + Turbo Streams                                |     🟠     |
@@ -117,9 +117,9 @@ Les **mots de passe** utilisateurs (bcrypt) sont lus tels quels par le `Password
 | Breadcrumbs                                 | Fonction Twig maison                                                              |     🟢     |
 | Pest (152 fichiers)                         | PHPUnit (ou Pest) + `WebTestCase` / `KernelTestCase`, Foundry pour les fixtures   |     🔴     |
 
-## Planification avec l'orchestrateur
+## Planification avec Symfony Scheduler
 
-C'est la partie qui justifie le mieux la migration.
+Décision du 2026-12-16 : l'orchestrateur générique analysé dans [orchestrateur-analyse.md](orchestrateur-analyse.md) n'est pas repris. Il aurait fallu une `CronTask` par `BackupTask`, un écouteur Doctrine pour garder les deux d'accord, et une reprise de son code et de ses corrections, pour un besoin que Symfony Scheduler couvre seul. Le planning reste dans `backup_tasks`, comme dans Laravel.
 
 ### Fonctionnement actuel
 
@@ -132,96 +132,95 @@ C'est la partie qui justifie le mieux la migration.
 
 **Limites :** une sauvegarde est perdue si le tick de la minute saute. Le mode hebdomadaire n'a pas de jour fixe (voir plus bas).
 
-### Fonctionnement cible avec l'orchestrateur maison
-
-L'orchestrateur (analysé dans [orchestrateur-analyse.md](orchestrateur-analyse.md)) lit sa table `CronTask` et met à jour le Scheduler à chaque passage du message `Orchestrator`. Pour Vanguard, **chaque `BackupTask` a une `CronTask` associée** :
+### Fonctionnement dans Symfony
 
 ```text
-BackupTask ──(listener Doctrine)──► CronTask (type QUEUE, cron, UTC, enabled, paused)
-                                          │  lue toutes les minutes par
-                                          ▼
-                         Orchestrator ──► ScheduleService::refreshCronTasks() ──► Schedule
-                                                                                   │ à l'échéance
-                                                                                   ▼
-                                                      CronJob(cronTaskId) ──► CronJobService::consume()
-                                                                                   │ dispatch
-                                                                                   ▼
-                                                      RunBackupTaskMessage (transport async « backups »)
-                                                                                   │
-                                                                                   ▼
-                                                                  RunBackupTaskHandler
-                                                                  ├─ verrou par tâche (Lock)
-                                                                  ├─ moteur de sauvegarde
-                                                                  └─ logs, notifications
+Schedule « backups » (statique, stateful, verrouillé)
+    │ chaque minute
+    ▼
+RunDueBackupTasks(minute prévue) ──► RunDueBackupTasksHandler
+                                      ├─ remet à « prête » les tâches bloquées
+                                      └─ tâches dues à cette minute (BackupTaskSchedule)
+                                           │ une par tâche
+                                           ▼
+                        RunBackupTask (transport « backups », sans nouvel essai)
+                                           │
+                                           ▼
+                                  RunBackupTaskHandler
+                                  ├─ compte suspendu, pause : abandon journalisé
+                                  ├─ verrou par tâche et par serveur (Lock)
+                                  └─ BackupTaskRunner ──► moteur de sauvegarde
 ```
 
-| À écrire côté Vanguard                  | Rôle                                                                                                                                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Colonne `backup_tasks.cron_task_id`     | Lien vers la `CronTask`                                                                                                                                                             |
-| `BackupTaskCronSyncListener`            | `postPersist` / `postUpdate` / `postRemove` sur `BackupTask` : crée, met à jour ou supprime la `CronTask` (`ScheduleService::addCronTask()` / `removeCronTask()`)                    |
-| `CronTask` d'une sauvegarde             | `type` = QUEUE, `messageClassName` = `CronJob`, `frequency` = cron, `timezone` = `UTC`, `mode` = AUTO, `paused` = pause de la tâche, `config` = `{messageClassName: RunBackupTaskMessage, message: {"backup_task_id": 12}}` |
-| `RunBackupTaskMessage`                  | Message routé sur le transport `backups`. Doit respecter le contrat de l'orchestrateur (constructeur `($message, $cronTaskId, $forceMode)`, `getMessage()` / `setMessage()`)        |
-| `RunBackupTaskHandler`                  | Prend le verrou, appelle le moteur, écrit le log, envoie les notifications                                                                                                         |
-| Schedule statique                       | Les 9 tâches de maintenance restantes (voir le tableau plus bas), dans un `#[AsSchedule]` séparé                                                                                    |
+| Élément                         | Rôle                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `App\Scheduler\BackupSchedule`  | `#[AsSchedule('backups')]`, un `RecurringMessage::cron('* * * * *')` qui porte la minute prévue (`MessageContext::triggeredAt`) |
+| `App\Backup\BackupTaskSchedule` | Expression cron de chaque tâche, échéance, prochaine exécution, conflit entre deux tâches                                  |
+| `RunDueBackupTasksHandler`      | Choix des tâches dues, remise à zéro des tâches bloquées                                                                   |
+| `RunBackupTaskHandler`          | Conditions de lancement de Laravel, verrous, appel de `BackupTaskRunner`. Utilisé aussi par `app:backup:run`              |
+| `#[UniqueRunTimePerServer]`     | Contrainte « heure unique par serveur », cron personnalisé compris                                                         |
 
 Configuration :
 
 ```yaml
-# config/services.yaml
-parameters:
-    orchestrator.frequency: 'every:1 minute'   # obligatoire : sans ce paramètre, l'orchestrateur plante
+# config/packages/scheduler.yaml
+scheduler:
+    schedules:
+        backups:
+            stateful: true   # minutes manquées rattrapées, un seul worker à la fois
 
 # config/packages/messenger.yaml
-framework:
-    messenger:
-        transports:
-            backups:
-                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                retry_strategy: { max_retries: 0 }   # pas de nouvel essai automatique d'une sauvegarde
-        routing:
-            App\Message\RunBackupTaskMessage: backups
+messenger:
+    transports:
+        backups:
+            dsn: '%env(BACKUPS_TRANSPORT_DSN)%'
+            retry_strategy:
+                max_retries: 0   # pas de nouvel essai automatique d'une sauvegarde
+    routing:
+        App\Message\RunBackupTask: backups
 ```
 
-Workers : **un seul** `messenger:consume scheduler_OrchestratorProvider` (le Schedule n'a pas de `lock()`), et autant de `messenger:consume backups` que de sauvegardes en parallèle souhaitées.
+Workers : `messenger:consume scheduler_backups` (le verrou du schedule empêche deux workers de le traiter ensemble), et autant de `messenger:consume backups` que de sauvegardes en parallèle souhaitées.
+
+Une modification de tâche est prise en compte à la minute suivante, sans rechargement : le handler relit `backup_tasks` à chaque minute.
 
 ### Tout ramener à une expression cron
 
 | Planification actuelle  | Expression cron                                         |
 | ----------------------- | ------------------------------------------------------- |
 | quotidienne à 14:30     | `30 14 * * *`                                           |
-| hebdomadaire à 14:30    | `30 14 * * <jour>`, le jour devant être choisi (ci-dessous) |
+| hebdomadaire à 14:30    | `30 14 * * <jour>`, avec le jour de `weekly_day`        |
 | cron personnalisé       | inchangé                                                |
 
-⚠️ **Le mode hebdomadaire n'a pas de jour fixe aujourd'hui.** La tâche part la première fois que l'heure correspond, puis une fois par semaine à partir de là (`last_scheduled_weekly_run_at`). Le jour n'est stocké nulle part. À la reprise, fixer le jour sur celui de la dernière exécution, et ajouter le choix du jour au formulaire.
+⚠️ **Le mode hebdomadaire n'a pas de jour fixe dans Laravel.** La tâche part la première fois que l'heure correspond, puis une fois par semaine à partir de là (`last_scheduled_weekly_run_at`). La colonne `weekly_day` (ignorée par Laravel) fixe le jour : celui de la dernière exécution pour les tâches reprises, celui de la création pour les nouvelles. Le choix du jour s'ajoutera au formulaire (étape 7).
 
-Ce qui disparaît : `ExecuteScheduledBackupTasksCommand`, `eligibleToRunNow()`, `cronExpressionMatches()`, `updateScheduledWeeklyRun()`, la colonne `last_scheduled_weekly_run_at`, `ResetInoperativeBackupTasksCommand` et le statut `running` comme verrou.
+Ce qui disparaît : `ExecuteScheduledBackupTasksCommand`, `eligibleToRunNow()`, `ResetInoperativeBackupTasksCommand`. `last_scheduled_weekly_run_at` reste tenue à jour pour un retour arrière vers Laravel.
 
-### Points de vigilance, une fois l'orchestrateur analysé
+### Points de vigilance
 
-| Point                                    | Avec l'orchestrateur actuel                                                                                                                                                            |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Délai de prise en compte                 | ✅ Égal à `orchestrator.frequency` : le passer à `every:1 minute`                                                                                                                       |
-| Détection des changements                | ✅ Cron, fuseau, message, pause et désactivation sont détectés (identifiant du `RecurringMessage`)                                                                                      |
-| Pause entre deux rafraîchissements       | ✅ `consume()` revérifie `paused` / `enabled` à l'exécution                                                                                                                             |
-| Rechargement sans oubli                  | 🟠 Pas de `stateful()` : les échéances tombées pendant un arrêt du worker (déploiement, plantage) sont perdues. À ajouter dans l'orchestrateur                                         |
-| Plusieurs workers du Scheduler           | 🟠 Pas de `lock()` : un seul consommateur du schedule                                                                                                                                  |
-| Pas de double exécution d'une sauvegarde | ❌ Rien dans l'orchestrateur : verrou par tâche dans `RunBackupTaskHandler` (composant Lock, TTL supérieur à `BACKUP_JOB_TIMEOUT`)                                                      |
-| Fuseau horaire                           | 🟠 `Europe/Paris` par défaut en dur : renseigner `UTC` sur chaque `CronTask`                                                                                                           |
-| Prochaine exécution affichée             | À calculer avec `CronExpressionTrigger::fromSpec($cron, null, 'UTC')->getNextRunDate()`, le même trigger que l'orchestrateur                                                          |
-| Lancement manuel                         | 🟠 Le mode forcé de l'orchestrateur crée un `BigDataJob` (propre à l'autre application) : envoyer directement `RunBackupTaskMessage`, ou corriger l'orchestrateur d'abord               |
-| Timeout                                  | Messenger n'a pas de timeout par message : timeout sur les `Process` (dump, transfert) et `--time-limit` / `--memory-limit` sur le worker                                             |
-| Erreurs d'envoi                          | 🟠 Une erreur au dispatch est seulement journalisée : la sauvegarde ne part pas, sans alerte. Prévoir une alerte côté orchestrateur ou une vérification « dernière sauvegarde trop ancienne » |
+| Point                                    | Dans Symfony                                                                                                                                    |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rechargement sans oubli                  | ✅ Schedule `stateful` : les minutes tombées pendant un arrêt du worker sont rattrapées. Une minute de plus d'une heure est ignorée               |
+| Plusieurs workers du Scheduler           | ✅ Schedule verrouillé                                                                                                                           |
+| Pas de double exécution d'une sauvegarde | ✅ Verrou par tâche dans `RunBackupTaskHandler` (composant Lock, durée `BACKUP_JOB_TIMEOUT` + 300 s, prolongée pendant la sauvegarde)            |
+| Fuseau horaire                           | UTC, comme dans Laravel                                                                                                                          |
+| Prochaine exécution affichée             | `BackupTaskSchedule::nextRunAfter()`                                                                                                             |
+| Lancement manuel                         | Envoi direct de `RunBackupTask` (bouton, API, webhook)                                                                                           |
+| Timeout                                  | Messenger n'a pas de timeout par message : timeout sur les commandes SSH du moteur et `--time-limit` / `--memory-limit` sur le worker            |
+| Erreurs d'envoi                          | 🟠 Une sauvegarde qui ne part pas n'alerte personne : vérification « dernière sauvegarde trop ancienne » prévue à l'étape 4                      |
 
 ### Tâches de maintenance (planning statique)
 
+Chaque commande reçoit `#[AsCronTask]` (schedule `default`) quand elle est portée.
+
 | Commande Laravel actuelle                        | Fréquence                  | Cible                                                      |
 | ------------------------------------------------ | -------------------------- | ---------------------------------------------------------- |
-| `ExecuteScheduledBackupTasksCommand`             | chaque minute              | **supprimée** (orchestrateur)                              |
-| `ResetInoperativeBackupTasksCommand`             | chaque minute              | **supprimée** (verrou)                                     |
-| `VerifyConnectionToRemoteServersCommand`         | toutes les 6 h             | `RecurringMessage::every('6 hours')`                       |
-| `EnsureConnectionToBackupDestinationsCommand`    | toutes les 6 h             | `RecurringMessage::every('6 hours')`                       |
-| `SendSummaryBackupTaskEmails`                    | lundi 07:00                | `RecurringMessage::cron('0 7 * * 1')`                      |
-| `FetchNewFeatures`                               | 02:00                      | cron                                                       |
+| `ExecuteScheduledBackupTasksCommand`             | chaque minute              | **remplacée** (schedule `backups`)                         |
+| `ResetInoperativeBackupTasksCommand`             | chaque minute              | **remplacée** (schedule `backups` et verrous)              |
+| `VerifyConnectionToRemoteServersCommand`         | toutes les 6 h             | `#[AsCronTask('0 */6 * * *')]`                             |
+| `EnsureConnectionToBackupDestinationsCommand`    | toutes les 6 h             | `#[AsCronTask('0 */6 * * *')]`                             |
+| `SendSummaryBackupTaskEmails`                    | lundi 07:00                | `#[AsCronTask('0 7 * * 1')]`                               |
+| `FetchNewFeatures`                               | 02:00                      | reportée (bandeau des nouveautés)                          |
 | `PruneExpired` (Sanctum)                         | 05:00                      | commande maison de purge des jetons                        |
 | `SendPersonalAccessTokenExpiringSoon`            | 09:00                      | cron                                                       |
 | `NotifyUsersAboutOldBackupCodes`                 | mensuel                    | cron                                                       |
@@ -303,14 +302,13 @@ Le plan détaillé, avec les décisions prises, est dans [migration-symfony-todo
 |     0 | **Décisions et socle** : projet Symfony 8, CI, qualité, inventaire des comportements implicites, matrice de parité.                            | 3 à 5 j     |
 |     1 | **Domaine Doctrine** : entités mappées sur le schéma existant, repositories, migration de base. Lecture et écriture des secrets au format Laravel, commande de reprise. | 6 à 9 j     |
 |     2 | **Moteur de sauvegarde, découplé et porté** dans `src/BackupEngine/` : DTO en entrée, `LoggerInterface`, sans dépendance au reste de l'application. | 8 à 12 j    |
-|    3a | **Orchestrateur intégré**, isolé pour devenir un bundle plus tard, avec ses corrections (voir [orchestrateur-analyse.md](orchestrateur-analyse.md)). | 3 à 5 j     |
-|    3b | **Planification** : `CronTask` par `BackupTask` (créées par la reprise, puis tenues à jour par un listener), `RunBackupTaskMessage`, verrous, maintenance. | 2 à 4 j     |
+|     3 | **Planification** : schedule `backups` chaque minute, choix des tâches dues dans `backup_tasks`, `RunBackupTask`, verrous, jour fixe du mode hebdomadaire. | 2 à 4 j     |
 |     4 | **Notifications et workers** : Mailer, Notifier (5 canaux), Mercure (remplace Reverb), workers Messenger (remplacent Horizon).               | 6 à 8 j     |
 |     5 | **Sécurité** : connexion, `scheb/2fa-bundle`, OAuth, suspensions, état du compte, Voters.                                                     | 6 à 10 j    |
 |     6 | **API Platform** : 7 ressources au format JSON actuel, jetons existants, limites de débit.                                                    | 6 à 9 j     |
 |     7 | **Interface** : Twig + Live Components, sans Spotlight, Pulse ni la page Experiments.                                                          | 20 à 28 j   |
 |     8 | **Recette longue, répétition et bascule** : en local, puis répétition sur le VPS, puis bascule nginx vers le nouveau répertoire.              | 5 à 8 j     |
-|       | **Total**                                                                                                                                     | **65 à 99 j** |
+|       | **Total**                                                                                                                                     | **62 à 94 j** |
 
 Les tests s'écrivent à chaque étape. Les 152 fichiers Pest servent de **liste des comportements à couvrir**, mais leur code n'est pas réutilisable.
 
@@ -331,8 +329,7 @@ Pas de cohabitation : Symfony reste en local jusqu'à la bascule. Le jour J, Lar
 ## Questions ouvertes
 
 1. **Interface :** Live Components, front séparé ou EasyAdmin ? Quelle est la cible de la stack ?
-2. **Orchestrateur :** qui porte son extraction en bundle, et l'autre application qui l'utilise peut-elle suivre (voir [orchestrateur-analyse.md](orchestrateur-analyse.md)) ?
-3. **Composants maison** à réutiliser en plus de l'orchestrateur : authentification, utilisateurs, notifications, socle d'API ?
-4. **API :** faut-il garder le format JSON actuel pour des clients existants ?
-5. **Fonctions à abandonner** pour réduire l'effort : Spotlight, Pulse, nouveautés (`FetchNewFeatures`), quiet mode, connexions OAuth ?
-6. **Hébergement :** la cible tourne-t-elle sur le même VPS, avec la même base PostgreSQL et le même Redis ?
+2. **Composants maison** à réutiliser : authentification, utilisateurs, notifications, socle d'API ?
+3. **API :** faut-il garder le format JSON actuel pour des clients existants ?
+4. **Fonctions à abandonner** pour réduire l'effort : Spotlight, Pulse, nouveautés (`FetchNewFeatures`), quiet mode, connexions OAuth ?
+5. **Hébergement :** la cible tourne-t-elle sur le même VPS, avec la même base PostgreSQL et le même Redis ?

@@ -53,6 +53,8 @@ symfony console app:backup:run 5   # base PostgreSQL, chiffrée, vers Garage
 symfony console app:backup:run 6   # base MariaDB vers le disque du serveur
 ```
 
+Ces commandes lancent la sauvegarde dans le terminal. La sauvegarde planifiée passe par deux workers : `messenger:consume scheduler_backups` choisit chaque minute les tâches prévues, et `messenger:consume backups` les exécute.
+
 Pour la recette, avant la bascule, il faudra travailler sur une copie de la base de production. `bin/refresh-local-db` recharge la base locale depuis une base Laravel :
 
 ```sh
@@ -102,7 +104,10 @@ Docker choisit les ports publiés, pour éviter les conflits avec d'autres proje
 | `symfony server:log` | Affiche les logs du serveur |
 | `symfony console app:backup:run <id>` | Lance une tâche de sauvegarde tout de suite et affiche son journal |
 | `symfony console vanguard:generate-ssh-key` | Crée la clé SSH de Vanguard (`SSH_PRIVATE_KEY_PATH`, phrase secrète `SSH_PASSPHRASE`) |
-| `symfony console messenger:consume async -vv` | Lance un worker (la planification s'y ajoutera à l'étape 3) |
+| `symfony console messenger:consume scheduler_backups -vv` | Lance la planification des sauvegardes (un seul à la fois) |
+| `symfony console messenger:consume backups -vv` | Lance un worker de sauvegarde (un par sauvegarde en parallèle) |
+| `symfony console messenger:consume async -vv` | Lance le worker des e-mails et des notifications |
+| `symfony console debug:scheduler` | Affiche les messages planifiés et leur prochaine exécution |
 | `symfony php bin/phpunit` | Lance les tests |
 | `symfony console tailwind:build` | Compile les styles |
 
@@ -137,12 +142,11 @@ La CI n'utilise pas de conteneurs : PostgreSQL et Redis sont installés par apt,
 
 ## Organisation du code
 
-Le code suit les conventions de Symfony (`src/Controller`, `src/Entity`, `src/Repository`…), avec deux modules isolés :
+Le code suit les conventions de Symfony (`src/Controller`, `src/Entity`, `src/Repository`…).
 
-- `src/BackupEngine/` : le moteur de sauvegarde (connexion SSH, archives, dumps, chiffrement, envoi vers les destinations). Il reçoit une `BackupRequest` et rend un `BackupResult`. `src/Backup/` le relie aux entités ;
-- `src/Orchestrator/` : la planification dynamique des tâches, à partir de Symfony Scheduler et Messenger.
-
-Ces deux modules ne dépendent d'aucune autre classe de l'application, pour pouvoir devenir des bundles. Deptrac vérifie cette règle.
+- `src/BackupEngine/` : le moteur de sauvegarde (connexion SSH, archives, dumps, chiffrement, envoi vers les destinations). Il reçoit une `BackupRequest` et rend un `BackupResult`. Il ne dépend d'aucune autre classe de l'application, pour pouvoir devenir un bundle. Deptrac vérifie cette règle ;
+- `src/Backup/` : le lien entre le moteur et les entités, et le planning d'une tâche (`BackupTaskSchedule`) ;
+- `src/Scheduler/`, `src/Message/`, `src/MessageHandler/` : la planification. Le schedule `backups` envoie chaque minute un message `RunDueBackupTasks`, dont le handler choisit les tâches prévues à cette minute et envoie un `RunBackupTask` par tâche sur le transport `backups`.
 
 ## Migration depuis Laravel
 
@@ -165,7 +169,7 @@ Ce dossier n'est jamais modifié, et il sera supprimé après la bascule (`git w
 | [docs/migration-symfony-todo.md](docs/migration-symfony-todo.md) | Le plan d'action, étape par étape, et les décisions |
 | [docs/inventaire-laravel.md](docs/inventaire-laravel.md) | Ce que fait le code Laravel sans que ce soit évident |
 | [docs/matrice-parite.md](docs/matrice-parite.md) | Les tests Laravel et l'étape qui porte chacun d'eux |
-| [docs/orchestrateur-analyse.md](docs/orchestrateur-analyse.md) | L'analyse de l'orchestrateur |
+| [docs/orchestrateur-analyse.md](docs/orchestrateur-analyse.md) | L'analyse de l'orchestrateur générique, non repris |
 
 ### État d'avancement
 
@@ -174,7 +178,7 @@ Ce dossier n'est jamais modifié, et il sera supprimé après la bascule (`git w
 | 0 | Inventaire et socle Symfony | terminé |
 | 1 | Doctrine et reprise des données | terminé |
 | 2 | Moteur de sauvegarde | terminé |
-| 3 | Orchestrateur et planification | à faire |
+| 3 | Planification | terminé |
 | 4 | Notifications, Mercure, workers | à faire |
 | 5 | Sécurité (connexion, 2FA, OAuth) | à faire |
 | 6 | API (API Platform) | à faire |

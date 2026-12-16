@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Backup\BackupTaskRunner;
+use App\Message\RunBackupTask;
+use App\MessageHandler\RunBackupTaskHandler;
 use App\Repository\BackupTaskRepository;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -12,15 +13,15 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Lance une sauvegarde tout de suite, sans passer par la file d'attente. Sert à tester le
- * moteur tant que l'orchestrateur et les workers ne sont pas portés.
+ * Lance une sauvegarde tout de suite, dans ce processus, sans passer par le transport
+ * « backups ». Mêmes conditions et mêmes verrous que la sauvegarde planifiée.
  */
 #[AsCommand(name: 'app:backup:run', description: 'Lance une tâche de sauvegarde et affiche son journal')]
 final readonly class RunBackupTaskCommand
 {
     public function __construct(
         private BackupTaskRepository $tasks,
-        private BackupTaskRunner $runner,
+        private RunBackupTaskHandler $handler,
     ) {
     }
 
@@ -33,7 +34,12 @@ final readonly class RunBackupTaskCommand
             return Command::FAILURE;
         }
 
-        $result = $this->runner->run($task);
+        $result = ($this->handler)(new RunBackupTask($id));
+        if (!$result instanceof \App\BackupEngine\Model\BackupResult) {
+            $io->error('La sauvegarde n\'a pas été lancée : compte suspendu, tâche en pause ou autre sauvegarde en cours sur le serveur (détail avec -v).');
+
+            return Command::FAILURE;
+        }
         $io->write($result->output);
         if (!$result->successful) {
             $io->error('La sauvegarde a échoué.');

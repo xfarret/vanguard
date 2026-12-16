@@ -4,6 +4,8 @@
 > Comportement de Symfony Scheduler vérifié dans le code source de la branche 7.4 (`RecurringMessage`, `Schedule`, `MessageGenerator`, triggers).
 > Étude liée : [migration-symfony.md](migration-symfony.md).
 
+**Décision du 2026-12-16 : cet orchestrateur n'est pas repris dans Vanguard.** Vanguard n'a besoin que de lancer ses sauvegardes à l'heure. Un schedule Symfony statique qui lit `backup_tasks` chaque minute suffit, sans `CronTask` ni écouteur de synchronisation (étape 3 de [migration-symfony-todo.md](migration-symfony-todo.md)). Cette analyse reste valable pour l'application qui utilise l'orchestrateur.
+
 ## Verdict
 
 |                                     |                                                                                                                                                       |

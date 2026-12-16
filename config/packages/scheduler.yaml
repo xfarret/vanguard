@@ -11,3 +11,9 @@ scheduler:
 
             # add your tasks with the #[AsCronTask] and #[AsPeriodicTask] attributes
             # see https://symfony.com/doc/current/scheduler.html
+
+        # Sauvegardes planifiées (App\Scheduler\BackupSchedule) : un seul worker à la
+        # fois, et chaque minute manquée est rattrapée (le handler ignore celles de plus
+        # d'une heure).
+        backups:
+            stateful: true

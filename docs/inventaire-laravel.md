@@ -148,7 +148,7 @@ Le trait `AuditableModel` (`motomedialab/simple-laravel-audit`) est utilisé par
 | GET     | `/two-factor-challenge`                              | saisie du code 2FA                                     | 5     |
 | GET     | `/verify-email`, `/verify-email/{id}/{hash}`         | vérification de l'e-mail (lien signé, 6 essais / min)  | 5     |
 | GET     | `/auth/{github,gitlab,bitbucket}` et `/callback`     | connexion OAuth. **URL de callback à conserver** ou à redéclarer chez chaque fournisseur | 5 |
-| POST    | `/webhooks/backup-tasks/{backupTask}/run?token=…`    | lancement d'une sauvegarde par webhook. **Chemin à conserver** : il est configuré chez des tiers (CI, scripts) | 3b |
+| POST    | `/webhooks/backup-tasks/{backupTask}/run?token=…`    | lancement d'une sauvegarde par webhook. **Chemin à conserver** : il est configuré chez des tiers (CI, scripts) | 6 |
 | GET     | `/overview`                                          | tableau de bord                                        | 7     |
 | GET     | `/backup-tasks`, `/create`, `/edit/{id}`             | tâches                                                 | 7     |
 | GET     | `/remote-servers`, `/create`, `/edit/{id}`           | serveurs                                               | 7     |
@@ -179,9 +179,9 @@ Conserver les mêmes chemins évite de casser les favoris et les liens déjà en
 
 | Commande                                   | Devenir                                                                 |
 | ------------------------------------------ | ----------------------------------------------------------------------- |
-| `vanguard:execute-scheduled-backup-tasks`  | remplacée par l'orchestrateur (étape 3b)                                |
-| `vanguard:reset-inoperative-backup-tasks`  | remplacée par les verrous (étape 3b)                                    |
-| 7 commandes de maintenance planifiées (`verify-connection-to-remote-servers`, `ensure-connection-to-backup-destinations`, `dispatch-summary-emails`, `tokens-expiring-soon`, `notify-old-backup-codes`, `reset-quiet-mode`, `unsuspend-users`) + purge des jetons expirés (Sanctum `PruneExpired`) | schedule `maintenance` (étape 3b) |
+| `vanguard:execute-scheduled-backup-tasks`  | remplacée par le schedule `backups` (étape 3)                           |
+| `vanguard:reset-inoperative-backup-tasks`  | remplacée par les verrous et le schedule `backups` (étape 3)            |
+| 7 commandes de maintenance planifiées (`verify-connection-to-remote-servers`, `ensure-connection-to-backup-destinations`, `dispatch-summary-emails`, `tokens-expiring-soon`, `notify-old-backup-codes`, `reset-quiet-mode`, `unsuspend-users`) + purge des jetons expirés (Sanctum `PruneExpired`) | `#[AsCronTask]` sur chaque commande portée (étapes 4 et 5) |
 | `vanguard:fetch-new-features`              | reportée (bandeau des nouveautés)                                       |
 | `vanguard:generate-ssh-key`                | porté (étape 2), même nom                                               |
 | `vanguard:validate-s3-connection`          | à porter (étape 2)                                                      |

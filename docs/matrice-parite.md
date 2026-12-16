@@ -26,17 +26,18 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | --- | ---: | ---: |
 | 0 | 1 | 5 |
 | 1 | 5 | 90 |
-| 1, 3b | 1 | 155 |
+| 1, 3 | 1 | 155 |
 | 1, 4 | 1 | 29 |
 | 1, 5 | 4 | 50 |
-| 2 | 19 | 195 |
-| 2, 3b | 5 | 15 |
-| 3b | 2 | 13 |
-| 3b, 5 | 6 | 30 |
+| 2 | 18 | 192 |
+| 2, 3 | 1 | 3 |
+| 2, 4 | 5 | 15 |
+| 3 | 1 | 6 |
 | 4 | 5 | 15 |
+| 4, 5 | 6 | 30 |
 | 5 | 11 | 57 |
 | 5, 7 | 4 | 50 |
-| 6 | 14 | 142 |
+| 6 | 15 | 149 |
 | 6, 7 | 1 | 8 |
 | 7 | 58 | 307 |
 
@@ -59,10 +60,10 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Auth/RegistrationTest.php` | 2 | Sécurité | 5 | À réécrire |  |
 | [ ] | `Feature/Auth/TwoFactorTest.php` | 25 | Sécurité | 5 | À réécrire |  |
 | [ ] | `Feature/Auth/WelcomeMailTest.php` | 1 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/BackupDestinations/Actions/CheckS3ConnectionTest.php` | 3 | Contrôles de connexion | 2, 3b | À réécrire |  |
+| [ ] | `Feature/BackupDestinations/Actions/CheckS3ConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire |  |
 | [ ] | `Feature/BackupDestinations/Api/BackupDestinationsAPITest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupDestinations/Commands/EnsureConnectionToBackupDestinationsCommandTest.php` | 3 | Contrôles de connexion | 2, 3b | À réécrire |  |
-| [ ] | `Feature/BackupDestinations/Commands/ValidateS3ConnectionCommandTest.php` | 4 | Contrôles de connexion | 2, 3b | À réécrire |  |
+| [ ] | `Feature/BackupDestinations/Commands/EnsureConnectionToBackupDestinationsCommandTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire |  |
+| [ ] | `Feature/BackupDestinations/Commands/ValidateS3ConnectionCommandTest.php` | 4 | Contrôles de connexion | 2, 4 | À réécrire |  |
 | [ ] | `Feature/BackupDestinations/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupDestinations/Livewire/CreateBackupDestinationFormTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupDestinations/Livewire/DeleteBackupDestinationFormTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
@@ -80,8 +81,8 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/BackupTasks/Api/BackupTaskLogApiTest.php` | 6 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/BackupTasks/Api/BackupTaskScheduledListTest.php` | 4 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/BackupTasks/Api/BackupTaskStatusAPITest.php` | 5 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupTasks/Commands/ExecuteScheduledBackupTasksCommandTest.php` | 4 | Planification | 3b | Remplacé | orchestrateur : réécrire en tests de déclenchement à l'échéance |
-| [ ] | `Feature/BackupTasks/Commands/ResetInoperativeBackupTasksCommandTest.php` | 6 | Planification | 3b | Remplacé | verrous : réécrire en tests de non-chevauchement |
+| [x] | `Feature/BackupTasks/Commands/ExecuteScheduledBackupTasksCommandTest.php` | 4 | Planification | 3 | Remplacé | schedule `backups` : `Integration/MessageHandler/RunDueBackupTasksHandlerTest`, `Unit/Backup/BackupTaskScheduleTest`, `Unit/Scheduler/BackupScheduleTest` |
+| [x] | `Feature/BackupTasks/Commands/ResetInoperativeBackupTasksCommandTest.php` | 6 | Planification | 3 | Remplacé | remise à zéro et verrous : `Integration/MessageHandler/RunDueBackupTasksHandlerTest`, `Integration/MessageHandler/RunBackupTaskHandlerTest` |
 | [ ] | `Feature/BackupTasks/DatabaseConnection/DatabaseConnectionFieldsTest.php` | 7 | Moteur | 2 | À réécrire | champs de connexion à la base. Moteur : `tests/Integration/Backup/BackupRequestFactoryTest`. Restent le formulaire (étape 7) et l'API (étape 6) |
 | [ ] | `Feature/BackupTasks/Livewire/ClearLogButtonTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Livewire/CopyTaskTest.php` | 9 | Interface | 7 | À réécrire | Live Components |
@@ -97,22 +98,22 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/BackupTasks/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Timeout/BackupJobTimeoutTest.php` | 3 | Moteur | 2 | À réécrire | timeout des Process. Configuration : `EngineSettingsTest`, `Remote/RemoteCommandsTest`. Reste la tâche bloquée remise à zéro (étape 3b) |
-| [ ] | `Feature/BackupTasks/Webhooks/BackupTaskWebhookTest.php` | 7 | Planification | 3b | À réécrire | webhook de lancement |
+| [x] | `Feature/BackupTasks/Timeout/BackupJobTimeoutTest.php` | 3 | Moteur | 2, 3 | À réécrire | timeout des Process. Configuration : `EngineSettingsTest`, `Remote/RemoteCommandsTest`. Tâche bloquée : `Integration/MessageHandler/RunDueBackupTasksHandlerTest` |
+| [ ] | `Feature/BackupTasks/Webhooks/BackupTaskWebhookTest.php` | 7 | Planification | 6 | À réécrire | webhook de lancement : envoi de `RunBackupTask` |
 | [ ] | `Feature/Connections/BitbucketTest.php` | 4 | Sécurité | 5 | À réécrire |  |
 | [ ] | `Feature/Connections/GitHubTest.php` | 4 | Sécurité | 5 | À réécrire |  |
 | [ ] | `Feature/Connections/GitLabTest.php` | 4 | Sécurité | 5 | À réécrire |  |
 | [ ] | `Feature/Console/Commands/CheckVersionTest.php` | 5 | Console | 0 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/DisableTwoFactorAuthTest.php` | 4 | Console / maintenance | 3b, 5 | À réécrire |  |
+| [ ] | `Feature/Console/Commands/DisableTwoFactorAuthTest.php` | 4 | Console / maintenance | 4, 5 | À réécrire |  |
 | [ ] | `Feature/Console/Commands/FetchNewFeaturesTest.php` | 11 | Nouveautés | après | Reporté | bandeau des nouveautés |
 | [x] | `Feature/Console/Commands/GenerateSSHKeyCommandTest.php` | 2 | Moteur (SSH) | 2 | À réécrire | `tests/Integration/Command/GenerateSshKeyCommandTest` |
-| [ ] | `Feature/Console/Commands/NotifyUsersAboutOldBackupCodesTest.php` | 4 | Console / maintenance | 3b, 5 | À réécrire |  |
+| [ ] | `Feature/Console/Commands/NotifyUsersAboutOldBackupCodesTest.php` | 4 | Console / maintenance | 4, 5 | À réécrire |  |
 | — | `Feature/Console/Commands/RefreshApplicationForDeploymentTest.php` | 7 | Console | — | Non porté | remplacé par le script de déploiement |
-| [ ] | `Feature/Console/Commands/ResetQuietModeStatusTest.php` | 6 | Console / maintenance | 3b, 5 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/SendPersonalAccessTokenExpiringSoonTest.php` | 7 | Console / maintenance | 3b, 5 | À réécrire |  |
+| [ ] | `Feature/Console/Commands/ResetQuietModeStatusTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire |  |
+| [ ] | `Feature/Console/Commands/SendPersonalAccessTokenExpiringSoonTest.php` | 7 | Console / maintenance | 4, 5 | À réécrire |  |
 | [ ] | `Feature/Console/Commands/SendSummaryBackupTaskEmailsTest.php` | 6 | Notifications | 4 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/SuspendUserAccountTest.php` | 6 | Console / maintenance | 3b, 5 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/UnsuspendUsersCommandTest.php` | 3 | Console / maintenance | 3b, 5 | À réécrire |  |
+| [ ] | `Feature/Console/Commands/SuspendUserAccountTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire |  |
+| [ ] | `Feature/Console/Commands/UnsuspendUsersCommandTest.php` | 3 | Console / maintenance | 4, 5 | À réécrire |  |
 | [ ] | `Feature/Livewire/Other/GenerateSSHKeysButtonTest.php` | 3 | Moteur (SSH) | 2 | À réécrire | bouton de l'interface : étape 7 |
 | [ ] | `Feature/Livewire/Other/NewFeatureBannerTest.php` | 10 | Nouveautés | après | Reporté | bandeau des nouveautés |
 | [ ] | `Feature/Livewire/StatisticsPageTest.php` | 3 | Interface | 7 | À réécrire |  |
@@ -139,9 +140,9 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire |  |
 | [ ] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire |  |
 | [ ] | `Feature/Profile/YearInReviewTest.php` | 3 | Interface | 7 | À réécrire | « Year in review » gardé |
-| [ ] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 3b | À réécrire |  |
+| [ ] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire |  |
 | [ ] | `Feature/RemoteServers/Api/RemoteServersAPITest.php` | 20 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/RemoteServers/Commands/VerifyConnectionToRemoteServersCommandTest.php` | 2 | Contrôles de connexion | 2, 3b | À réécrire |  |
+| [ ] | `Feature/RemoteServers/Commands/VerifyConnectionToRemoteServersCommandTest.php` | 2 | Contrôles de connexion | 2, 4 | À réécrire |  |
 | [ ] | `Feature/RemoteServers/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/RemoteServers/Livewire/CreateRemoteServerFormTest.php` | 12 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/RemoteServers/Livewire/DeleteRemoteServerFormTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
@@ -166,7 +167,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Unit/Models/ApiUsageTest.php` | 9 | Domaine | 1 | À réécrire |  |
 | [ ] | `Unit/Models/BackupDestinationTest.php` | 33 | Domaine | 1 | À réécrire |  |
 | [ ] | `Unit/Models/BackupTaskLogTest.php` | 3 | Domaine | 1 | À réécrire |  |
-| [ ] | `Unit/Models/BackupTaskTest.php` | 155 | Domaine / Planification | 1, 3b | À réécrire | 155 tests : à répartir (repository, cron, règles de lancement, statistiques) |
+| [ ] | `Unit/Models/BackupTaskTest.php` | 155 | Domaine / Planification | 1, 3 | À réécrire | 155 tests : à répartir (repository, cron, règles de lancement, statistiques). Cron et règles de lancement : `Unit/Backup/BackupTaskScheduleTest`, `Integration/MessageHandler/*` |
 | [ ] | `Unit/Models/NotificationStreamTest.php` | 29 | Domaine / Notifications | 1, 4 | À réécrire |  |
 | [ ] | `Unit/Models/PersonalAccessTokenTest.php` | 5 | Domaine / Sécurité | 1, 5 | À réécrire |  |
 | [ ] | `Unit/Models/RemoteServerTest.php` | 37 | Domaine | 1 | À réécrire |  |
@@ -175,7 +176,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Unit/Models/UserDismissalTest.php` | 5 | Nouveautés | après | Reporté | sert au bandeau des nouveautés |
 | [ ] | `Unit/Models/UserSuspensionTest.php` | 1 | Domaine / Sécurité | 1, 5 | À réécrire |  |
 | [ ] | `Unit/Models/UserTest.php` | 38 | Domaine / Sécurité | 1, 5 | À réécrire |  |
-| [ ] | `Unit/Rules/UniqueScheduledTimePerRemoteServerTest.php` | 6 | Planification | 3b | À réécrire | contrainte de validation |
+| [x] | `Unit/Rules/UniqueScheduledTimePerRemoteServerTest.php` | 6 | Planification | 3 | À réécrire | `Integration/Validator/UniqueRunTimePerServerValidatorTest`, `Unit/Backup/BackupTaskScheduleTest` |
 | [x] | `Unit/Services/Backup/Adapters/SFTPAdapterTest.php` | 11 | Moteur | 2 | À réécrire | `tests/Integration/BackupEngine/KeySshConnectorTest` (adaptateur sur phpseclib, testé sur les services Docker) |
 | [x] | `Unit/Services/Backup/BackupConstantsTest.php` | 4 | Moteur | 2 | À réécrire | `EngineSettingsTest` |
 | [x] | `Unit/Services/Backup/BackupTest.php` | 33 | Moteur | 2 | À réécrire | `Remote/RemoteCommandsTest`, `BackupEngineTest` |

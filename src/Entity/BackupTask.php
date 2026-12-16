@@ -7,15 +7,18 @@ namespace App\Entity;
 use App\Audit\Auditable;
 use App\Doctrine\Type\EncryptedStringType;
 use App\Repository\BackupTaskRepository;
+use App\Validator\UniqueRunTimePerServer;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Clock\Clock;
 
 #[ORM\Entity(repositoryClass: BackupTaskRepository::class)]
 #[ORM\Table(name: 'backup_tasks')]
 #[ORM\Index(name: 'backup_tasks_label_index', columns: ['label'])]
 #[ORM\HasLifecycleCallbacks]
+#[UniqueRunTimePerServer]
 class BackupTask implements Auditable
 {
     public const string STATUS_READY = 'ready';
@@ -76,6 +79,13 @@ class BackupTask implements Auditable
 
     #[ORM\Column(name: 'last_scheduled_weekly_run_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $lastScheduledWeeklyRunAt = null;
+
+    /**
+     * Jour des sauvegardes hebdomadaires, de 0 (dimanche) à 6, comme dans une expression cron.
+     * Laravel ne stockait pas de jour : voir LaravelImport\Step\WeeklyDayStep.
+     */
+    #[ORM\Column(name: 'weekly_day', type: Types::SMALLINT, nullable: true, options: ['comment' => 'Day of the weekly backups, 0 (Sunday) to 6'])]
+    private ?int $weeklyDay = null;
 
     #[ORM\Column(name: 'maximum_backups_to_keep', type: Types::INTEGER, options: ['default' => 5])]
     private int $maximumBackupsToKeep = 5;
@@ -307,6 +317,18 @@ class BackupTask implements Auditable
         return $this;
     }
 
+    public function getWeeklyDay(): ?int
+    {
+        return $this->weeklyDay;
+    }
+
+    public function setWeeklyDay(?int $weeklyDay): static
+    {
+        $this->weeklyDay = $weeklyDay;
+
+        return $this;
+    }
+
     public function getMaximumBackupsToKeep(): int
     {
         return $this->maximumBackupsToKeep;
@@ -505,6 +527,14 @@ class BackupTask implements Auditable
     {
         if (null === $this->webhookToken || '' === $this->webhookToken) {
             $this->webhookToken = self::generateWebhookToken();
+        }
+    }
+
+    #[ORM\PrePersist]
+    public function initializeWeeklyDay(): void
+    {
+        if (self::FREQUENCY_WEEKLY === $this->frequency && null === $this->weeklyDay) {
+            $this->weeklyDay = (int) Clock::get()->now()->setTimezone(new \DateTimeZone('UTC'))->format('w');
         }
     }
 

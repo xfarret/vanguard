@@ -42,4 +42,40 @@ class BackupTaskRepository extends ServiceEntityRepository
     {
         return $this->findBy(['status' => BackupTask::STATUS_READY], ['id' => 'ASC']);
     }
+
+    /**
+     * Tâches que le planning peut lancer : prêtes et sans pause.
+     *
+     * @return list<BackupTask>
+     */
+    public function findSchedulable(): array
+    {
+        /** @var list<BackupTask> */
+        return $this->createQueryBuilder('t')
+            ->andWhere('t.status = :ready')
+            ->andWhere('t.pausedAt IS NULL')
+            ->setParameter('ready', BackupTask::STATUS_READY)
+            ->orderBy('t.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Tâches restées « en cours » sans signe de vie depuis $before : leur worker s'est
+     * arrêté sans les remettre à « prête ».
+     *
+     * @return list<BackupTask>
+     */
+    public function findRunningWithoutUpdateSince(\DateTimeImmutable $before): array
+    {
+        /** @var list<BackupTask> */
+        return $this->createQueryBuilder('t')
+            ->andWhere('t.status = :running')
+            ->andWhere('t.lastScriptUpdateAt < :before')
+            ->setParameter('running', BackupTask::STATUS_RUNNING)
+            ->setParameter('before', $before)
+            ->orderBy('t.id')
+            ->getQuery()
+            ->getResult();
+    }
 }

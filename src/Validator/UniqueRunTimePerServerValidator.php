@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Validator;
+
+use App\Backup\BackupTaskSchedule;
+use App\Entity\BackupTask;
+use App\Repository\BackupTaskRepository;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Validator\Constraint;
+use Symfony\Component\Validator\ConstraintValidator;
+use Symfony\Component\Validator\Exception\UnexpectedTypeException;
+use Symfony\Component\Validator\Exception\UnexpectedValueException;
+
+final class UniqueRunTimePerServerValidator extends ConstraintValidator
+{
+    public function __construct(
+        private readonly BackupTaskRepository $tasks,
+        private readonly BackupTaskSchedule $schedule,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    public function validate(mixed $value, Constraint $constraint): void
+    {
+        if (!$constraint instanceof UniqueRunTimePerServer) {
+            throw new UnexpectedTypeException($constraint, UniqueRunTimePerServer::class);
+        }
+        if (!$value instanceof BackupTask) {
+            throw new UnexpectedValueException($value, BackupTask::class);
+        }
+        $expression = BackupTaskSchedule::cronExpression($value);
+        $server = $value->getRemoteServer();
+        if (null === $expression || !$server instanceof \App\Entity\RemoteServer) {
+            return;
+        }
+
+        foreach ($this->tasks->findBy(['remoteServer' => $server]) as $other) {
+            if ($other === $value || (null !== $value->getId() && $other->getId() === $value->getId())) {
+                continue;
+            }
+            $otherExpression = BackupTaskSchedule::cronExpression($other);
+            if (null !== $otherExpression && $this->schedule->conflicts($expression, $otherExpression, $this->clock->now())) {
+                $this->context->buildViolation($constraint->message)
+                    ->atPath(null !== $value->getCustomCronExpression() ? 'customCronExpression' : 'timeToRunAt')
+                    ->addViolation();
+
+                return;
+            }
+        }
+    }
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\LaravelImport;
 
+use App\Entity\BackupTask;
 use App\Security\Encryption\LaravelEncrypter;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\RemoteServerFactory;
@@ -51,6 +52,25 @@ final class ImportFromLaravelCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $this->runImport());
         self::assertSame($password, $connection->fetchOne('SELECT database_password FROM remote_servers WHERE id = ?', [$server->getId()]));
         self::assertSame($token, $connection->fetchOne('SELECT webhook_token FROM backup_tasks WHERE id = ?', [$task->getId()]));
+    }
+
+    public function testWeeklyTasksGetTheDayOfTheirLastRun(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $scheduled = BackupTaskFactory::createOne(['frequency' => BackupTask::FREQUENCY_WEEKLY]);
+        $ran = BackupTaskFactory::createOne(['frequency' => BackupTask::FREQUENCY_WEEKLY]);
+        $daily = BackupTaskFactory::createOne();
+        // État laissé par Laravel : pas de jour. 2026-12-14 est un lundi, 2026-12-17 un jeudi.
+        $connection->executeStatement('UPDATE backup_tasks SET weekly_day = NULL');
+        $connection->update('backup_tasks', ['last_scheduled_weekly_run_at' => '2026-12-14 02:30:00', 'last_run_at' => '2026-12-17 02:30:00'], ['id' => $scheduled->getId()]);
+        $connection->update('backup_tasks', ['last_run_at' => '2026-12-17 02:30:00'], ['id' => $ran->getId()]);
+
+        self::assertSame(Command::SUCCESS, $this->runImport());
+
+        $day = static fn (?int $id): mixed => $connection->fetchOne('SELECT weekly_day FROM backup_tasks WHERE id = ?', [$id]);
+        self::assertSame(1, $day($scheduled->getId()));
+        self::assertSame(4, $day($ran->getId()));
+        self::assertNull($day($daily->getId()));
     }
 
     public function testASecretEncryptedWithAnotherKeyFailsTheImport(): void

@@ -11,12 +11,14 @@ use App\Tests\Factory\NotificationStreamFactory;
 use App\Tests\Factory\ScriptFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Uid\UuidV7;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 final class BackupTaskTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use ResetDatabase;
 
@@ -41,6 +43,16 @@ final class BackupTaskTest extends KernelTestCase
 
         self::assertNotNull($task->getCreatedAt());
         self::assertEquals($task->getCreatedAt(), $task->getUpdatedAt());
+    }
+
+    public function testAWeeklyTaskRunsOnTheDayOfItsCreation(): void
+    {
+        // Un jeudi.
+        self::mockTime(new \DateTimeImmutable('2026-12-17 20:00:00', new \DateTimeZone('UTC')));
+
+        self::assertSame(4, BackupTaskFactory::createOne(['frequency' => BackupTask::FREQUENCY_WEEKLY])->getWeeklyDay());
+        self::assertSame(1, BackupTaskFactory::createOne(['frequency' => BackupTask::FREQUENCY_WEEKLY, 'weeklyDay' => 1])->getWeeklyDay());
+        self::assertNull(BackupTaskFactory::createOne()->getWeeklyDay());
     }
 
     public function testScriptsAreSplitByType(): void

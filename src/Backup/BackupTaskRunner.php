@@ -27,7 +27,11 @@ final readonly class BackupTaskRunner
     ) {
     }
 
-    public function run(BackupTask $task): BackupResult
+    /**
+     * @param \Closure(): void|null $heartbeat appelé à chaque signe de vie de la sauvegarde
+     *                                       (prolonge les verrous de RunBackupTaskHandler)
+     */
+    public function run(BackupTask $task, ?\Closure $heartbeat = null): BackupResult
     {
         $task->setLastScriptUpdateAt($this->clock->now());
         $log = new BackupTaskLog();
@@ -38,7 +42,7 @@ final readonly class BackupTaskRunner
         $this->entityManager->flush();
 
         try {
-            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->entityManager, $this->clock));
+            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->entityManager, $this->clock, $heartbeat));
         } finally {
             $task->setStatus(BackupTask::STATUS_READY);
             $this->entityManager->flush();

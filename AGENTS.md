@@ -19,8 +19,8 @@ git worktree of the `upgrade13` branch that is never committed. Read it to check
 that the port behaves the same way. Never modify it, and never modify the
 `main` or `upgrade13` branches: only the `symfony` branch changes.
 
-`src/BackupEngine/` and `src/Orchestrator/` must not depend on any other class
-of `App\`, so that they can become bundles. Deptrac checks this rule.
+`src/BackupEngine/` must not depend on any other class of `App\`, so that it
+can become a bundle. Deptrac checks this rule.
 
 Run the local services with `docker compose up -d --wait`, then use the Symfony
 CLI (`symfony serve -d`, `symfony console`). The web server listens on port 8010.

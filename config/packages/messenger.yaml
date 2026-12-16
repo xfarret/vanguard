@@ -5,6 +5,12 @@ messenger:
     transports:
         # https://symfony.com/doc/current/messenger.html#transport-configuration
         async: '%env(MESSENGER_TRANSPORT_DSN)%'
+        # Sauvegardes : un worker par sauvegarde en parallèle. Pas de nouvel essai, comme
+        # dans Laravel : la tâche repart à sa prochaine échéance.
+        backups:
+            dsn: '%env(BACKUPS_TRANSPORT_DSN)%'
+            retry_strategy:
+                max_retries: 0
         failed:
             dsn: 'doctrine://default?queue_name=failed'
             sign: true
@@ -14,6 +20,13 @@ messenger:
         Symfony\Component\Mailer\Messenger\SendEmailMessage: async
         Symfony\Component\Notifier\Message\ChatMessage: async
         Symfony\Component\Notifier\Message\SmsMessage: async
+        App\Message\RunBackupTask: backups
 
         # Route your messages to the transports
         # 'App\Message\YourMessage': async
+
+when@test:
+    messenger:
+        transports:
+            async: 'in-memory://'
+            backups: 'in-memory://'

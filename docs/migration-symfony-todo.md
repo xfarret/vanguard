@@ -1,14 +1,14 @@
 # Plan d'action : migration de Vanguard vers Symfony 8
 
-Suivi d'exécution de l'étude [migration-symfony.md](migration-symfony.md). L'orchestrateur est analysé dans [orchestrateur-analyse.md](orchestrateur-analyse.md).
-Cocher au fil de l'eau (`[x]`). Estimation totale : **~65 à 99 jours-homme**.
+Suivi d'exécution de l'étude [migration-symfony.md](migration-symfony.md).
+Cocher au fil de l'eau (`[x]`). Estimation totale : **~62 à 94 jours-homme**.
 
 ## Règles du chantier
 
 1. **Ce chantier ne touche que la branche `symfony`.** Les branches Laravel (`main` en production, `upgrade13` en préproduction) sont gérées à part, hors de ce plan. Le code Laravel n'y est que **lu**, comme référence.
 2. **Pas de cohabitation.** La version Symfony est développée et testée **en local**, sur une copie de la base de production, aussi longtemps que nécessaire. Laravel reste seul en production jusqu'à la **bascule unique** (étape 8) : le code Symfony est déployé dans un nouveau répertoire du VPS, nginx pointe dessus, et le lien vers le code Laravel est désactivé.
-3. **100 % Symfony.** Horizon et Reverb sont abandonnés : files d'attente avec Messenger, planification avec Scheduler et l'orchestrateur, temps réel avec Mercure.
-4. **La base de production est reprise telle quelle** à la bascule. Tout ce qui la transforme (migrations Doctrine, vérification des secrets, création des `CronTask`…) passe par des **commandes rejouables**, testées sur chaque nouvelle copie locale avant d'être lancées sur la production.
+3. **100 % Symfony.** Horizon et Reverb sont abandonnés : files d'attente avec Messenger, planification avec Scheduler, temps réel avec Mercure.
+4. **La base de production est reprise telle quelle** à la bascule. Tout ce qui la transforme (migrations Doctrine, vérification des secrets, jour fixe des tâches hebdomadaires…) passe par des **commandes rejouables**, testées sur chaque nouvelle copie locale avant d'être lancées sur la production.
 5. **Chaque étape a un critère de fin** (« Terminé quand »). On ne passe pas à l'étape suivante tant qu'il n'est pas rempli.
 6. **Les tests Pest sont la spécification.** Pour chaque domaine porté, les comportements couverts par les tests Pest sont réécrits en tests Symfony.
 
@@ -19,15 +19,14 @@ Cocher au fil de l'eau (`[x]`). Estimation totale : **~65 à 99 jours-homme**.
 |     0 | Décisions et socle Symfony                  | 3 à 5 j   | —         |                                                  |
 |     1 | Domaine Doctrine et reprise des données     | 6 à 9 j   | 0         |                                                  |
 |     2 | Moteur de sauvegarde, découplé et porté     | 8 à 12 j  | 1         |                                                  |
-|    3a | Orchestrateur intégré, prêt pour un bundle  | 3 à 5 j   | 0         |                                                  |
-|    3b | Planification des sauvegardes               | 2 à 4 j   | 1, 2, 3a  |                                                  |
-|     4 | Notifications, logs en direct, workers      | 6 à 8 j   | 3b        | **Jalon 1 : sauvegardes planifiées de bout en bout** |
+|     3 | Planification des sauvegardes               | 2 à 4 j   | 1, 2      |                                                  |
+|     4 | Notifications, logs en direct, workers      | 6 à 8 j   | 3         | **Jalon 1 : sauvegardes planifiées de bout en bout** |
 |     5 | Sécurité et comptes                         | 6 à 10 j  | 1         |                                                  |
 |     6 | API Platform                                | 6 à 9 j   | 5         | **Jalon 2 : API complète**                       |
 |     7 | Interface                                   | 20 à 28 j | 5         | **Jalon 3 : parité fonctionnelle**               |
 |     8 | Recette longue, répétition et bascule       | 5 à 8 j   | tout      | **Jalon 4 : Symfony en production**              |
 
-L'étape 3a peut avancer en parallèle des étapes 1 et 2. Les étapes 6 et 7 peuvent avancer en parallèle si deux personnes travaillent sur le projet. La durée de la recette longue (étape 8) n'est pas comptée : c'est du temps calendaire, pas de l'effort de développement.
+Les étapes 6 et 7 peuvent avancer en parallèle si deux personnes travaillent sur le projet. La durée de la recette longue (étape 8) n'est pas comptée : c'est du temps calendaire, pas de l'effort de développement.
 
 ---
 
@@ -45,8 +44,8 @@ L'étape 3a peut avancer en parallèle des étapes 1 et 2. Les étapes 6 et 7 pe
     | `symfony`   | développement (poste de développement) | **seule branche modifiée**         |
 
   - `symfony` n'est jamais fusionnée avec `main` ou `upgrade13`
-- [x] **Orchestrateur** : **intégré dans le projet**, dans un espace isolé prêt à devenir un bundle plus tard (décidé le 2026-12-16). Voir l'étape 3a
-- [x] **Composants maison** : **aucun autre** que l'orchestrateur pour le moment (décidé le 2026-12-16)
+- [x] **Planification** : **Symfony Scheduler, sans l'orchestrateur générique ni `CronTask`** (décidé le 2026-12-16, à la place de « orchestrateur intégré »). Le planning reste dans `backup_tasks`, et un schedule statique donne l'heure chaque minute. Voir l'étape 3
+- [x] **Composants maison** : **aucun** pour le moment (décidé le 2026-12-16)
 - [x] **Format de l'API** : **JSON actuel conservé, servi par API Platform** (décidé le 2026-12-16). Voir l'étape 6
 - [x] **Fonctions** (décidé le 2026-12-16) :
   - abandonnées : **Spotlight**, **Pulse**, **page Experiments** (Pennant, aucune expérience définie)
@@ -69,9 +68,9 @@ Résultats : [inventaire-laravel.md](inventaire-laravel.md) et [matrice-parite.m
 
 #### Décisions issues de l'inventaire
 
-- [x] **Sauvegarde bloquée par une autre sauvegarde sur le même serveur** : **abandonnée, comme aujourd'hui** (décidé le 2026-12-16). Voir l'étape 3b
+- [x] **Sauvegarde bloquée par une autre sauvegarde sur le même serveur** : **abandonnée, comme aujourd'hui** (décidé le 2026-12-16). Voir l'étape 3
 - [x] **Données sensibles dans `audit_logs`** : **purgées** par `app:import-from-laravel`, et exclues de l'audit Symfony (décidé le 2026-12-16). Voir l'étape 1
-- [x] **Heure unique par serveur** : **étendue aux tâches en cron personnalisé** (décidé le 2026-12-16). Voir l'étape 3b
+- [x] **Heure unique par serveur** : **étendue aux tâches en cron personnalisé** (décidé le 2026-12-16). Voir l'étape 3
 
 ### Socle Symfony (terminé le 2026-12-16)
 
@@ -88,11 +87,11 @@ Résultats : [inventaire-laravel.md](inventaire-laravel.md) et [matrice-parite.m
 - [x] Environnement local (`compose.yaml` + `compose.override.yaml`, projet `vanguard-symfony`) : PostgreSQL 17, Redis 7, Mercure, Mailpit, **Garage** (l'image MinIO n'est plus publiée ; Garage est aussi celui de la production) et SFTP de test. Ports choisis par Docker, transmis par la CLI Symfony. Garage s'initialise avec `sh docker/garage/init.sh`
 - [x] Serveur de développement : `symfony serve -d`, port **8010** (8000 est pris par Portainer), avec Tailwind en mode `--watch`
 - [x] Front : **AssetMapper** (pas de Node) + `symfonycasts/tailwind-bundle` en **Tailwind 3.4** (thème et plugin `forms` repris de Laravel), Chart.js, Tippy et Clipboard dans l'import map
-- [x] Outils de qualité : PHPStan niveau 8 (extensions Symfony, Doctrine, PHPUnit), PHP CS Fixer (**PSR-12** et `declare(strict_types=1)`), Rector (PHP 8.4, sets Symfony / Doctrine / PHPUnit), Deptrac (`src/BackupEngine/` et `src/Orchestrator/` isolés), `roave/security-advisories`
+- [x] Outils de qualité : PHPStan niveau 8 (extensions Symfony, Doctrine, PHPUnit), PHP CS Fixer (**PSR-12** et `declare(strict_types=1)`), Rector (PHP 8.4, sets Symfony / Doctrine / PHPUnit), Deptrac (`src/BackupEngine/` isolé), `roave/security-advisories`
 - [x] Premier code : sonde `/up` (même chemin que Laravel) et son test
 - [x] CI : `.github/workflows/symfony-ci.yml` sur la branche `symfony` (audit, lint, style, PHPStan, Rector, Deptrac, base de test, Tailwind, PHPUnit), avec PostgreSQL et Redis
 - [x] `AGENTS.md` (fourni par le squelette) adapté : contexte du projet, `laravel-legacy/`, isolation des modules, rédaction en français
-- [x] **Conventions** : standards Symfony pour toute l'application, orchestrateur compris (décision du 2026-12-16). Les espaces de noms `App\Infrastructure\…` et `App\Service\…` de l'orchestrateur d'origine sont abandonnés au profit de `App\Orchestrator\…`
+- [x] **Conventions** : standards Symfony pour toute l'application (décision du 2026-12-16)
 - [x] Hooks Git : `.husky/pre-commit` (mode strict `declare(strict_types=1)` dans chaque fichier PHP, style PSR-12, PHPStan au niveau du projet et jamais sous 3, tous les tests PHPUnit), activé sans Node par `sh bin/install-git-hooks`. Contournement exceptionnel : `HUSKY=0`
 - [x] `README.md` réécrit pour la version Symfony (installation, services, qualité, hooks, migration)
 
@@ -147,8 +146,7 @@ Commande **rejouable** (sans effet si elle a déjà été lancée), exécutée s
   - `backup_destinations` : `s3_access_key`, `s3_secret_key`, `s3_bucket_name`, `custom_s3_endpoint`
   - `backup_tasks.encryption_password`, `remote_servers.database_password`
   - `two_factor_authentications` : `shared_secret`, `recovery_codes`
-- [ ] Création des `CronTask` (étape 3b)
-- [ ] Jour fixe des tâches hebdomadaires (étape 3b)
+- [x] Jour fixe des tâches hebdomadaires (étape 3)
 - [x] Purge des données sensibles de `audit_logs.context` : valeurs remplacées par `[encrypted]`, le marqueur que la page d'audit de Laravel affiche déjà. Clés : `password`, `remember_token`, `two_factor_verified_token`, colonnes chiffrées, `webhook_token`, à la racine et dans `old` / `new`
 - [x] `remote_servers.database_password` : les valeurs restées en clair sont chiffrées (format Laravel, lisible par les deux applications)
 - [x] `webhook_token` : jetons manquants générés (remplace le remplissage à la lecture de Laravel)
@@ -168,7 +166,7 @@ Commande **rejouable** (sans effet si elle a déjà été lancée), exécutée s
 
 Le moteur est porté directement dans Symfony, en le découplant au passage. Le code de référence est `app/Services/Backup` sur `upgrade13` (lu, non modifié).
 
-### Isolation, comme l'orchestrateur
+### Isolation
 
 - [x] Code dans `src/BackupEngine/` (namespace `App\BackupEngine`), qui **ne dépend d'aucune autre classe `App\`** et ne porte aucun attribut Symfony : ses réglages sont dans `config/services.yaml`. Règle vérifiée en CI par Deptrac
 - [x] Entrée : `Model\BackupRequest` (serveur, base, chemins, destination, chiffrement, préfixe, rétention, fuseau du journal, scripts), construite hors du moteur par `App\Backup\BackupRequestFactory` à partir d'une `BackupTask`. Sortie : `Model\BackupResult` (succès, journal, durée, taille, nom du fichier, erreur). Pas de tunnel SSH : le moteur Laravel n'en a pas, le tunnel n'existe que dans le formulaire des serveurs
@@ -186,7 +184,7 @@ Le moteur est porté directement dans Symfony, en le découplant au passage. Le 
 - [x] Timeout : les commandes longues (zip, dump, chiffrement) sont bornées par `BACKUP_JOB_TIMEOUT` (60 s au moins). Laravel les lançait sans limite et comptait sur Horizon pour arrêter le job. Messenger n'interrompt pas un message en cours, donc la limite est celle de la connexion SSH, et une commande interrompue fait échouer la sauvegarde
 - [x] `vanguard:generate-ssh-key` : même clé que Laravel (RSA 4096, `SSH_PASSPHRASE`), chemin `SSH_PRIVATE_KEY_PATH` (`var/ssh/key` par défaut). En production : copier `storage/app/ssh/key*` de Laravel
 - [x] Retrait de la clé de Vanguard d'un serveur (`RemoteCommands::removeAuthorizedKey()`, partie SSH de `RemoveSSHKeyService`). Le job et les mails viendront à l'étape 4
-- [x] `app:backup:run <id>` : lance une tâche tout de suite et affiche son journal, pour tester le moteur avant l'orchestrateur
+- [x] `app:backup:run <id>` : lance une tâche tout de suite et affiche son journal, pour tester le moteur sans worker
 
 Écarts avec Laravel, tous couverts par des tests :
 
@@ -211,69 +209,55 @@ Question ouverte : `zip` suit les liens symboliques vers des dossiers. L'exclusi
 
 ---
 
-## 3a. Orchestrateur intégré, prêt à devenir un bundle : 3 à 5 j
+## 3. Planification des sauvegardes : 2 à 4 j ✅ (2026-12-16)
 
-Voir [orchestrateur-analyse.md](orchestrateur-analyse.md). Décision : l'orchestrateur est **intégré dans le projet**, mais écrit comme un bundle pour pouvoir l'extraire plus tard sans le réécrire.
+Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md](orchestrateur-analyse.md)) et sa table `cron_tasks` ne sont pas repris. Une `CronTask` aurait doublé le planning de chaque `BackupTask`, avec un écouteur pour garder les deux d'accord. Le planning reste dans `backup_tasks`, comme dans Laravel, et Symfony Scheduler ne fait que donner l'heure.
 
-### Isolation, pour une extraction future
+### Planning
 
-- [ ] Code dans `src/Orchestrator/` (namespace `App\Orchestrator`), qui **ne dépend d'aucune autre classe `App\`**. Règle vérifiée en CI (Deptrac, ou règle PHPStan)
-- [ ] Configuration propre (`config/packages/orchestrator.yaml`), lue par une classe `Configuration`, comme dans un bundle
-- [ ] Le reste de Vanguard ne parle à l'orchestrateur que par ses interfaces et ses événements
-- [ ] Mapping Doctrine de `CronTask` dans `src/Orchestrator/` (table `cron_tasks`, créée par une migration Doctrine)
+- [x] Schedule statique `#[AsSchedule('backups')]` (`App\Scheduler\BackupSchedule`) : un message `RunDueBackupTasks` chaque minute, avec la minute prévue (`MessageContext::triggeredAt`). Remplace `vanguard:execute-scheduled-backup-tasks`
+- [x] Schedule `stateful` (`config/packages/scheduler.yaml`), donc verrouillé : un seul worker le traite, et les minutes manquées pendant un arrêt sont rattrapées. Le handler ignore une minute de plus d'une heure, pour que les sauvegardes manquées pendant un long arrêt ne partent pas toutes ensemble
+- [x] `App\Backup\BackupTaskSchedule` : chaque mode devient une expression cron, en UTC. `daily` + `time_to_run_at` → `MM HH * * *` ; `weekly` → `MM HH * * <weekly_day>` ; `custom_cron_expression` → tel quel. Même bibliothèque que Laravel (`dragonmantank/cron-expression`)
+- [x] `RunDueBackupTasksHandler` : tâches `ready` et sans pause, dues à la minute prévue. Met à jour `last_scheduled_weekly_run_at` des tâches hebdomadaires, que Laravel relirait en cas de retour arrière
+- [x] Calcul de la prochaine exécution : `BackupTaskSchedule::nextRunAfter()`, pour l'interface et l'API
 
-### Reprise du code
+### Mode hebdomadaire
 
-- [ ] Reprendre `CronTask`, `ScheduleService`, `OrchestratorProvider`, `Orchestrator`, `CronJob`, `CronJobHandler` et le dispatcher QUEUE
-- [ ] **Ne pas reprendre** le type API, `BigDataJobService`, `EventBigDataMessage`, `EtlJobType`, `JobOrigin` : ils sont propres à l'autre application
-- [ ] `CronTaskDispatcherInterface` (un service taggé par type) : le type API / BigData reste dans l'autre application
-- [ ] `CronJobDispatchingEvent` pour enrichir le message : `parent_job_id`, `big_data_job` et `user` passent dans un listener de l'autre application
-- [ ] `CronTaskMessageInterface` à la place de l'instanciation par réflexion selon le nombre de paramètres
-- [ ] Paramètres avec valeurs par défaut : `frequency`, `default_timezone`
-
-### Corrections
-
-- [ ] `consume()` : ignorer une `CronTask` absente (supprimée entre deux rafraîchissements) au lieu de planter
-- [ ] `orchestrator.frequency` : valeur par défaut réellement appliquée
-- [ ] `->stateful($cache)` sur le Schedule, avec un cache persistant
-- [ ] `->lock()` sur le Schedule
-- [ ] Erreurs de dispatch relancées (transport d'échec) ou événement d'échec, au lieu d'un simple log
-- [ ] `OrchestratorHandler` : niveau `error` au lieu de `debug`
-- [ ] Mineurs : `crontTaskId` → `cronTaskId`, messages immuables, nettoyage (`QueueJobMessage`, commentaire, double `getSchedule()`, `StringHelper::startsWith`)
-
-### Validation
-
-- [ ] Tests : ajout, modification, pause, suppression d'une tâche pendant que le Scheduler tourne ; arrêt et redémarrage du worker avec une échéance manquée ; deux workers du Scheduler en même temps
-- [ ] Les corrections sont signalées à l'équipe de l'autre application
-
-**Terminé quand :** l'orchestrateur tourne dans Vanguard, ses tests passent, et la CI confirme qu'il ne dépend d'aucune autre partie de l'application.
-
----
-
-## 3b. Planification des sauvegardes : 2 à 4 j
-
-### Lien entre BackupTask et CronTask
-
-- [ ] Migration Doctrine : `backup_tasks.cron_task_id`, `backup_tasks.weekly_day`
-- [ ] Conversion en expression cron : `daily` + `time_to_run_at` → `MM HH * * *` ; `weekly` → `MM HH * * <weekly_day>` ; `custom_cron_expression` → tel quel ; fuseau `UTC`
-- [ ] **Mode hebdomadaire** : `app:import-from-laravel` fixe le jour (celui de `last_scheduled_weekly_run_at`, sinon de la dernière sauvegarde)
-- [ ] `app:import-from-laravel` crée une `CronTask` pour chaque `BackupTask` existante
-- [ ] Listener Doctrine `BackupTaskCronSyncListener` : création, modification, pause et suppression d'une `BackupTask` répercutées sur sa `CronTask`
-- [ ] Contrainte de validation **« heure unique par serveur »**, pour **tous** les modes, cron personnalisé compris : refuser une tâche dont une exécution, sur les 366 prochains jours, tombe à la même minute qu'une exécution d'une autre tâche du même serveur. Les tâches existantes en conflit ne bloquent pas la reprise, mais devront être corrigées à leur prochaine modification
+- [x] Migration Doctrine : `backup_tasks.weekly_day` (0 = dimanche à 6), ignorée par Laravel
+- [x] Une nouvelle tâche hebdomadaire part le jour de sa création (UTC), sauf si un jour est donné
+- [x] `app:import-from-laravel` fixe le jour des tâches existantes : celui de `last_scheduled_weekly_run_at`, sinon de `last_run_at`, sinon de `created_at`
 
 ### Exécution
 
-- [ ] `RunBackupTaskMessage` (respecte `CronTaskMessageInterface`), routé sur le transport `backups`, `max_retries: 0`
-- [ ] `RunBackupTaskHandler` : verrou par tâche (Lock, TTL supérieur à `BACKUP_JOB_TIMEOUT`), statut `running` / `ready`, appel du moteur, écriture de `BackupTaskLog`, `last_run_at`
-- [ ] Conditions de lancement reprises de Laravel : compte de l'utilisateur suspendu, tâche en pause, **autre sauvegarde en cours sur le même serveur** (verrou par serveur distant). Dans ces trois cas, l'exécution est **abandonnée et journalisée**, sans nouvel essai, comme aujourd'hui
-- [ ] Lancement manuel : envoi direct de `RunBackupTaskMessage` (bouton, API `POST backup-tasks/{id}/run`, webhook)
-- [ ] Calcul de la prochaine exécution avec `CronExpressionTrigger` (le même que l'orchestrateur)
+- [x] `RunBackupTask`, routé sur le transport `backups` (`BACKUPS_TRANSPORT_DSN`), `max_retries: 0`
+- [x] `RunBackupTaskHandler` : conditions de `BackupTask::run()` dans Laravel. Compte de l'utilisateur suspendu, tâche en pause, **autre sauvegarde en cours sur le même serveur** : la sauvegarde est **abandonnée et journalisée**, sans nouvel essai, comme aujourd'hui
+- [x] Deux verrous (Lock, Redis) : un par tâche et un par serveur distant. Durée `BACKUP_JOB_TIMEOUT` + 300 s, prolongée à chaque ligne de journal et à chaque signe de vie de la sauvegarde
+- [x] Remise à « prête » des tâches restées « en cours » sans signe de vie depuis `BACKUP_JOB_TIMEOUT` + 300 s (`vanguard:reset-inoperative-backup-tasks`), si aucun worker ne tient leur verrou. Faite chaque minute par `RunDueBackupTasksHandler`
+- [x] `app:backup:run <id>` passe par `RunBackupTaskHandler` : mêmes conditions et mêmes verrous
+- [ ] Lancement manuel (bouton, API `POST backup-tasks/{id}/run`, webhook) : envoi de `RunBackupTask`, aux étapes 6 et 7
+
+### Heure unique par serveur
+
+- [x] Contrainte `#[UniqueRunTimePerServer]` sur `BackupTask`, même message que `UniqueScheduledTimePerRemoteServer`. Pour **tous** les modes, cron personnalisé compris : une tâche est refusée si l'une de ses exécutions, sur les 366 prochains jours, tombe à la même minute qu'une exécution d'une autre tâche du même serveur. Les tâches existantes en conflit ne bloquent pas la reprise, mais devront être corrigées à leur prochaine modification
+- [x] La comparaison croise les minutes et les heures des deux expressions, puis cherche un jour commun. Les jours sont testés champ par champ : `CronExpression::isDue()` met 2,6 s pour 366 jours quand une date n'existe jamais (30 février)
 
 ### Tâches de maintenance
 
-- [ ] Schedule statique `#[AsSchedule('maintenance')]` : les 8 tâches de l'étude (7 commandes Vanguard + purge des jetons expirés), sans `ExecuteScheduledBackupTasksCommand` ni `ResetInoperativeBackupTasksCommand` (remplacées) et sans `FetchNewFeatures` (reportée). Liste dans [inventaire-laravel.md](inventaire-laravel.md#7-commandes-artisan)
+- [ ] Chaque commande de maintenance reçoit `#[AsCronTask]` (schedule `default`) quand elle est portée, à l'étape 4 ou 5 : les 7 commandes Vanguard et la purge des jetons expirés. Liste dans [inventaire-laravel.md](inventaire-laravel.md#7-commandes-artisan). Aucune n'est encore portée
 
-**Terminé quand :** en local, chaque tâche part à l'heure prévue, une modification faite dans Symfony est prise en compte en moins d'une minute et demie, et deux exécutions de la même tâche ne se chevauchent jamais.
+Écarts avec Laravel, tous couverts par des tests :
+
+- « autre sauvegarde en cours sur le même serveur » : Laravel cherchait une autre tâche au statut `running`. Le port prend un verrou par serveur. Une tâche restée `running` après l'arrêt brutal d'un worker ne bloque donc plus son serveur pendant 35 minutes
+- le planning lit la minute prévue, pas l'heure de traitement : une minute traitée en retard lance quand même ses tâches
+- mode hebdomadaire : jour fixe au lieu de « une fois par semaine calendaire, à la première heure qui convient »
+- contrainte d'heure unique étendue au cron personnalisé (décision du 2026-12-16)
+
+### Tests
+
+- [x] Unitaires : expressions cron de chaque mode, échéance en UTC, prochaine exécution, conflits (pas, plages, listes, jour du mois ou de la semaine, 29 et 30 février), schedule `backups`
+- [x] Intégration : choix des tâches dues et envoi sur `backups`, minute en retard, remise à zéro des tâches bloquées, conditions et verrous du lancement, passage par le transport, contrainte d'heure unique, jour fixe à la création et à la reprise
+
+**Terminé quand :** en local, chaque tâche part à l'heure prévue, une modification faite dans Symfony est prise en compte à la minute suivante, et deux exécutions de la même tâche ne se chevauchent jamais. Atteint le 2026-12-16 par les tests. La vérification avec les workers lancés pendant plusieurs jours est faite au jalon 1 (étape 4).
 
 ---
 
@@ -302,15 +286,15 @@ Voir [orchestrateur-analyse.md](orchestrateur-analyse.md). Décision : l'orchest
 
 | Transport                         | Contenu                                                          | Workers |
 | --------------------------------- | ---------------------------------------------------------------- | ------- |
-| `scheduler_OrchestratorProvider`  | rafraîchissement du planning et déclenchement des `CronJob`      | **1**   |
-| `scheduler_maintenance`           | tâches de maintenance                                            | **1**   |
-| `backups`                         | `RunBackupTaskMessage`                                           | N (sauvegardes en parallèle) |
+| `scheduler_backups`               | choix des sauvegardes de chaque minute (`RunDueBackupTasks`)     | **1** (verrouillé) |
+| `scheduler_default`               | tâches de maintenance                                            | **1** (verrouillé) |
+| `backups`                         | `RunBackupTask`                                                  | N (sauvegardes en parallèle) |
 | `async`                           | mails, notifications, contrôles de connexion, suppression de clés SSH | 1 ou 2  |
 | `failed`                          | transport d'échec (Doctrine), consulté avec `messenger:failed:show` / `retry` | —       |
 
 - [ ] Configuration `messenger.yaml` : transports Redis avec un préfixe propre à Symfony, routing, `retry_strategy` par transport, transport d'échec
 - [ ] Options des workers : `--time-limit`, `--memory-limit`, `--limit`, arrêt propre au déploiement (`messenger:stop-workers`)
-- [ ] Suivi (remplace le tableau de bord Horizon) : `messenger:stats`, `messenger:failed:show`. Option : petite page d'administration « Files d'attente » (taille des files, messages en échec, dernier rafraîchissement de l'orchestrateur)
+- [ ] Suivi (remplace le tableau de bord Horizon) : `messenger:stats`, `messenger:failed:show`. Option : petite page d'administration « Files d'attente » (taille des files, messages en échec, dernière minute traitée par le schedule `backups`)
 - [ ] Alerte si un message part dans le transport d'échec, et si une tâche n'a pas eu de sauvegarde réussie depuis plus longtemps que sa fréquence
 
 ### Jalon 1 : sauvegardes planifiées de bout en bout, en local

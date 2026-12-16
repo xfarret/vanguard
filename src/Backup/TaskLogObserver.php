@@ -23,6 +23,7 @@ final readonly class TaskLogObserver implements BackupObserver
         private BackupTaskLog $log,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private ?\Closure $heartbeat = null,
     ) {
     }
 
@@ -30,6 +31,7 @@ final readonly class TaskLogObserver implements BackupObserver
     {
         $this->log->setOutput($output);
         $this->entityManager->flush();
+        $this->beat();
     }
 
     public function onServerReachable(): void
@@ -56,5 +58,13 @@ final readonly class TaskLogObserver implements BackupObserver
     {
         $this->task->setLastScriptUpdateAt($this->clock->now());
         $this->entityManager->flush();
+        $this->beat();
+    }
+
+    private function beat(): void
+    {
+        if ($this->heartbeat instanceof \Closure) {
+            ($this->heartbeat)();
+        }
     }
 }
