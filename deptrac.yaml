@@ -1,0 +1,29 @@
+# Isolation des modules destinés à devenir des bundles : le moteur de sauvegarde et
+# l'orchestrateur ne dépendent d'aucune autre classe de l'application.
+deptrac:
+    paths:
+        - ./src
+    layers:
+        - name: BackupEngine
+          collectors:
+              - type: directory
+                value: src/BackupEngine/.*
+        - name: Orchestrator
+          collectors:
+              - type: directory
+                value: src/Orchestrator/.*
+        - name: Application
+          collectors:
+              - type: bool
+                must:
+                    - type: directory
+                      value: src/.*
+                must_not:
+                    - type: directory
+                      value: src/(BackupEngine|Orchestrator)/.*
+    ruleset:
+        BackupEngine: ~
+        Orchestrator: ~
+        Application:
+            - BackupEngine
+            - Orchestrator

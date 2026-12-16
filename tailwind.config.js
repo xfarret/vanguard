@@ -1,27 +1,23 @@
-import defaultTheme from 'tailwindcss/defaultTheme';
-import forms from '@tailwindcss/forms';
-import colors from "tailwindcss/colors.js";
+const defaultTheme = require('tailwindcss/defaultTheme');
+const colors = require('tailwindcss/colors');
 
 /** @type {import('tailwindcss').Config} */
-export default {
+module.exports = {
     darkMode: 'selector',
     content: [
-        './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
-        './storage/framework/views/*.php',
-        './resources/views/**/*.blade.php',
-        './vendor/masmerise/livewire-toaster/resources/views/*.blade.php',
+        './assets/**/*.js',
+        './templates/**/*.html.twig',
+        './src/**/*.php',
     ],
-
     theme: {
         extend: {
             fontFamily: {
                 sans: ['Poppins', ...defaultTheme.fontFamily.sans],
             },
             colors: {
-                'primary': colors.slate,
+                primary: colors.slate,
             },
         },
     },
-
-    plugins: [forms],
+    plugins: [require('@tailwindcss/forms')],
 };

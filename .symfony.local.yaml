@@ -1,0 +1,11 @@
+# Configuration de la CLI Symfony pour le développement local.
+# « symfony serve -d » démarre aussi les processus ci-dessous.
+http:
+    # Le port 8000 est souvent pris (Portainer…)
+    port: 8010
+    use_gzip: true
+
+workers:
+    # Recompile les styles Tailwind à chaque modification des templates
+    tailwind:
+        cmd: ['symfony', 'console', 'tailwind:build', '--watch']

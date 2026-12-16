@@ -1,0 +1,98 @@
+name: Symfony CI
+
+on:
+  push:
+    branches: [ symfony ]
+  pull_request:
+    branches: [ symfony ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: symfony-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Qualité et tests
+    runs-on: ubuntu-latest
+
+    services:
+      database:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: vanguard
+          POSTGRES_USER: vanguard
+          POSTGRES_PASSWORD: vanguard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vanguard -d vanguard"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://vanguard:vanguard@127.0.0.1:5432/vanguard?serverVersion=17&charset=utf8
+      REDIS_URL: redis://127.0.0.1:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_pgsql, redis, sodium, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Audit de sécurité des dépendances
+        run: composer audit
+
+      - name: Lint (conteneur, YAML, Twig)
+        run: |
+          bin/console lint:container
+          bin/console lint:yaml config --parse-tags
+          bin/console lint:twig templates
+
+      - name: Style de code (PHP CS Fixer)
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+      - name: Préparer le conteneur pour PHPStan
+        run: bin/console cache:warmup --env=dev
+
+      - name: Analyse statique (PHPStan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Rector (dry-run)
+        run: vendor/bin/rector process --dry-run
+
+      - name: Isolation des modules (Deptrac)
+        run: vendor/bin/deptrac analyse --no-progress
+
+      - name: Base de test
+        run: |
+          bin/console doctrine:database:create --env=test --if-not-exists
+          bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
+
+      - name: Compiler les styles (Tailwind)
+        run: bin/console tailwind:build
+
+      - name: Tests (PHPUnit)
+        run: bin/phpunit

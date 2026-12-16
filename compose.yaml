@@ -1,0 +1,58 @@
+# Services locaux de Vanguard (Symfony). Les ports publiés sont choisis par Docker :
+# lancer l'application avec la CLI Symfony (« symfony serve », « symfony console »),
+# qui transmet les adresses des conteneurs sous forme de variables d'environnement.
+name: vanguard-symfony
+
+services:
+###> doctrine/doctrine-bundle ###
+  database:
+    image: postgres:${POSTGRES_VERSION:-17}-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vanguard}
+      # Identifiants de développement uniquement
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vanguard}
+      POSTGRES_USER: ${POSTGRES_USER:-vanguard}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-vanguard}", "-U", "${POSTGRES_USER:-vanguard}"]
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+###< doctrine/doctrine-bundle ###
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redis_data:/data
+
+###> symfony/mercure-bundle ###
+  mercure:
+    image: dunglas/mercure
+    restart: unless-stopped
+    environment:
+      MERCURE_PUBLISHER_JWT_KEY: '!ChangeThisMercureHubJWTSecretKey!'
+      MERCURE_SUBSCRIBER_JWT_KEY: '!ChangeThisMercureHubJWTSecretKey!'
+      # Must match the MERCURE_JWT_ISSUER of your Symfony project
+      MERCURE_TRUSTED_ISSUERS: 'https://localhost'
+      MERCURE_EXTRA_DIRECTIVES: |
+        cors_origins http://127.0.0.1:8010
+    volumes:
+      - mercure_data:/data
+      - mercure_config:/config
+###< symfony/mercure-bundle ###
+
+volumes:
+###> doctrine/doctrine-bundle ###
+  database_data:
+###< doctrine/doctrine-bundle ###
+  redis_data:
+
+###> symfony/mercure-bundle ###
+  mercure_data:
+  mercure_config:
+###< symfony/mercure-bundle ###

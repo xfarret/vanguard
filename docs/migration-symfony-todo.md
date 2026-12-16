@@ -72,22 +72,28 @@ Résultats : [inventaire-laravel.md](inventaire-laravel.md) et [matrice-parite.m
 - [x] **Données sensibles dans `audit_logs`** : **purgées** par `app:import-from-laravel`, et exclues de l'audit Symfony (décidé le 2026-12-16). Voir l'étape 1
 - [x] **Heure unique par serveur** : **étendue aux tâches en cron personnalisé** (décidé le 2026-12-16). Voir l'étape 3b
 
-### Socle Symfony
+### Socle Symfony (2026-12-16, en attente de la première CI verte)
 
-- [ ] **Code Laravel de référence dans `laravel-legacy/`**, consultable à tout moment pendant le chantier, pour vérifier que le portage va dans le bon sens :
-  - [ ] Worktree Git **détaché** de `upgrade13` : `git worktree add --detach laravel-legacy upgrade13`. Détaché pour ne pas bloquer la branche `upgrade13` (elle reste utilisable ailleurs) et ne jamais la modifier
-  - [ ] `laravel-legacy/` ajouté au `.gitignore` de la branche `symfony` : il n'est jamais commité
+- [x] **Code Laravel de référence dans `laravel-legacy/`**, consultable à tout moment pendant le chantier, pour vérifier que le portage va dans le bon sens :
+  - [x] Worktree Git **détaché** de `upgrade13` : `git worktree add --detach laravel-legacy upgrade13`. Détaché pour ne pas bloquer la branche `upgrade13` (elle reste utilisable ailleurs) et ne jamais la modifier
+  - [x] `laravel-legacy/` ajouté au `.gitignore` de la branche `symfony` : il n'est jamais commité
   - [ ] Mise à jour quand `upgrade13` évolue : `git fetch` puis `git -C laravel-legacy checkout --detach upgrade13`, et noter les changements dans [Évolutions Laravel à reporter](#évolutions-laravel-à-reporter)
-  - [ ] Exclu de tous les outils Symfony : autoload Composer, PHPStan, Rector, style de code, Deptrac, PHPUnit
-  - [ ] Peut être lancé en local (`composer install`, `.env` pointant sur la copie de base) pour comparer les comportements, notamment les réponses de l'API (étape 6)
+  - [x] Exclu de tous les outils Symfony : autoload Composer, PHPStan, Rector, style de code, Deptrac, PHPUnit (ils n'analysent que `src/`, `tests/`, `config/`…)
+  - [x] Peut être lancé en local : `.env`, `vendor/`, `node_modules/` et les clés SSH de développement de l'ancienne racine y ont été déplacés (`php artisan --version` → Laravel 13.46)
   - [ ] Supprimé après la bascule : `git worktree remove laravel-legacy`
-- [ ] Sur la branche `symfony` : retirer le code Laravel de la racine (en gardant `docs/`, `LICENSE` et le `README` à réécrire), puis installer le squelette à la racine
-- [ ] Projet Symfony 8 (`symfony new --webapp`), PHP 8.4 ou plus
-- [ ] Conventions de la stack : structure des dossiers, namespaces, outils de qualité (PHPStan, Rector, style de code), hooks Git
-- [ ] Environnement local (`compose.yaml`) : PostgreSQL, Redis, **Mercure**, Mailpit, MinIO (ou Garage) et un serveur SFTP de test
-- [ ] Composants : Doctrine, Messenger (transports Redis), Scheduler, Lock, Mailer, Notifier, Mercure, Cache, Monolog, suivi d'erreurs (Sentry)
-- [ ] CI : tests, analyse statique, style de code, avec une base de test dédiée
-- [ ] Front : AssetMapper ou Vite (`pentatrion/vite-bundle`), Tailwind 3, Chart.js, Tippy (repris de `package.json`)
+- [x] Sur la branche `symfony` : code Laravel retiré de la racine (en gardant `docs/`, `LICENSE`, `README.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/` sans les workflows Laravel), squelette installé à la racine
+- [x] **Symfony 8.2.2** (`symfony/skeleton` + `webapp`), PHP 8.4 ou plus. 8.2 n'est pas une version LTS (fin de maintenance en juillet 2027) : passer à 8.4 LTS (novembre 2027) avant ou peu après la bascule
+- [x] Composants : Doctrine, Messenger (transport `async` sur Redis, `failed` sur Doctrine), Scheduler, Lock (Redis), RateLimiter, Uid, Mailer, Notifier, Mercure, Cache (Redis, nécessaire au Scheduler « stateful »), Monolog, Sentry (`SENTRY_DSN`, actif en prod seulement), Live Components et Twig Components
+- [x] Environnement local (`compose.yaml` + `compose.override.yaml`, projet `vanguard-symfony`) : PostgreSQL 17, Redis 7, Mercure, Mailpit, **Garage** (l'image MinIO n'est plus publiée ; Garage est aussi celui de la production) et SFTP de test. Ports choisis par Docker, transmis par la CLI Symfony. Garage s'initialise avec `sh docker/garage/init.sh`
+- [x] Serveur de développement : `symfony serve -d`, port **8010** (8000 est pris par Portainer), avec Tailwind en mode `--watch`
+- [x] Front : **AssetMapper** (pas de Node) + `symfonycasts/tailwind-bundle` en **Tailwind 3.4** (thème et plugin `forms` repris de Laravel), Chart.js, Tippy et Clipboard dans l'import map
+- [x] Outils de qualité : PHPStan niveau 8 (extensions Symfony, Doctrine, PHPUnit), PHP CS Fixer (**PSR-12** et `declare(strict_types=1)`), Rector (PHP 8.4, sets Symfony / Doctrine / PHPUnit), Deptrac (`src/BackupEngine/` et `src/Orchestrator/` isolés), `roave/security-advisories`
+- [x] Premier code : sonde `/up` (même chemin que Laravel) et son test
+- [x] CI : `.github/workflows/symfony-ci.yml` sur la branche `symfony` (audit, lint, style, PHPStan, Rector, Deptrac, base de test, Tailwind, PHPUnit), avec PostgreSQL et Redis
+- [x] `AGENTS.md` (fourni par le squelette) adapté : contexte du projet, `laravel-legacy/`, isolation des modules, rédaction en français
+- [x] **Conventions** : standards Symfony pour toute l'application, orchestrateur compris (décision du 2026-12-16). Les espaces de noms `App\Infrastructure\…` et `App\Service\…` de l'orchestrateur d'origine sont abandonnés au profit de `App\Orchestrator\…`
+- [x] Hooks Git : `.husky/pre-commit` (mode strict `declare(strict_types=1)` dans chaque fichier PHP, style PSR-12, PHPStan au niveau du projet et jamais sous 3, tous les tests PHPUnit), activé sans Node par `sh bin/install-git-hooks`. Contournement exceptionnel : `HUSKY=0`
+- [x] `README.md` réécrit pour la version Symfony (installation, services, qualité, hooks, migration)
 
 **Terminé quand :** le socle tourne en local (application, base, Redis, Mercure, Mailpit) et la CI passe sur un projet vide.
 

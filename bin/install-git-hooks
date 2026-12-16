@@ -1,0 +1,29 @@
+#!/bin/sh
+# Active les hooks Git du projet (.husky/<hook>) sans Node.js.
+# Crée le répartiteur .husky/_ au format de Husky 9, s'il n'existe pas encore, puis
+# pointe core.hooksPath dessus. Compatible avec les branches Laravel, qui utilisent
+# Husky de la même façon. Relançable sans effet.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+D=.husky/_
+mkdir -p "$D"
+[ -f "$D/.gitignore" ] || echo '*' > "$D/.gitignore"
+if [ ! -f "$D/h" ]; then
+    cat > "$D/h" <<'H'
+#!/usr/bin/env sh
+n=$(basename "$0")
+s=$(dirname "$(dirname "$0")")/$n
+[ ! -f "$s" ] && exit 0
+[ "${HUSKY-}" = "0" ] && exit 0
+sh -e "$s" "$@"
+c=$?
+[ $c != 0 ] && echo "husky - $n script failed (code $c)"
+exit $c
+H
+fi
+for hook in pre-commit commit-msg pre-push post-merge post-checkout prepare-commit-msg; do
+    [ -f "$D/$hook" ] || printf '#!/usr/bin/env sh\n. "$(dirname "$0")/h"\n' > "$D/$hook"
+    chmod +x "$D/$hook"
+done
+git config core.hooksPath "$D"
+echo "Hooks Git activés (core.hooksPath = $D)."

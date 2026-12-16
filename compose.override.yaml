@@ -1,0 +1,64 @@
+
+services:
+###> doctrine/doctrine-bundle ###
+  database:
+    ports:
+      - "5432"
+###< doctrine/doctrine-bundle ###
+
+  redis:
+    ports:
+      - "6379"
+
+###> symfony/mailer ###
+  mailer:
+    image: axllent/mailpit
+    ports:
+      - "1025"
+      - "8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+###< symfony/mailer ###
+
+###> symfony/mercure-bundle ###
+  mercure:
+    ports:
+      - "80"
+    environment:
+      # Development only: serve plain HTTP on the published port, the one the Symfony CLI connects to
+      SERVER_NAME: ':80'
+      # Replaces MERCURE_EXTRA_DIRECTIVES from docker-compose.yml, keep the other directives in sync
+      # The playground directive enables the development mode (anonymous subscribers, debug UI)
+      MERCURE_EXTRA_DIRECTIVES: |
+        playground
+        cors_origins http://127.0.0.1:8010 https://127.0.0.1:8010
+      # Development only: trust the X-Forwarded-* headers sent from private networks, e.g. by "symfony serve --proxy-mercure"
+      GLOBAL_OPTIONS: |
+        servers {
+          trusted_proxies static private_ranges
+        }
+###< symfony/mercure-bundle ###
+
+  # Destination S3 de test (Garage, comme en production). Après le premier démarrage :
+  #   sh docker/garage/init.sh
+  garage:
+    image: dxflrs/garage:v2.1.0
+    ports:
+      - "3900"
+    volumes:
+      - ./docker/garage/garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+
+  # Destination SFTP de test (utilisateur vanguard / vanguard, dossier upload)
+  sftp:
+    image: atmoz/sftp
+    command: vanguard:vanguard:::upload
+    ports:
+      - "22"
+
+volumes:
+  garage_meta:
+  garage_data:
+

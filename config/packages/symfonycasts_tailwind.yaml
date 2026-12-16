@@ -1,0 +1,4 @@
+# Tailwind 3, comme l'application Laravel : les classes des vues Blade se reprennent
+# telles quelles dans Twig. Le binaire autonome v3 inclut le plugin @tailwindcss/forms.
+symfonycasts_tailwind:
+    binary_version: 'v3.4.17'
