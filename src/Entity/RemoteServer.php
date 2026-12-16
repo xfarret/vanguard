@@ -15,6 +15,11 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\HasLifecycleCallbacks]
 class RemoteServer implements Auditable
 {
+    public const string STATUS_ONLINE = 'online';
+    public const string STATUS_OFFLINE = 'offline';
+    public const string STATUS_UNKNOWN = 'unknown';
+    public const string STATUS_CHECKING = 'checking';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(name: 'id', type: Types::BIGINT)]

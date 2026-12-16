@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Backup;
+
+use App\BackupEngine\BackupEngine;
+use App\BackupEngine\Model\BackupResult;
+use App\Entity\BackupTask;
+use App\Entity\BackupTaskData;
+use App\Entity\BackupTaskLog;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
+
+/**
+ * Lance une tâche de sauvegarde et tient sa trace en base, comme AbstractBackupTask::handle()
+ * dans Laravel : statut, journal, dates et durée. Les notifications et l'e-mail d'échec
+ * viendront à l'étape 4.
+ */
+final readonly class BackupTaskRunner
+{
+    public function __construct(
+        private BackupEngine $engine,
+        private BackupRequestFactory $requestFactory,
+        private EntityManagerInterface $entityManager,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    public function run(BackupTask $task): BackupResult
+    {
+        $task->setLastScriptUpdateAt($this->clock->now());
+        $log = new BackupTaskLog();
+        $log->setBackupTask($task);
+        $log->setOutput('');
+        $task->setStatus(BackupTask::STATUS_RUNNING);
+        $this->entityManager->persist($log);
+        $this->entityManager->flush();
+
+        try {
+            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->entityManager, $this->clock));
+        } finally {
+            $task->setStatus(BackupTask::STATUS_READY);
+            $this->entityManager->flush();
+        }
+
+        $now = $this->clock->now();
+        if ($result->successful) {
+            $log->setSuccessfulAt($now);
+        }
+        $log->setFinishedAt($now);
+        $task->setLastRunAt($now);
+        $task->setLastScriptUpdateAt(null);
+        $data = new BackupTaskData();
+        $data->setBackupTask($task);
+        $data->setDuration((string) $result->duration);
+        $data->setSize($result->size);
+        $this->entityManager->persist($data);
+        $this->entityManager->flush();
+
+        return $result;
+    }
+}

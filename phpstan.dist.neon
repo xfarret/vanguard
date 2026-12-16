@@ -8,6 +8,8 @@ parameters:
         - tests/
     excludePaths:
         - config/reference.php
+    stubFiles:
+        - phpstan/phpseclib-sftp.stub
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:

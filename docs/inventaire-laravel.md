@@ -89,7 +89,7 @@ Règles appliquées en dehors du moteur de sauvegarde, à regrouper dans des ser
 | Un administrateur est un utilisateur dont l'e-mail figure dans `config('auth.admin_email_addresses')`       | `User::isAdmin()`                                                      | paramètre de configuration + rôle `ROLE_ADMIN` calculé à la connexion                                                                                                                              |
 | Un administrateur ne peut pas être suspendu                                                                 | `SuspendUserModal`                                                     | Voter                                                                                                                                                                                              |
 | Inscription ouverte ou fermée                                                                               | `USER_REGISTRATION_ENABLED`                                            | paramètre de configuration                                                                                                                                                                         |
-| Clé SSH par défaut et sa passphrase                                                                         | `ServerConnectionServiceProvider` (`storage/app/ssh`, `app.ssh.passphrase`) | paramètres du moteur. **Les clés SSH de production** (`storage/app/ssh*`) sont à copier à la bascule                                                                                               |
+| Clé SSH par défaut et sa passphrase                                                                         | `ServerConnectionServiceProvider` (`storage/app/ssh`, `app.ssh.passphrase`) | `SSH_PRIVATE_KEY_PATH` et `SSH_PASSPHRASE` (étape 2). **Les clés SSH de production** (`storage/app/ssh*`) sont à copier à la bascule                                                                                               |
 
 ## 3. Journal d'audit
 
@@ -183,7 +183,7 @@ Conserver les mêmes chemins évite de casser les favoris et les liens déjà en
 | `vanguard:reset-inoperative-backup-tasks`  | remplacée par les verrous (étape 3b)                                    |
 | 7 commandes de maintenance planifiées (`verify-connection-to-remote-servers`, `ensure-connection-to-backup-destinations`, `dispatch-summary-emails`, `tokens-expiring-soon`, `notify-old-backup-codes`, `reset-quiet-mode`, `unsuspend-users`) + purge des jetons expirés (Sanctum `PruneExpired`) | schedule `maintenance` (étape 3b) |
 | `vanguard:fetch-new-features`              | reportée (bandeau des nouveautés)                                       |
-| `vanguard:generate-ssh-key`                | à porter (étape 2)                                                      |
+| `vanguard:generate-ssh-key`                | porté (étape 2), même nom                                               |
 | `vanguard:validate-s3-connection`          | à porter (étape 2)                                                      |
 | `vanguard:disable-two-factor`, `vanguard:disable-user-account {user}` | à porter (étape 5) : commandes d'administration en ligne de commande |
 | `vanguard:version`                         | à porter, simple (lecture de `VERSION`)                                 |

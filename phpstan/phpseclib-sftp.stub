@@ -1,0 +1,23 @@
+<?php
+
+namespace phpseclib3\Net;
+
+/**
+ * Corrige le type de $data : SFTP::put() accepte aussi une fonction avec le mode
+ * SOURCE_CALLBACK (vendor/phpseclib/phpseclib/phpseclib/Net/SFTP.php, phpseclib 3.0.59),
+ * mais son docblock annonce seulement string|resource. À retirer quand phpseclib aura
+ * corrigé le docblock.
+ */
+class SFTP
+{
+    /**
+     * @param string $remote_file
+     * @param string|resource|callable(int): ?string $data
+     * @param int $mode
+     * @param int $start
+     * @param int $local_start
+     * @param callable|null $progressCallback
+     * @return bool
+     */
+    public function put($remote_file, $data, $mode = self::SOURCE_STRING, $start = -1, $local_start = -1, $progressCallback = null) {}
+}

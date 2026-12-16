@@ -24,7 +24,9 @@ use Zenstruck\Foundry\Story;
  *   symfony console foundry:load-fixtures dev
  *
  * Les destinations pointent sur les services Docker de compose.override.yaml (Garage
- * sur le port 3900, SFTP sur le port 2222). Compte : dev@vanguard.test / password.
+ * sur le port 3900, SFTP sur le port 2222). Les tâches « (Docker) » sauvegardent le
+ * conteneur backup-target (port 2223) : symfony console app:backup:run <id>.
+ * Compte : dev@vanguard.test / password.
  */
 #[AsFixture(name: 'dev')]
 final class DevelopmentStory extends Story
@@ -53,7 +55,7 @@ final class DevelopmentStory extends Story
             'customS3Endpoint' => 'http://127.0.0.1:3900',
             'pathStyleEndpoint' => true,
         ]);
-        BackupDestinationFactory::createOne([
+        $sftp = BackupDestinationFactory::createOne([
             'user' => $user,
             'label' => 'SFTP (Docker)',
             'type' => BackupDestination::TYPE_SFTP,
@@ -87,6 +89,16 @@ final class DevelopmentStory extends Story
             'label' => 'Serveur de fichiers (exemple)',
             'ipAddress' => '192.0.2.20',
             'username' => 'backup',
+        ]);
+
+        $docker = RemoteServerFactory::createOne([
+            'user' => $user,
+            'label' => 'Serveur de test (Docker)',
+            'ipAddress' => '127.0.0.1',
+            'port' => '2223',
+            'username' => 'vanguard',
+            'databaseUsername' => 'app',
+            'databasePassword' => 'app-secret',
         ]);
 
         $production = TagFactory::createOne(['user' => $user, 'label' => 'production', 'colour' => '#dc2626']);
@@ -140,6 +152,40 @@ final class DevelopmentStory extends Story
             'timeToRunAt' => null,
             'customCronExpression' => '0 4 * * 0',
             'pausedAt' => new \DateTimeImmutable(),
+        ]);
+
+        BackupTaskFactory::createOne([
+            'user' => $user,
+            'label' => 'Projet Laravel (Docker)',
+            'remoteServer' => $docker,
+            'backupDestination' => $sftp,
+            'sourcePath' => '/srv/laravel',
+            'storePath' => 'laravel',
+            'maximumBackupsToKeep' => 3,
+        ]);
+        BackupTaskFactory::createOne([
+            'user' => $user,
+            'label' => 'Base PostgreSQL (Docker)',
+            'remoteServer' => $docker,
+            'backupDestination' => $garage,
+            'type' => BackupTask::TYPE_DATABASE,
+            'sourcePath' => null,
+            'databaseType' => 'postgresql',
+            'databaseName' => 'shop',
+            'storePath' => 'shop',
+            'encryptionPassword' => 'chiffrement-de-demo',
+        ]);
+        BackupTaskFactory::createOne([
+            'user' => $user,
+            'label' => 'Base MariaDB (Docker)',
+            'remoteServer' => $docker,
+            'backupDestination' => $local,
+            'type' => BackupTask::TYPE_DATABASE,
+            'sourcePath' => null,
+            'databaseName' => 'shop',
+            'databaseHost' => 'mariadb',
+            'databasePort' => 3306,
+            'storePath' => '/home/vanguard/backups',
         ]);
 
         foreach (range(1, 10) as $day) {

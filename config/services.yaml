@@ -18,6 +18,20 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/BackupEngine/{Model,Exception}/'
+
+    # Le moteur de sauvegarde ne porte aucun attribut Symfony, pour devenir un bundle :
+    # ses réglages sont ici.
+    App\BackupEngine\EngineSettings:
+        arguments:
+            $longCommandTimeout: '%env(int:BACKUP_JOB_TIMEOUT)%'
+            $fileNameTimezone: '%env(APP_TIMEZONE)%'
+
+    App\BackupEngine\Ssh\KeySshConnector:
+        arguments:
+            $privateKeyPath: '%env(resolve:SSH_PRIVATE_KEY_PATH)%'
+            $passphrase: '%env(SSH_PASSPHRASE)%'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

@@ -22,6 +22,8 @@ git clone -b symfony <url-du-dépôt> vanguard
 cd vanguard
 composer install
 sh bin/install-git-hooks
+# Clé SSH de Vanguard (var/ssh/key), avant Docker : les conteneurs SSH la lisent
+symfony console vanguard:generate-ssh-key
 docker compose up -d --wait
 sh docker/garage/init.sh
 # Clé de chiffrement des secrets en base, propre au poste
@@ -43,7 +45,13 @@ Symfony travaille sur le schéma de la base Laravel, repris tel quel par les mig
 symfony console foundry:load-fixtures dev -n
 ```
 
-La commande recrée la base, joue les migrations et charge le jeu de données de `tests/Story/DevelopmentStory.php` : un compte `dev@vanguard.test` (mot de passe `password`), des destinations sur les services Docker (Garage sur le port 3900, SFTP sur le port 2222), des serveurs d'exemple, des tâches et leurs journaux.
+La commande recrée la base, joue les migrations et charge le jeu de données de `tests/Story/DevelopmentStory.php` : un compte `dev@vanguard.test` (mot de passe `password`), des destinations sur les services Docker (Garage sur le port 3900, SFTP sur le port 2222), des serveurs d'exemple, des tâches et leurs journaux. Les trois tâches « (Docker) » sauvegardent le conteneur `backup-target` pour de vrai :
+
+```sh
+symfony console app:backup:run 4   # projet Laravel vers SFTP
+symfony console app:backup:run 5   # base PostgreSQL, chiffrée, vers Garage
+symfony console app:backup:run 6   # base MariaDB vers le disque du serveur
+```
 
 Pour la recette, avant la bascule, il faudra travailler sur une copie de la base de production. `bin/refresh-local-db` recharge la base locale depuis une base Laravel :
 
@@ -73,7 +81,11 @@ LARAVEL_APP_KEY=base64:…   # APP_KEY de l'application Laravel dont vient la ba
 | `mercure` | Diffusion en temps réel vers le navigateur |
 | `mailer` | Mailpit : capture les e-mails envoyés |
 | `garage` | Destination S3 de test (bucket `vanguard-backups`) |
-| `sftp` | Destination SFTP de test (utilisateur `vanguard`, dossier `upload`) |
+| `sftp` | Destination SFTP de test (port 2222, utilisateur `vanguard`, dossier `upload`, mot de passe `vanguard` ou clé `var/ssh/key`) |
+| `backup-target` | Serveur à sauvegarder (port 2223, utilisateur `vanguard`, clé `var/ssh/key`) : dossiers `/srv/site` et `/srv/laravel`, base PostgreSQL `shop` |
+| `mariadb` | Base MariaDB `shop`, jointe depuis `backup-target` par l'hôte `mariadb` |
+
+Les conteneurs SSH lisent la clé publique dans `var/ssh/`. Si ce dossier n'existait pas au démarrage, Docker l'a créé vide et à son nom : le supprimer, lancer `vanguard:generate-ssh-key`, puis `docker compose up -d --force-recreate sftp backup-target`.
 
 Docker choisit les ports publiés, pour éviter les conflits avec d'autres projets. La CLI Symfony les transmet à l'application sous forme de variables d'environnement (`DATABASE_URL`, `REDIS_URL`, `MAILER_DSN`…). Il faut donc lancer les commandes avec `symfony console` et `symfony php`, pas avec `bin/console` seul.
 
@@ -88,6 +100,8 @@ Docker choisit les ports publiés, pour éviter les conflits avec d'autres proje
 | `symfony serve -d` | Démarre le serveur web (port 8010) et Tailwind en mode `--watch` |
 | `symfony server:stop` | Arrête le serveur web |
 | `symfony server:log` | Affiche les logs du serveur |
+| `symfony console app:backup:run <id>` | Lance une tâche de sauvegarde tout de suite et affiche son journal |
+| `symfony console vanguard:generate-ssh-key` | Crée la clé SSH de Vanguard (`SSH_PRIVATE_KEY_PATH`, phrase secrète `SSH_PASSPHRASE`) |
 | `symfony console messenger:consume async -vv` | Lance un worker (la planification s'y ajoutera à l'étape 3) |
 | `symfony php bin/phpunit` | Lance les tests |
 | `symfony console tailwind:build` | Compile les styles |
@@ -117,7 +131,7 @@ Les tests ont besoin des services Docker. Pour passer outre exceptionnellement :
 
 ### Intégration continue
 
-`.github/workflows/symfony-ci.yml` s'exécute à chaque push sur la branche `symfony`, sauf quand seule la documentation change, et à la demande depuis l'onglet Actions. Il lance l'audit des dépendances, les lints Symfony, PHP CS Fixer, PHPStan, Rector, Deptrac et PHPUnit, avec PostgreSQL 17 et Redis.
+`.github/workflows/symfony-ci.yml` s'exécute à chaque push sur la branche `symfony`, sauf quand seule la documentation change, et à la demande depuis l'onglet Actions. Il lance l'audit des dépendances, les lints Symfony, PHP CS Fixer, PHPStan, Rector, Deptrac et PHPUnit, avec PostgreSQL 17 et Redis. Les tests d'intégration du moteur de sauvegarde ont besoin des services Docker (`backup-target`, `sftp`, `garage`) : la CI les ignore, ils tournent sur le poste et dans le hook Git.
 
 La CI n'utilise pas de conteneurs : PostgreSQL et Redis sont installés par apt, pour ne pas dépendre des limites de Docker Hub. Un push annule l'exécution précédente de la même branche, et une exécution est arrêtée au bout de 15 minutes.
 
@@ -125,7 +139,7 @@ La CI n'utilise pas de conteneurs : PostgreSQL et Redis sont installés par apt,
 
 Le code suit les conventions de Symfony (`src/Controller`, `src/Entity`, `src/Repository`…), avec deux modules isolés :
 
-- `src/BackupEngine/` : le moteur de sauvegarde (connexion SSH, archives, envoi vers les destinations) ;
+- `src/BackupEngine/` : le moteur de sauvegarde (connexion SSH, archives, dumps, chiffrement, envoi vers les destinations). Il reçoit une `BackupRequest` et rend un `BackupResult`. `src/Backup/` le relie aux entités ;
 - `src/Orchestrator/` : la planification dynamique des tâches, à partir de Symfony Scheduler et Messenger.
 
 Ces deux modules ne dépendent d'aucune autre classe de l'application, pour pouvoir devenir des bundles. Deptrac vérifie cette règle.
@@ -159,7 +173,7 @@ Ce dossier n'est jamais modifié, et il sera supprimé après la bascule (`git w
 | --- | --- | --- |
 | 0 | Inventaire et socle Symfony | terminé |
 | 1 | Doctrine et reprise des données | terminé |
-| 2 | Moteur de sauvegarde | à faire |
+| 2 | Moteur de sauvegarde | terminé |
 | 3 | Orchestrateur et planification | à faire |
 | 4 | Notifications, Mercure, workers | à faire |
 | 5 | Sécurité (connexion, 2FA, OAuth) | à faire |

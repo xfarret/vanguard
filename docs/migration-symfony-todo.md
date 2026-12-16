@@ -164,33 +164,50 @@ Commande **rejouable** (sans effet si elle a déjà été lancée), exécutée s
 
 ---
 
-## 2. Moteur de sauvegarde, découplé et porté : 8 à 12 j
+## 2. Moteur de sauvegarde, découplé et porté : 8 à 12 j ✅ (2026-12-16)
 
 Le moteur est porté directement dans Symfony, en le découplant au passage. Le code de référence est `app/Services/Backup` sur `upgrade13` (lu, non modifié).
 
 ### Isolation, comme l'orchestrateur
 
-- [ ] Code dans `src/BackupEngine/` (namespace `App\BackupEngine`), qui **ne dépend d'aucune autre classe `App\`**. Règle vérifiée en CI (Deptrac, ou règle PHPStan)
-- [ ] DTO d'entrée `BackupContext` : serveur (hôte, port, utilisateur, clé, tunnel SSH), base (type, nom, utilisateur, mot de passe), chemins, destination, chiffrement, préfixe, rétention
-- [ ] `Psr\Log\LoggerInterface` à la place de la façade `Log` (7 usages)
-- [ ] Pas d'envoi de mail dans le moteur : les notifications partent du handler (étape 4)
-- [ ] Interface `BackupLogWriter` pour l'écriture de `BackupTaskLog` et la publication des logs, implémentée hors du moteur (Doctrine + Mercure)
-- [ ] Interface `DestinationFactory` pour construire `Local`, `S3` et `Sftp` à partir d'une `BackupDestination`
+- [x] Code dans `src/BackupEngine/` (namespace `App\BackupEngine`), qui **ne dépend d'aucune autre classe `App\`** et ne porte aucun attribut Symfony : ses réglages sont dans `config/services.yaml`. Règle vérifiée en CI par Deptrac
+- [x] Entrée : `Model\BackupRequest` (serveur, base, chemins, destination, chiffrement, préfixe, rétention, fuseau du journal, scripts), construite hors du moteur par `App\Backup\BackupRequestFactory` à partir d'une `BackupTask`. Sortie : `Model\BackupResult` (succès, journal, durée, taille, nom du fichier, erreur). Pas de tunnel SSH : le moteur Laravel n'en a pas, le tunnel n'existe que dans le formulaire des serveurs
+- [x] `Psr\Log\LoggerInterface` à la place de la façade `Log`, `Psr\Clock\ClockInterface` pour l'heure
+- [x] Pas d'envoi de mail dans le moteur : un échec est rendu dans le résultat, sans exception. L'e-mail d'échec et les notifications partent de l'application (étape 4)
+- [x] Interface `BackupObserver` (au lieu de `BackupLogWriter`) : journal, serveur joignable, résultat des scripts, avancement. Implémentée par `App\Backup\TaskLogObserver` (Doctrine). La diffusion Mercure s'y ajoutera à l'étape 4
+- [x] Interface `Destination\DestinationFactory`, implémentée par `DefaultDestinationFactory` (S3, SFTP, local). Interfaces `Ssh\SshConnector` et `Ssh\SftpClient` pour remplacer phpseclib dans les tests
 
 ### Portage
 
-- [ ] `Tasks/*` (`AbstractBackupTask`, `DatabaseBackupTask`, `FileBackupTask`), `Destinations/*`, `Adapters/SFTPAdapter`, `Contracts/*`, exceptions
-- [ ] Dépendances : `phpseclib/phpseclib` 3, `league/flysystem` 3, `league/flysystem-aws-s3-v3`, `aws/aws-sdk-php`
-- [ ] Commandes externes (`pg_dump -Fc -b`, `mysqldump`, `tar`, `openssl`) inchangées, pour que les sauvegardes restent restaurables par [restore-postgresql-dump.md](restore-postgresql-dump.md)
-- [ ] Timeout : `Process::setTimeout()` et commandes longues sur SFTP bornées par `BACKUP_JOB_TIMEOUT`
+- [x] `Tasks/*` → `BackupEngine` (déroulé et messages du journal identiques), `Backup.php` et `ScriptExecutionService` → `Remote\RemoteCommands`, `Destinations/*` → `Destination\{S3,Sftp,Local}Destination`, `Adapters/SFTPAdapter` et `Contracts` → `Ssh\*`, exceptions → `Exception\*`
+- [x] `App\Backup\BackupTaskRunner` reprend ce que `AbstractBackupTask::handle()` enregistrait en base : statut, `backup_task_logs` (`successful_at`, `finished_at`), `last_run_at`, `last_script_update_at`, `backup_task_data` (durée, taille), sortie des scripts, serveur marqué en ligne
+- [x] Dépendances : `phpseclib/phpseclib` 3 et `aws/aws-sdk-php` 3. Flysystem n'est pas installé : le moteur Laravel appelle déjà `S3Client` directement, et les adaptateurs Flysystem copient le fichier en entier avant de l'envoyer (voir les écarts). `phpstan/phpseclib-sftp.stub` corrige le type de `SFTP::put()`, dont le docblock oublie le mode `SOURCE_CALLBACK`
+- [x] Commandes externes inchangées (`zip -rX`, `pg_dump -Fc -b`, `mysqldump` avec fichier d'options, `openssl enc` avec IV en tête), pour que les sauvegardes restent restaurables par [restore-postgresql-dump.md](restore-postgresql-dump.md). Même nom de fichier : `[préfixe_]backup_<id>_<AAAAMMJJHHMMSS>.<zip|dump|sql>`, l'heure dans `APP_TIMEZONE`
+- [x] Timeout : les commandes longues (zip, dump, chiffrement) sont bornées par `BACKUP_JOB_TIMEOUT` (60 s au moins). Laravel les lançait sans limite et comptait sur Horizon pour arrêter le job. Messenger n'interrompt pas un message en cours, donc la limite est celle de la connexion SSH, et une commande interrompue fait échouer la sauvegarde
+- [x] `vanguard:generate-ssh-key` : même clé que Laravel (RSA 4096, `SSH_PASSPHRASE`), chemin `SSH_PRIVATE_KEY_PATH` (`var/ssh/key` par défaut). En production : copier `storage/app/ssh/key*` de Laravel
+- [x] Retrait de la clé de Vanguard d'un serveur (`RemoteCommands::removeAuthorizedKey()`, partie SSH de `RemoveSSHKeyService`). Le job et les mails viendront à l'étape 4
+- [x] `app:backup:run <id>` : lance une tâche tout de suite et affiche son journal, pour tester le moteur avant l'orchestrateur
+
+Écarts avec Laravel, tous couverts par des tests :
+
+- la clé SSH déchiffrée est gardée par le connecteur. phpseclib met environ 15 secondes à déchiffrer une clé RSA 4096 au format OpenSSH (bcrypt_pbkdf en PHP, mesuré avec phpseclib 3.0.59 et PHP 8.5). Laravel payait ce coût à chaque connexion, un worker Symfony le paie une fois
+- destination SFTP : le fichier passe du serveur sauvegardé à la destination par morceaux de 4 Mo (`SFTP::put()` en mode `SOURCE_CALLBACK`), sans fichier temporaire sur Vanguard. Laravel le téléchargeait en entier sur le disque avant de l'envoyer. Mesuré sur 100 Mo entre les conteneurs Docker : 74 Mo/s et 14 Mo de mémoire, contre 80 Mo/s et 100 Mo sur le disque. Flysystem n'aurait pas évité la copie : son adaptateur SFTP lit le fichier entier dans `php://temp`
+- destination locale : le fichier est copié par `cp` sur le serveur, au lieu d'être téléchargé puis renvoyé sur le même serveur
+- retrait de la clé SSH : Laravel passait la clé par `preg_quote()` à `sed`, qui lit `\+` comme un opérateur. Une clé contenant `+` (presque toutes les clés RSA) n'était jamais retirée. Le port lit `authorized_keys` par SFTP et retire les lignes qui contiennent la clé
+- un échec d'envoi du script par SFTP est signalé (Laravel l'ignorait et exécutait un fichier absent)
 
 ### Tests
 
-- [ ] Tests unitaires **sans base de données** (DTO en entrée, faux SFTP, fausse destination)
-- [ ] Tests d'intégration : PostgreSQL, MySQL, fichiers, vers local, S3 (MinIO ou Garage) et SFTP, avec et sans chiffrement
-- [ ] **Non-régression** : une sauvegarde faite par Symfony est restaurable de la même façon qu'une sauvegarde faite par Laravel (même nom de fichier, même format, même chiffrement)
+- [x] Tests unitaires **sans base de données** (`tests/Unit/BackupEngine/`, faux SFTP en mémoire, fausse destination, `MockHandler` du SDK AWS) : commandes identiques à celles des tests Laravel, déroulé et journal des sauvegardes, rotation, chiffrement, scripts, destinations
+- [x] Tests d'intégration sur les services Docker (`tests/Integration/BackupEngine/`) : fichiers (projet Laravel avec scripts) vers SFTP, fichiers chiffrés vers Garage, PostgreSQL vers le disque du serveur, MariaDB sur un autre hôte vers Garage avec rotation. Ignorés quand les services ne tournent pas (CI)
+- [x] **Non-régression** : le contenu des archives et des dumps est vérifié (`pg_restore -l`, entrées du zip, tables exclues), et une archive chiffrée est déchiffrée comme le fait Vanguard (16 premiers octets ignorés, PBKDF2-SHA256, 100 000 itérations, sans sel)
+- [x] `BackupTaskRunner` (base de test, sans Docker) et `app:backup:run` de bout en bout (avec Docker)
 
-**Terminé quand :** le moteur fait une sauvegarde complète de chaque type vers chaque destination depuis une commande Symfony de test, et la CI confirme qu'il ne dépend d'aucune autre partie de l'application.
+Services Docker ajoutés pour le développement et les tests : `backup-target` (serveur SSH sur le port 2223, PostgreSQL 17, client MariaDB, dossiers `/srv/site` et `/srv/laravel`) et `mariadb`. Le conteneur `sftp` accepte la clé de développement. Le jeu de données `dev` a trois tâches « (Docker) » qui s'exécutent pour de vrai.
+
+**Terminé quand :** le moteur fait une sauvegarde complète de chaque type vers chaque destination depuis une commande Symfony de test, et la CI confirme qu'il ne dépend d'aucune autre partie de l'application. Atteint le 2026-12-16 (`app:backup:run` sur les tâches Docker, Deptrac sans violation).
+
+Question ouverte : `zip` suit les liens symboliques vers des dossiers. L'exclusion des liens d'un projet Laravel (`--exclude='public/storage'`) ne vise que l'entrée du lien, pas son contenu : `storage/app/public` est archivé deux fois. Le port garde ce comportement en attendant une décision.
 
 ---
 

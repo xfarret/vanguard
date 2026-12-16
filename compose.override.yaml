@@ -52,12 +52,40 @@ services:
       - garage_meta:/var/lib/garage/meta
       - garage_data:/var/lib/garage/data
 
-  # Destination SFTP de test (utilisateur vanguard / vanguard, dossier upload)
+  # Destination SFTP de test (utilisateur vanguard, dossier upload). Accepte le mot de
+  # passe vanguard et la clé de développement de Vanguard (var/ssh/key.pub).
   sftp:
     image: atmoz/sftp
     command: vanguard:vanguard:::upload
     ports:
       - "127.0.0.1:2222:22"
+    volumes:
+      - ./var/ssh:/home/vanguard/.ssh/keys:ro
+
+  # Serveur à sauvegarder (utilisateur vanguard, clé var/ssh/key) : dossiers /srv/site et
+  # /srv/laravel, base PostgreSQL shop (app / app-secret). Créer la clé avant le premier
+  # démarrage : symfony console vanguard:generate-ssh-key
+  backup-target:
+    build: docker/backup-target
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app-secret
+    ports:
+      - "127.0.0.1:2223:22"
+    volumes:
+      - ./var/ssh:/vanguard-ssh:ro
+
+  # Base MariaDB jointe depuis backup-target (hôte mariadb), base shop (app / app-secret)
+  mariadb:
+    image: public.ecr.aws/docker/library/mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root-secret
+      MARIADB_DATABASE: shop
+      MARIADB_USER: app
+      MARIADB_PASSWORD: app-secret
+    volumes:
+      - ./docker/backup-target/mariadb-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
 volumes:
   garage_meta:
