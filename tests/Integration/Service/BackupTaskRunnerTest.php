@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Backup;
+namespace App\Tests\Integration\Service;
 
 use App\Manager\BackupTaskManager;
 use App\Manager\BackupTaskLogManager;
 use App\Manager\BackupTaskDataManager;
-use App\Backup\BackupRequestFactory;
-use App\Backup\BackupTaskRunner;
+use App\Service\BackupRequestFactory;
+use App\Service\BackupTaskRunner;
 use App\BackupEngine\BackupEngine;
 use App\BackupEngine\EngineSettings;
 use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Remote\RemoteCommands;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
-use App\Mercure\LiveUpdates;
+use App\Service\LiveUpdates;
 use App\Notification\BackupTaskNotifier;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskData;

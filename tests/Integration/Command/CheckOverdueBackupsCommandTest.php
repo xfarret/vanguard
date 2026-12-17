@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Command;
 
-use App\Backup\BackupTaskRunner;
-use App\Backup\BackupTaskSchedule;
+use App\Service\BackupTaskRunner;
+use App\Service\BackupTaskSchedule;
 use App\BackupEngine\EngineSettings;
 use App\Command\CheckOverdueBackupsCommand;
 use App\Entity\BackupTask;

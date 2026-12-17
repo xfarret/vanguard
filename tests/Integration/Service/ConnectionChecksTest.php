@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Connection;
+namespace App\Tests\Integration\Service;
 
 use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Ssh\KeySshConnector;

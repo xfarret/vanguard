@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Backup;
+namespace App\Tests\Integration\Service;
 
-use App\Backup\BackupRequestFactory;
+use App\Service\BackupRequestFactory;
 use App\BackupEngine\Model\BackupRequest;
 use App\BackupEngine\Model\DatabaseSettings;
 use App\Entity\BackupDestination;

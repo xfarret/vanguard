@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Validator;
 
 use App\Manager\BackupTaskManager;
-use App\Backup\BackupTaskSchedule;
+use App\Service\BackupTaskSchedule;
 use App\Entity\BackupTask;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Validator\Constraint;

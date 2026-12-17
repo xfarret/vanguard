@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Backup;
+namespace App\Service;
 
 use App\Manager\BackupTaskManager;
 use App\BackupEngine\BackupObserver;
@@ -10,7 +10,6 @@ use App\BackupEngine\Model\ScriptSettings;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskLog;
 use App\Entity\RemoteServer;
-use App\Mercure\LiveUpdates;
 use Symfony\Component\Clock\ClockInterface;
 
 /**

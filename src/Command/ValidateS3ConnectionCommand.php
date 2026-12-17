@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Manager\BackupDestinationManager;
-use App\Connection\ConnectionChecks;
+use App\Service\ConnectionChecks;
 use App\Entity\BackupDestination;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;

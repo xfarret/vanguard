@@ -155,7 +155,7 @@ RunDueBackupTasks(minute prévue) ──► RunDueBackupTasksHandler
 | Élément                         | Rôle                                                                                                                       |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `App\Scheduler\BackupSchedule`  | `#[AsSchedule('backups')]`, un `RecurringMessage::cron('* * * * *')` qui porte la minute prévue (`MessageContext::triggeredAt`) |
-| `App\Backup\BackupTaskSchedule` | Expression cron de chaque tâche, échéance, prochaine exécution, conflit entre deux tâches                                  |
+| `App\Service\BackupTaskSchedule` | Expression cron de chaque tâche, échéance, prochaine exécution, conflit entre deux tâches                                  |
 | `RunDueBackupTasksHandler`      | Choix des tâches dues, remise à zéro des tâches bloquées                                                                   |
 | `RunBackupTaskHandler`          | Conditions de lancement de Laravel, verrous, appel de `BackupTaskRunner`. Utilisé aussi par `app:backup:run`              |
 | `#[UniqueRunTimePerServer]`     | Contrainte « heure unique par serveur », cron personnalisé compris                                                         |

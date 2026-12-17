@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Connection\ConnectionChecks;
 use App\Entity\BackupDestination;
 use App\Entity\User;
 use App\Form\BackupDestinationData;

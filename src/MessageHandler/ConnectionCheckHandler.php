@@ -6,7 +6,7 @@ namespace App\MessageHandler;
 
 use App\Manager\RemoteServerManager;
 use App\Manager\BackupDestinationManager;
-use App\Connection\ConnectionChecks;
+use App\Service\ConnectionChecks;
 use App\Message\CheckBackupDestinationConnection;
 use App\Message\CheckRemoteServerConnection;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;

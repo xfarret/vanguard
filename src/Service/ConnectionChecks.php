@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Connection;
+namespace App\Service;
 
 use App\Manager\BackupDestinationManager;
 use App\Manager\RemoteServerManager;
-use App\Backup\BackupRequestFactory;
 use App\BackupEngine\ConnectionChecker;
 use App\BackupEngine\Exception\BackupException;
 use App\BackupEngine\Model\ServerSettings;
 use App\Entity\BackupDestination;
 use App\Entity\RemoteServer;
-use App\Mercure\LiveUpdates;
 use Psr\Log\LoggerInterface;
 
 /**

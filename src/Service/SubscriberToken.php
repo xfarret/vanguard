@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Mercure;
+namespace App\Service;
 
 use App\Manager\BackupDestinationManager;
 use App\Manager\BackupTaskManager;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Mercure;
+namespace App\Tests\Unit\Service;
 
 use App\Entity\BackupTask;
-use App\Mercure\LiveUpdates;
+use App\Service\LiveUpdates;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;

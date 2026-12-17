@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Backup;
+namespace App\Service;
 
 use App\Entity\BackupTask;
 use Cron\CronExpression;

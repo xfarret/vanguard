@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Backup;
+namespace App\Tests\Unit\Service;
 
-use App\Backup\BackupTaskSchedule;
+use App\Service\BackupTaskSchedule;
 use App\Entity\BackupTask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
