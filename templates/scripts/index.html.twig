@@ -1,0 +1,67 @@
+{% extends 'layouts/account.html.twig' %}
+
+{% block page_title %}{{ 'Scripts'|trans }}{% endblock %}
+
+{% block action %}
+    <a href="{{ path('scripts.create') }}"><twig:PrimaryButton centered>{{ 'Create Script'|trans }}</twig:PrimaryButton></a>
+{% endblock %}
+
+{% block account_content %}
+    {% if scripts.total == 0 %}
+        <twig:NoContent withBackground :title="'You don\'t have any scripts setup!'|trans" :description="'Scripts are great for executing code on your remote server before or after a backup task.'|trans">
+            <twig:block name="icon">{{ ux_icon('hugeicons:computer', {class: 'inline h-16 w-16 text-primary-900 dark:text-white'}) }}</twig:block>
+            <twig:block name="action"><a href="{{ path('scripts.create') }}"><twig:PrimaryButton type="button" class="mt-4">{{ 'Make Script'|trans }}</twig:PrimaryButton></a></twig:block>
+        </twig:NoContent>
+    {% else %}
+        <twig:Table:Wrapper :title="'Scripts'|trans" :description="'Scripts can run before or after your backup task starts.'|trans">
+            <twig:block name="icon">{{ ux_icon('hugeicons:computer', {class: 'h-6 w-6 text-primary-600 dark:text-primary-400'}) }}</twig:block>
+            <twig:Table:Header>
+                <div class="col-span-3">{{ 'Label'|trans }}</div>
+                <div class="col-span-3">{{ 'Status'|trans }}</div>
+                <div class="col-span-3">{{ 'Type'|trans }}</div>
+                <div class="col-span-3">{{ 'Actions'|trans }}</div>
+            </twig:Table:Header>
+            <twig:Table:Body>
+                {% for script in scripts.items %}
+                    <twig:Table:Row>
+                        <div class="col-span-3"><p class="font-medium text-gray-900 dark:text-gray-100">{{ script.label }}</p></div>
+                        <div class="col-span-3">
+                            {% if script.successfulAt %}
+                                <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-green-500"></div>{{ 'Success'|trans }}</span>
+                            {% elseif script.output is empty %}
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300"><div class="mr-1.5 h-2 w-2 rounded-full bg-gray-500"></div>{{ 'Not Run'|trans }}</span>
+                            {% else %}
+                                <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-800 dark:text-red-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-red-500"></div>{{ 'Failed'|trans }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-span-3"><span class="block truncate text-sm text-gray-800 dark:text-gray-200">{{ script.type|capitalize }}</span></div>
+                        <div class="col-span-3 flex justify-center space-x-2">
+                            <twig:SecondaryButton iconOnly data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="view-script-output-{{ script.id }}" title="{{ 'View Script Output'|trans }}">
+                                <span class="sr-only">{{ 'View Script Output'|trans }}</span>{{ ux_icon('hugeicons:eye', {class: 'h-4 w-4'}) }}
+                            </twig:SecondaryButton>
+                            <a href="{{ path('scripts.edit', {script: script.id}) }}">
+                                <twig:SecondaryButton iconOnly><span class="sr-only">{{ 'Update Script'|trans }}</span>{{ ux_icon('hugeicons:task-edit-01', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+                            </a>
+                            <twig:Scripts:DeleteScriptButton :script="script" />
+                        </div>
+                    </twig:Table:Row>
+                    <twig:Modal :name="'view-script-output-' ~ script.id" :title="'Script Output: :label'|trans({':label': script.label})" :description="'Output from the last execution of this script.'|trans" icon="hugeicons:computer">
+                        <div class="max-h-96 overflow-y-auto">
+                            <div class="overflow-hidden bg-gray-900 shadow sm:rounded-lg">
+                                <div class="p-4">
+                                    {% if script.output is empty %}
+                                        <p class="text-sm text-gray-400">{{ 'No output available.'|trans }}</p>
+                                    {% else %}
+                                        <pre class="overflow-x-auto whitespace-pre-wrap break-words font-mono text-sm text-gray-300">{{ script.output }}</pre>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-6"><twig:SecondaryButton data-action="modal#close" class="w-full justify-center">{{ 'Close'|trans }}</twig:SecondaryButton></div>
+                    </twig:Modal>
+                {% endfor %}
+            </twig:Table:Body>
+        </twig:Table:Wrapper>
+        <div class="mt-4 flex justify-end"><twig:Pagination :page="scripts" /></div>
+    {% endif %}
+{% endblock %}

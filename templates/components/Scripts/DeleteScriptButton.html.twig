@@ -1,0 +1,13 @@
+<div {{ attributes }}>
+    <twig:SecondaryButton iconOnly data-controller="modal-trigger" data-action="modal-trigger#open:prevent" data-modal-trigger-name-param="remove-script-{{ script.id }}">
+        <span class="sr-only">{{ 'Remove Script'|trans }}</span>{{ ux_icon('hugeicons:delete-02', {class: 'h-4 w-4'}) }}
+    </twig:SecondaryButton>
+    <twig:Modal :name="'remove-script-' ~ script.id" :title="'Confirm Script Removal'|trans" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
+        <p class="mb-3">{{ 'Are you sure you want to remove the script ":label"?'|trans({':label': script.label}) }}</p>
+        <p class="my-3">{{ 'This action cannot be undone, this script will be permanently deleted.'|trans }}</p>
+        <div class="flex space-x-5">
+            <div class="w-4/6"><twig:DangerButton type="button" data-action="live#action" data-live-action-param="delete" class="mt-4" centered action="delete" loadingText="Removing...">{{ 'Confirm'|trans }}</twig:DangerButton></div>
+            <div class="ml-2 w-2/6"><twig:SecondaryButton type="button" class="mt-4" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+        </div>
+    </twig:Modal>
+</div>

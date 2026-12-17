@@ -16,11 +16,6 @@
     {{- parent() -}}
 {%- endblock form_label -%}
 
-{%- block form_label_content -%}
-    {{- parent() -}}
-    {%- if required and label is not same as(false) %}<span class="text-red-600 dark:text-red-400"> *</span>{% endif -%}
-{%- endblock form_label_content -%}
-
 {%- block widget_attributes -%}
     {%- set border = errors|length > 0 ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' -%}
     {%- set attr = attr|merge({class: (border ~ ' ' ~ attr.class|default(''))|trim}) -%}
@@ -48,12 +43,12 @@
 {%- endblock textarea_widget -%}
 
 {%- block choice_widget_collapsed -%}
-    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' mt-1 block w-full bg-[#FDFDFD] dark:bg-gray-700/40 dark:text-gray-50 focus:border-primary-900/30 focus:ring-primary-500 rounded-[0.55rem] h-12 shadow-none')|trim}) -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' mt-2 dark:bg-gray-700/40 dark:text-gray-50 bg-[#FDFDFD] focus:border-primary-900/30 focus:ring-primary-500 rounded-[0.55rem] h-12 shadow-none w-full pr-10 pl-4')|trim}) -%}
     {{- parent() -}}
 {%- endblock choice_widget_collapsed -%}
 
 {%- block checkbox_widget -%}
-    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' rounded border-gray-300 text-primary-600 shadow-sm focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900')|trim}) -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' my-1.5 h-5 w-5 rounded border-gray-300 text-primary-800 shadow-sm focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:focus:ring-primary-900 dark:focus:ring-offset-gray-900')|trim}) -%}
     {{- parent() -}}
 {%- endblock checkbox_widget -%}
 

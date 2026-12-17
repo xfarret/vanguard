@@ -1,0 +1,61 @@
+{% set type = this.selectedType %}
+{% set associations = script ? {} : this.existingAssociations %}
+{% set type_names = {prescript: 'Pre-backup'|trans, postscript: 'Post-backup'|trans} %}
+<div {{ attributes }}>
+    <twig:FormWrapper :title="(script ? 'Update a Script' : 'Create a Script')|trans" :description="(script ? 'Edit the script attached to your account for use in your backup tasks!' : 'Attach a new script to your account for use in your backup tasks!')|trans" icon="hugeicons:computer">
+        {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'submit', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.label) }}
+            {{ form_row(form.type) }}
+            <div class="mt-4">
+                {{ form_label(form.script) }}
+                {{ form_widget(form.script) }}
+                <div class="mt-2 flex flex-wrap gap-2">
+                    {% for template, name in {bash: 'Bash', php: 'PHP', python: 'Python', node: 'Node.js'} %}
+                        <twig:SecondaryButton type="button" class="text-xs" data-action="live#action" data-live-action-param="setScriptTemplate" data-live-template-param="{{ template }}"><span class="font-mono">{{ name }}</span></twig:SecondaryButton>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.script) }}
+            </div>
+            <div class="my-2">
+                <twig:Notice type="warning" :title="'Important: Script Execution Guidelines'|trans">
+                    <p class="mb-2">{{ 'Avoid long-running commands in these scripts as they may:'|trans }}</p>
+                    <ul class="mb-2 ml-5 list-disc">
+                        <li>{{ 'Time out during execution'|trans }}</li>
+                        <li>{{ 'Block the backup process'|trans }}</li>
+                        <li>{{ 'Cause connection interruptions'|trans }}</li>
+                    </ul>
+                </twig:Notice>
+            </div>
+            <div class="mt-4">
+                {{ form_label(form.backupTasks) }}
+                <div class="mt-2 max-h-60 overflow-y-auto rounded-md border border-gray-300 p-3 dark:border-gray-600">
+                    {% for child in form.backupTasks %}
+                        {% set existing = associations[child.vars.value] ?? {} %}
+                        <div class="flex items-center py-1">
+                            <div class="flex-1">
+                                <div class="form-check flex items-center">
+                                    {{ form_widget(child, {attr: {class: existing[type] is defined ? 'text-amber-500' : ''}}) }}
+                                    <label for="{{ child.vars.id }}" class="ml-2 text-sm text-gray-700 dark:text-gray-300">{{ child.vars.label }}</label>
+                                </div>
+                                {% if existing[type] is defined %}
+                                    <div class="ml-7 text-sm text-amber-600">{{ 'Warning: Will replace existing ":type" script: :label'|trans({':type': type_names[type] ?? type, ':label': existing[type]}) }}</div>
+                                {% endif %}
+                                {% if existing.prescript is defined and type != 'prescript' %}
+                                    <div class="ml-7 text-sm text-gray-500">{{ 'Has Pre-backup script: :label'|trans({':label': existing.prescript}) }}</div>
+                                {% endif %}
+                                {% if existing.postscript is defined and type != 'postscript' %}
+                                    <div class="ml-7 text-sm text-gray-500">{{ 'Has Post-backup script: :label'|trans({':label': existing.postscript}) }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-sm text-gray-500">{{ 'No backup tasks available to assign'|trans }}</p>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.backupTasks) }}
+                {{ form_help(form.backupTasks) }}
+            </div>
+            <twig:FormActions :cancelUrl="path('scripts.index')" />
+        {{ form_end(form) }}
+    </twig:FormWrapper>
+</div>

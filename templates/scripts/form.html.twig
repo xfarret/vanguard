@@ -1,0 +1,7 @@
+{% extends 'layouts/account.html.twig' %}
+
+{% block page_title %}{{ (script is defined ? 'Update Script' : 'Create Script')|trans }}{% endblock %}
+
+{% block account_content %}
+    <twig:Scripts:ScriptForm :script="script ?? null" />
+{% endblock %}

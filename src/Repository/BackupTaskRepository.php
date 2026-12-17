@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\BackupTask;
+use App\Entity\Script;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,6 +17,22 @@ class BackupTaskRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, BackupTask::class);
+    }
+
+    /**
+     * Tâches auxquelles un script est rattaché.
+     *
+     * @return list<BackupTask>
+     */
+    public function findWithScript(Script $script): array
+    {
+        /** @var list<BackupTask> */
+        return $this->createQueryBuilder('t')
+            ->andWhere(':script MEMBER OF t.scripts')
+            ->setParameter('script', $script)
+            ->orderBy('t.label')
+            ->getQuery()
+            ->getResult();
     }
 
     /**
