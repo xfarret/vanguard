@@ -53,4 +53,14 @@ final readonly class UserManager extends AbstractManager
     {
         return $this->repository->count();
     }
+
+    /**
+     * @param 'registration'|'login'|'both' $searchType
+     *
+     * @return list<User>
+     */
+    public function findByIp(string $ip, string $searchType): array
+    {
+        return $this->repository->findByIp($ip, $searchType);
+    }
 }

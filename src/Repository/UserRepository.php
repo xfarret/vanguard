@@ -84,4 +84,25 @@ class UserRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Utilisateurs dont l'adresse d'inscription, de dernière connexion, ou l'une des deux,
+     * est $ip.
+     *
+     * @param 'registration'|'login'|'both' $searchType
+     *
+     * @return list<User>
+     */
+    public function findByIp(string $ip, string $searchType): array
+    {
+        $query = $this->createQueryBuilder('u')->setParameter('ip', $ip)->orderBy('u.id');
+        match ($searchType) {
+            'registration' => $query->andWhere('u.registrationIp = :ip'),
+            'login' => $query->andWhere('u.mostRecentLoginIp = :ip'),
+            'both' => $query->andWhere('u.registrationIp = :ip OR u.mostRecentLoginIp = :ip'),
+        };
+
+        /** @var list<User> */
+        return $query->getQuery()->getResult();
+    }
 }

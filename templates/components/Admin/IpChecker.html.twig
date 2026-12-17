@@ -1,0 +1,86 @@
+<div {{ attributes }}>
+    {% set ip_error = this.getError('ipAddress') %}
+    {% set checked = this.checked %}
+    <twig:FormWrapper :title="'IP Checker'|trans" :description="'Quickly check an IP Address against users in the system.'|trans" icon="hugeicons:internet-antenna-02">
+        <form data-action="live#action:prevent" data-live-action-param="check">
+            <div class="mb-4">
+                <label for="ipAddress" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ 'IP Address'|trans }}</label>
+                <input id="ipAddress" name="ipAddress" type="text" data-model="norender|ipAddress" value="{{ ipAddress }}" placeholder="192.168.1.1" autofocus
+                    class="mt-1 block w-full rounded-[0.70rem] shadow-none focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-100 {{ ip_error ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                {{ include('components/BackupTasks/_field_error.html.twig', {error: ip_error}) }}
+            </div>
+
+            <div class="mb-4">
+                <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ 'Search In'|trans }}</label>
+                <div class="flex flex-wrap gap-3">
+                    {% for type, label in {both: 'Both', registration: 'Registration IP', login: 'Login IP'} %}
+                        <button type="button" data-action="live#action" data-live-action-param="updateSearchType" data-live-type-param="{{ type }}"
+                            class="{{ searchType == type ? 'bg-primary-500 text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300' }} rounded-md px-4 py-2 text-sm">{{ label|trans }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mt-6 border-t border-gray-200 pt-6 dark:border-gray-700"></div>
+
+            <div class="flex gap-4">
+                <twig:PrimaryButton class="mt-4" centered action="check" loadingText="Checking...">{{ 'Check IP Address'|trans }}</twig:PrimaryButton>
+                {% if checked %}
+                    <twig:SecondaryButton class="mt-4" centered data-action="live#action" data-live-action-param="clear">{{ 'Clear Results'|trans }}</twig:SecondaryButton>
+                {% endif %}
+            </div>
+        </form>
+    </twig:FormWrapper>
+
+    {% if checked %}
+        {% set results = this.results %}
+        {% set found = 'Found :count user(s) associated with the IP Address ":ip".'|trans({':count': results|length, ':ip': checkedIp}) %}
+        {% set not_found = 'Unable to find information for ":ip" in the database.'|trans({':ip': checkedIp}) %}
+        {% if results is not empty %}
+            <div class="my-5">
+                <twig:FormWrapper :title="'IP Match Found'|trans" :description="found" icon="hugeicons:tick-01">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                            <thead class="bg-gray-50 dark:bg-gray-700">
+                                <tr>
+                                    {% for heading in ['Name', 'Registration IP', 'Login IP', 'Joined', 'Last Login'] %}
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300">{{ heading|trans }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                                {% for user in results %}
+                                    <tr data-user-id="{{ user.id }}">
+                                        <td class="flex items-center whitespace-nowrap px-6 py-4">
+                                            <img src="{{ user.gravatar(60) }}" alt="{{ user.name }}" class="mr-3 h-10 w-10 rounded-full">
+                                            <div>
+                                                <div class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ user.name }}</div>
+                                                <div class="text-sm text-gray-500 dark:text-gray-400">{{ user.email }}</div>
+                                            </div>
+                                        </td>
+                                        {% for match in [user.registrationIp == checkedIp, user.mostRecentLoginIp == checkedIp] %}
+                                            <td class="whitespace-nowrap px-6 py-4">
+                                                {% if match %}
+                                                    <span class="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800 dark:bg-green-900 dark:text-green-200">{{ 'Match'|trans }}</span>
+                                                {% else %}
+                                                    <span class="inline-flex rounded-full bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800 dark:bg-gray-700 dark:text-gray-300">{{ 'No Match'|trans }}</span>
+                                                {% endif %}
+                                            </td>
+                                        {% endfor %}
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500 dark:text-gray-400">{{ user.createdAt ? user.createdAt|time_ago : '' }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500 dark:text-gray-400">{{ user.lastLoginAt ? user.lastLoginAt|time_ago : 'Never'|trans }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </twig:FormWrapper>
+            </div>
+        {% else %}
+            <div class="my-5">
+                <twig:NoContent :title="'No Matches Found'|trans" :description="not_found" withBackground>
+                    <twig:block name="icon">{{ ux_icon('hugeicons:cancel-01', {class: 'inline h-16 w-16 text-primary-900 dark:text-white'}) }}</twig:block>
+                </twig:NoContent>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>

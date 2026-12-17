@@ -27,4 +27,10 @@ final class AdminController extends AbstractController
             'details' => $instanceService->details($request->getHost(), $request->server->getString('SERVER_SOFTWARE') ?: null),
         ]);
     }
+
+    #[Route('/ip-checker/{ipAddress?}', name: 'admin.ip-checker', methods: ['GET'])]
+    public function ipChecker(?string $ipAddress): Response
+    {
+        return $this->render('admin/ip_checker.html.twig', ['ip_address' => $ipAddress]);
+    }
 }

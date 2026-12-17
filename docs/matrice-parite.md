@@ -46,8 +46,8 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | ✓ | Fichier (`tests/…`) | Tests | Domaine | Étape | Statut | Remarque |
 | :-: | --- | ---: | --- | --- | --- | --- |
 | [x] | `Fakes/ServerConnection/ServerConnectionFakeTest.php` | 26 | Moteur | 2 | À réécrire | remplacé par les doublures `tests/Unit/BackupEngine/Fake/` (faux SFTP, fausse destination) |
-| [ ] | `Feature/Admin/IPChecker/IPCheckerPageRenderTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
-| [ ] | `Feature/Admin/IPChecker/IPCheckerTest.php` | 10 | Interface (admin) | 7 | À réécrire |  |
+| [x] | `Feature/Admin/IPChecker/IPCheckerPageRenderTest.php` | 3 | Interface (admin) | 7 | À réécrire | `tests/Controller/Ui/Admin/IpCheckerTest` |
+| [x] | `Feature/Admin/IPChecker/IPCheckerTest.php` | 10 | Interface (admin) | 7 | À réécrire | `tests/Controller/Ui/Admin/IpCheckerTest` |
 | [ ] | `Feature/Admin/User/SuspendUserTest.php` | 12 | Interface (admin) | 7 | À réécrire |  |
 | [ ] | `Feature/Admin/User/UnsuspendUserTest.php` | 2 | Interface (admin) | 7 | À réécrire |  |
 | [ ] | `Feature/Admin/User/UserPageRenderTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
