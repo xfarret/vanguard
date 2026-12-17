@@ -58,7 +58,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Auth/PasswordResetTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/PasswordResetTest` |
 | [x] | `Feature/Auth/PasswordUpdateTest.php` | 2 | Sécurité | 5 | À réécrire | `tests/Controller/Ui/Profile/ProfileTest` |
 | [x] | `Feature/Auth/RegistrationTest.php` | 2 | Sécurité | 5 | À réécrire | `tests/Controller/Security/RegistrationTest` |
-| [x] | `Feature/Auth/TwoFactorTest.php` | 25 | Sécurité | 5 | À réécrire | `tests/Controller/Security/TwoFactorTest`, `tests/Unit/Security/TwoFactor/TotpTest`. Activation, désactivation et codes régénérés depuis le profil : étape 7 |
+| [x] | `Feature/Auth/TwoFactorTest.php` | 25 | Sécurité | 5 | À réécrire | `tests/Controller/Security/TwoFactorTest`, `tests/Unit/Security/TwoFactor/TotpTest`. Activation, désactivation et codes régénérés depuis le profil : `tests/Controller/Ui/Profile/TwoFactorTest` |
 | [x] | `Feature/Auth/WelcomeMailTest.php` | 1 | Sécurité | 5 | À réécrire | `tests/Controller/Security/RegistrationTest` |
 | [x] | `Feature/BackupDestinations/Actions/CheckS3ConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/BackupEngine/ConnectionCheckerIntegrationTest` (Garage), `tests/Integration/Service/Connection/ConnectionCheckServiceTest` |
 | [x] | `Feature/BackupDestinations/Api/BackupDestinationsAPITest.php` | 16 | API | 6 | À réécrire | `tests/Api/BackupDestinationApiTest` |
@@ -135,7 +135,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Profile/ConnectionsTest.php` | 12 | Sécurité / Interface | 5, 7 | À réécrire |  |
 | — | `Feature/Profile/ExperimentsTest.php` | 11 | Profil | — | Non porté | page Experiments abandonnée |
 | [ ] | `Feature/Profile/HelpPageTest.php` | 2 | Interface (profil) | 7 | À réécrire |  |
-| [ ] | `Feature/Profile/MFATest.php` | 11 | Sécurité / Interface | 5, 7 | À réécrire |  |
+| [x] | `Feature/Profile/MFATest.php` | 11 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/TwoFactorTest` |
 | [x] | `Feature/Profile/ProfileTest.php` | 26 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/ProfileTest`. Les tests des méthodes privées (langue, options de pagination) vérifient le rendu |
 | [ ] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire |  |
 | [ ] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire | sessions actives : étape 7 |

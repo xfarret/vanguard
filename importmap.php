@@ -36,4 +36,5 @@ return [
     'clipboard' => ['version' => '2.0.11'],
     'tippy.js' => ['version' => '6.3.7'],
     'tippy.js/dist/tippy.min.css' => ['version' => '6.3.7', 'type' => 'css'],
+    'uqr' => ['version' => '0.1.3'],
 ];

@@ -61,6 +61,56 @@ final readonly class TwoFactorAuthentications
     }
 
     /**
+     * Code de l'application pendant l'activation, quand la ligne n'est pas encore activée
+     * (confirmTwoFactorAuth() de laragear). Active la 2FA et crée les codes de secours.
+     */
+    public function confirm(User $user, string $code): bool
+    {
+        $auth = $this->find($user);
+        if (null === $auth || null !== $auth->getEnabledAt()) {
+            return false;
+        }
+
+        $now = $this->clock->now()->getTimestamp();
+        for ($offset = 0; $offset <= $auth->getWindow(); ++$offset) {
+            if (hash_equals(Totp::code($auth, $now, -$offset), $code) && $this->claimCode($auth, $code, $now)) {
+                $this->enable($user);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * URI otpauth:// du secret, pour le QR code (toUri() de laragear).
+     */
+    public static function uri(TwoFactorAuthentication $auth): string
+    {
+        $label = $auth->getLabel();
+        $query = http_build_query([
+            'issuer' => explode(':', $label, 2)[0],
+            'label' => $label,
+            'secret' => $auth->getSharedSecret(),
+            'algorithm' => strtoupper($auth->getAlgorithm()),
+            'digits' => $auth->getDigits(),
+        ], '', '&', \PHP_QUERY_RFC3986);
+
+        return 'otpauth://totp/'.rawurlencode($label).'?'.$query;
+    }
+
+    /**
+     * @return list<array{code: string, used_at: string|null}>
+     */
+    public function recoveryCodes(User $user): array
+    {
+        $auth = $this->find($user);
+
+        return null === $auth ? [] : self::decodeRecoveryCodes($auth);
+    }
+
+    /**
      * Marque un code de secours comme utilisé. La ligne est verrouillée : deux requêtes ne
      * peuvent pas consommer le même code.
      */

@@ -1,0 +1,247 @@
+{# multi-factor-authentication-manager.blade.php de Laravel. #}
+<div {{ attributes }}>
+    {% set enabled = this.enabled %}
+    {% set input = 'mt-1 block w-full rounded-[0.70rem] shadow-none focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-100' %}
+    {% set label = 'block text-sm font-medium text-gray-700 dark:text-gray-300' %}
+    {% set error_text = 'mt-2 text-sm text-red-600 dark:text-red-400' %}
+    {% set step = 'mr-4 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gray-200 text-lg font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-300' %}
+    {% set app_link = 'flex items-center rounded-lg bg-gray-100 px-4 py-2 transition duration-300 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600' %}
+    {% set password_field %}
+        <input id="confirmationPassword" name="confirmationPassword" type="password" data-model="norender|confirmationPassword" autocomplete="current-password" autofocus
+            placeholder="{{ 'Enter your current password'|trans }}"
+            class="{{ input }} {{ errors.confirmationPassword is defined ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+        {% if errors.confirmationPassword is defined %}<p class="{{ error_text }}">{{ errors.confirmationPassword }}</p>{% endif %}
+    {% endset %}
+
+    {% if currentView == 'methods' %}
+        <twig:FormWrapper :title="'Two-Factor Authentication'|trans" :description="'Enhance your account security by enabling Two-Factor Authentication.'|trans" icon="hugeicons:square-lock-02">
+            <div class="space-y-6">
+                <div class="overflow-hidden rounded-lg border border-gray-200 transition-all duration-200 dark:border-gray-600">
+                    <div class="p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                            <div class="mb-4 flex items-center sm:mb-0">
+                                <div class="mr-4 flex-shrink-0">{{ ux_icon('hugeicons:smart-phone-01', {class: 'h-10 w-10 text-gray-500 dark:text-gray-400'}) }}</div>
+                                <div>
+                                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">{{ 'Authenticator App'|trans }}</h3>
+                                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ 'Use a mobile app to generate secure, time-based codes for login.'|trans }}</p>
+                                </div>
+                            </div>
+                            <div class="flex justify-end sm:ml-4 sm:flex-shrink-0">
+                                {% if enabled %}
+                                    <twig:DangerButton type="button" class="w-full justify-center sm:w-auto" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="confirm-disable-2fa">{{ 'Disable'|trans }}</twig:DangerButton>
+                                {% else %}
+                                    <twig:PrimaryButton type="button" class="w-full justify-center sm:w-auto" data-action="live#action" data-live-action-param="startSetup" action="startSetup" loadingText="Loading...">{{ 'Configure'|trans }}</twig:PrimaryButton>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-800">
+                        <h4 class="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">{{ 'Benefits:'|trans }}</h4>
+                        <ul class="space-y-1">
+                            {% for benefit in ['Functions without internet or mobile network connection', 'Allows management of multiple accounts across various services', 'Widely accepted and compatible with most online platforms'] %}
+                                <li class="flex items-start">
+                                    {{ ux_icon('hugeicons:tick-01', {class: 'mr-2 h-5 w-5 flex-shrink-0 text-green-500'}) }}
+                                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ benefit|trans }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            {% if enabled %}
+                <div class="mt-8 rounded-lg bg-gray-100 p-6 shadow-sm dark:bg-gray-800">
+                    <div class="mb-4 flex items-center">
+                        {{ ux_icon('hugeicons:security-lock', {class: 'mr-3 h-8 w-8 text-gray-500 dark:text-gray-400'}) }}
+                        <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">{{ 'Backup and Recovery'|trans }}</h3>
+                    </div>
+                    <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">{{ 'Access your backup codes or generate new ones for account recovery.'|trans }}</p>
+                    <div class="flex flex-col space-y-4 sm:flex-row sm:space-x-4 sm:space-y-0">
+                        <twig:SecondaryButton class="justify-center" data-action="live#action" data-live-action-param="viewBackupCodes">{{ ux_icon('hugeicons:eye', {class: 'mr-2 h-5 w-5'}) }}{{ 'View Backup Codes'|trans }}</twig:SecondaryButton>
+                        <twig:SecondaryButton class="justify-center" data-action="live#action" data-live-action-param="regenerateBackupCodes">{{ ux_icon('hugeicons:refresh', {class: 'mr-2 h-5 w-5'}) }}{{ 'Regenerate Codes'|trans }}</twig:SecondaryButton>
+                    </div>
+                </div>
+            {% endif %}
+        </twig:FormWrapper>
+
+        <twig:Modal name="confirm-disable-2fa" :title="'Disable Two-Factor Authentication'|trans" :description="'Please review the consequences before proceeding.'|trans" icon="hugeicons:square-lock-password">
+            <div class="mb-6">
+                <twig:Notice type="warning" :title="'Warning: Reduced Security'|trans">
+                    <twig:block name="content">
+                        <p>{{ 'Disabling two-factor authentication will significantly reduce the security of your account. Please consider the following consequences:'|trans }}</p>
+                        <ul class="mt-2 list-inside list-disc space-y-1">
+                            {% for consequence in ['Your account will be protected by password only', 'Increased vulnerability to unauthorized access', 'Loss of additional layer of security for sensitive operations', 'Your backup codes will be invalidated'] %}
+                                <li>{{ consequence|trans }}</li>
+                            {% endfor %}
+                        </ul>
+                    </twig:block>
+                </twig:Notice>
+            </div>
+            <form data-action="live#action:prevent" data-live-action-param="disable">
+                <div class="mb-6">
+                    <label for="confirmationPassword" class="{{ label }}">{{ 'Confirm Your Password'|trans }}</label>
+                    {{ password_field }}
+                </div>
+                <div class="flex space-x-5">
+                    <div class="w-2/6"><twig:SecondaryButton type="button" class="w-full" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+                    <div class="w-4/6"><twig:DangerButton type="submit" class="w-full" centered action="disable" loadingText="Disabling...">{{ 'Disable 2FA'|trans }}</twig:DangerButton></div>
+                </div>
+            </form>
+            <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">{{ 'Note: You can re-enable two-factor authentication at any time to improve your account security.'|trans }}</p>
+        </twig:Modal>
+
+        <twig:Modal name="confirm-password" :title="'Confirm Password'|trans" :description="'Please enter your password to confirm this action.'|trans" icon="hugeicons:signature">
+            <form data-action="live#action:prevent" data-live-action-param="confirmPassword">
+                <div class="mb-6">
+                    <label for="confirmationPassword" class="sr-only">{{ 'Password'|trans }}</label>
+                    {{ password_field }}
+                </div>
+                <div class="flex space-x-5">
+                    <div class="w-2/6"><twig:SecondaryButton type="button" class="w-full" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+                    <div class="w-4/6"><twig:PrimaryButton type="submit" class="w-full" centered action="confirmPassword" loadingText="Confirming...">{{ 'Confirm'|trans }}</twig:PrimaryButton></div>
+                </div>
+            </form>
+        </twig:Modal>
+    {% elseif currentView == 'setup-app' %}
+        <twig:FormWrapper :title="'Authenticator App 2FA'|trans" :description="'Secure your account using an authenticator app for two-factor authentication.'|trans" icon="hugeicons:smart-phone-01">
+            <div class="mb-6 border-b border-gray-200 dark:border-gray-600" data-controller="toggle">
+                <button type="button" data-action="toggle#toggle" class="flex w-full items-center justify-between p-6 text-left">
+                    <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">{{ 'Two-Factor Authentication Setup Instructions'|trans }}</h3>
+                    {{ ux_icon('hugeicons:arrow-down-01', {class: 'h-5 w-5 text-gray-500'}) }}
+                </button>
+                <div class="hidden" data-toggle-target="content">
+                    <div class="p-6">
+                        <ol class="list-none space-y-6">
+                            <li class="flex items-start">
+                                <span class="{{ step }}">1</span>
+                                <div>
+                                    <p class="mb-3 text-gray-700 dark:text-gray-300">{{ 'Install and open an authenticator app on your device:'|trans }}</p>
+                                    <div class="flex flex-wrap gap-4">
+                                        <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener noreferrer" class="{{ app_link }}">
+                                            <twig:Icons:GoogleAuth class="mr-2 h-6 w-6 fill-current text-gray-600 dark:text-gray-100" />
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">Google Authenticator</span>
+                                        </a>
+                                        <a href="https://authy.com/download/" target="_blank" rel="noopener noreferrer" class="{{ app_link }}">
+                                            <twig:Icons:Authy class="mr-2 h-6 w-6 fill-current text-gray-600 dark:text-gray-300" />
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">Authy</span>
+                                        </a>
+                                        <a href="https://1password.com/downloads/" target="_blank" rel="noopener noreferrer" class="{{ app_link }}">
+                                            <twig:Icons:Onepassword class="mr-2 h-6 w-6 fill-current text-gray-600 dark:text-gray-300" />
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">1Password</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="flex items-start"><span class="{{ step }}">2</span><p class="text-gray-700 dark:text-gray-300">{{ 'In your authenticator app, add a new account by scanning the QR code below or manually entering the provided secret key'|trans }}</p></li>
+                            <li class="flex items-start"><span class="{{ step }}">3</span><p class="text-gray-700 dark:text-gray-300">{{ 'Once added, your app will display a 6-digit code that changes every 30 seconds'|trans }}</p></li>
+                            <li class="flex items-start"><span class="{{ step }}">4</span><p class="text-gray-700 dark:text-gray-300">{{ 'Enter the current 6-digit code from your app in the verification field below, then click "Enable Two-Factor Auth"'|trans }}</p></li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <div class="mt-4 max-w-xl text-sm text-gray-600 dark:text-gray-400">
+                    <p class="font-semibold">{{ 'Scan the QR code or enter the secret key in your authenticator app.'|trans }}</p>
+                </div>
+                <div class="mx-auto mt-8 flex max-w-5xl flex-col items-center justify-between space-y-8 lg:flex-row lg:space-x-8 lg:space-y-0">
+                    <div class="h-72 w-72 flex-shrink-0">
+                        <div class="flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-white p-2" data-controller="qr-code" data-qr-code-uri-value="{{ twoFactorUri }}"></div>
+                    </div>
+                    <div class="w-full lg:w-2/3" data-controller="clipboard" data-clipboard-text-value="{{ twoFactorSecret }}">
+                        <label for="setup_key" class="{{ label }} mb-3 text-lg">{{ 'Secret Key'|trans }}</label>
+                        <div class="flex flex-col space-y-3 sm:flex-row sm:space-x-3 sm:space-y-0">
+                            <input id="setup_key" name="setup_key" type="text" readonly value="{{ twoFactorSecret }}" class="{{ input }} border-gray-900/20 font-mono dark:border-gray-700">
+                            <twig:SecondaryButton type="button" class="justify-center" data-action="clipboard#copy">
+                                <span data-clipboard-target="idle">{{ ux_icon('hugeicons:task-add-01', {class: 'mr-2 h-5 w-5'}) }}{{ 'Copy'|trans }}</span>
+                                <span class="hidden" data-clipboard-target="copied">{{ 'Copied!'|trans }}</span>
+                            </twig:SecondaryButton>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <form data-action="live#action:prevent" data-live-action-param="enable" class="space-y-6">
+                <div>
+                    <label for="verificationCode" class="{{ label }}">{{ 'Verification Code'|trans }}</label>
+                    <input id="verificationCode" name="verificationCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-model="norender|verificationCode" value="{{ verificationCode }}"
+                        class="{{ input }} {{ errors.verificationCode is defined ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                    {% if errors.verificationCode is defined %}<p class="{{ error_text }}">{{ errors.verificationCode }}</p>{% endif %}
+                </div>
+                <div class="flex items-center justify-between">
+                    <twig:SecondaryButton type="button" data-action="live#action" data-live-action-param="goBackToMethods">{{ 'Cancel'|trans }}</twig:SecondaryButton>
+                    <twig:PrimaryButton type="submit" action="enable" loadingText="Enabling...">{{ 'Enable'|trans }}</twig:PrimaryButton>
+                </div>
+            </form>
+        </twig:FormWrapper>
+    {% elseif currentView == 'success' %}
+        <twig:FormWrapper :title="'2FA Method Enabled!'|trans" :description="'Your two-factor authentication method has been successfully enabled.'|trans" icon="hugeicons:checkmark-circle-02">
+            <div class="mb-8 rounded-lg bg-white p-6 dark:bg-gray-800">
+                <div class="mb-4 flex items-center">
+                    {{ ux_icon('hugeicons:checkmark-circle-02', {class: 'mr-3 h-8 w-8 text-green-500'}) }}
+                    <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">{{ 'Success!'|trans }}</h3>
+                </div>
+                <p class="mb-6 text-gray-600 dark:text-gray-400">{{ 'Your account is now more secure with two-factor authentication. Here are some important next steps:'|trans }}</p>
+                <ul class="space-y-4">
+                    {% for next_step in ['Store your backup codes in a secure location (e.g., password manager)', 'Review your account security settings regularly', 'Consider enabling 2FA on other important accounts'] %}
+                        <li class="flex items-start">
+                            {{ ux_icon('hugeicons:tick-01', {class: 'mr-2 h-6 w-6 flex-shrink-0 text-green-500'}) }}
+                            <span class="text-gray-700 dark:text-gray-300">{{ next_step|trans }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="flex flex-col justify-center space-y-4 sm:flex-row sm:space-x-4 sm:space-y-0">
+                <twig:PrimaryButton type="button" class="w-full justify-center sm:w-auto" data-action="live#action" data-live-action-param="viewBackupCodes">{{ ux_icon('hugeicons:eye', {class: 'mr-2 h-5 w-5'}) }}{{ 'View Backup Codes'|trans }}</twig:PrimaryButton>
+                <twig:SecondaryButton class="w-full justify-center sm:w-auto" data-action="live#action" data-live-action-param="goBackToMethods">{{ ux_icon('hugeicons:arrow-left-03', {class: 'mr-2 h-5 w-5'}) }}{{ 'Back to 2FA Methods'|trans }}</twig:SecondaryButton>
+            </div>
+        </twig:FormWrapper>
+    {% elseif currentView == 'backup-codes' %}
+        <twig:FormWrapper :title="'Backup Codes'|trans" :description="'Store these backup codes in a secure location. They can be used to access your account if you lose access to your primary 2FA method.'|trans" icon="hugeicons:matrix">
+            <div class="mb-6">
+                <twig:Notice type="warning" :title="'Important:'|trans">
+                    <twig:block name="content">
+                        <ul class="list-inside list-disc space-y-1">
+                            {% for rule in ['Each code can only be used once', 'Store these codes in a secure password manager or print them', 'Regenerating codes will invalidate all previous codes'] %}
+                                <li>{{ rule|trans }}</li>
+                            {% endfor %}
+                        </ul>
+                    </twig:block>
+                </twig:Notice>
+            </div>
+            <div class="mb-8 rounded-lg bg-gray-100 p-6 shadow-inner dark:bg-gray-800">
+                <h4 class="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">{{ 'Your Backup Codes'|trans }}</h4>
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+                    {% for backup_code in backupCodes %}
+                        <div class="relative rounded-md bg-white p-3 text-center font-mono text-sm shadow-sm dark:bg-gray-700 {{ backup_code.used_at ? 'text-gray-400 line-through dark:text-gray-500' : 'text-gray-900 dark:text-gray-100' }}" data-backup-code>
+                            {{ backup_code.code }}
+                            {% if backup_code.used_at %}<span class="ml-1 text-xs font-sans no-underline">{{ 'Used'|trans }}</span>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="flex flex-col justify-between space-y-4 sm:flex-row sm:space-y-0">
+                <div class="flex flex-col space-y-4 sm:flex-row sm:space-x-4 sm:space-y-0">
+                    <a href="{{ path('profile.mfa.backup-codes') }}" download><twig:SecondaryButton type="button" class="w-full justify-center sm:w-auto">{{ ux_icon('hugeicons:download-04', {class: 'mr-2 h-5 w-5'}) }}{{ 'Download Codes'|trans }}</twig:SecondaryButton></a>
+                    <twig:SecondaryButton class="w-full justify-center sm:w-auto" data-action="live#action" data-live-action-param="regenerateBackupCodes">{{ ux_icon('hugeicons:refresh', {class: 'mr-2 h-5 w-5'}) }}{{ 'Regenerate Codes'|trans }}</twig:SecondaryButton>
+                </div>
+                <twig:PrimaryButton type="button" class="w-full justify-center sm:w-auto" data-action="live#action" data-live-action-param="confirmBackupCodes">{{ ux_icon('hugeicons:tick-01', {class: 'mr-2 h-5 w-5'}) }}{{ 'I Have Saved These Codes'|trans }}</twig:PrimaryButton>
+            </div>
+            <p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">{{ 'Make sure to store these codes securely. They are your backup access to your account.'|trans }}</p>
+        </twig:FormWrapper>
+
+        <twig:Modal name="confirm-regenerate" :title="'Regenerate Two-Factor Authentication Backup Codes'|trans" :description="'You are about to regenerate your two-factor authentication (2FA) backup codes. Please review the following information:'|trans" icon="hugeicons:alert-02">
+            <ul class="mb-6 list-inside list-disc space-y-2 text-gray-700 dark:text-gray-300">
+                {% for item in ['All existing backup codes will be immediately invalidated.', 'New backup codes will be generated for your account.', 'You should save or print the new codes in a secure location.'] %}
+                    <li>{{ item|trans }}</li>
+                {% endfor %}
+            </ul>
+            <p class="mb-6 font-semibold text-gray-900 dark:text-gray-100">{{ 'Are you sure you want to proceed with regenerating your backup codes?'|trans }}</p>
+            <form data-action="live#action:prevent" data-live-action-param="performRegenerateBackupCodes">
+                <div class="flex space-x-5">
+                    <div class="w-2/6"><twig:SecondaryButton type="button" class="w-full" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+                    <div class="w-4/6"><twig:DangerButton type="submit" class="w-full" centered action="performRegenerateBackupCodes" loadingText="Regenerating...">{{ 'Yes, Regenerate Codes'|trans }}</twig:DangerButton></div>
+                </div>
+            </form>
+        </twig:Modal>
+    {% endif %}
+</div>

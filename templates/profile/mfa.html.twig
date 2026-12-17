@@ -1,0 +1,6 @@
+{% extends 'layouts/account.html.twig' %}
+
+{% block page_title %}{{ 'Two-Factor Authentication'|trans }}{% endblock %}
+{% block account_content %}
+    <twig:Profile:TwoFactorManager />
+{% endblock %}
