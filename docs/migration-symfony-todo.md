@@ -407,7 +407,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - [x] **Tags** (5) : CRUD
 - [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review »
 - [ ] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse)
-- [ ] **Divers** : génération des clés SSH
+- [x] **Divers** : génération des clés SSH (`GenerateSshKeysButton`, bandeau des clés manquantes)
 - [x] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js) : `StatisticsController`, `StatisticsService`
 - Non portés : Spotlight, Pulse (lien du menu admin), page Experiments. Bandeau des nouveautés reporté
 

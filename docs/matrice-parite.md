@@ -114,7 +114,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Console/Commands/SendSummaryBackupTaskEmailsTest.php` | 6 | Notifications | 4 | À réécrire | `tests/Integration/Command/SendSummaryEmailsCommandTest` |
 | [x] | `Feature/Console/Commands/SuspendUserAccountTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/AccountCommandsTest` |
 | [x] | `Feature/Console/Commands/UnsuspendUsersCommandTest.php` | 3 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/AccountCommandsTest` (avec le traitement de `LiftSuspension`) |
-| [ ] | `Feature/Livewire/Other/GenerateSSHKeysButtonTest.php` | 3 | Moteur (SSH) | 2 | À réécrire | bouton de l'interface : étape 7 |
+| [x] | `Feature/Livewire/Other/GenerateSSHKeysButtonTest.php` | 3 | Moteur (SSH) | 2 | À réécrire | `tests/Controller/Ui/GenerateSshKeysButtonTest` |
 | [ ] | `Feature/Livewire/Other/NewFeatureBannerTest.php` | 10 | Nouveautés | après | Reporté | bandeau des nouveautés |
 | [x] | `Feature/Livewire/StatisticsPageTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/StatisticsTest` |
 | [x] | `Feature/Mail/SummaryBackupMailTest.php` | 5 | Notifications | 4 | À réécrire | `tests/Integration/Command/SendSummaryEmailsCommandTest` |
