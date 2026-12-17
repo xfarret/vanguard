@@ -237,6 +237,16 @@ readonly class UserService
         $this->userManager->flush();
     }
 
+    /**
+     * Déconnecte les autres sessions, comme logoutOtherDevices() de Laravel : le mot de passe
+     * est haché à nouveau. Symfony compare le hachage de la session à celui de la base et
+     * déconnecte les sessions qui ont l'ancien ; la session courante garde le nouveau.
+     */
+    public function logoutOtherSessions(User $user, string $plainPassword): void
+    {
+        $this->changePassword($user, $plainPassword);
+    }
+
     public function isPasswordValid(User $user, string $plainPassword): bool
     {
         return null !== $user->getPassword() && $this->passwordHasher->isPasswordValid($user, $plainPassword);

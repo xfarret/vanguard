@@ -48,6 +48,12 @@ final class ProfileController extends AbstractController
         return $this->render('profile/connections.html.twig');
     }
 
+    #[Route('/profile/sessions', name: 'profile.sessions', methods: ['GET'])]
+    public function sessions(): Response
+    {
+        return $this->render('profile/sessions.html.twig');
+    }
+
     /**
      * Codes de secours en fichier texte (downloadBackupCodes() de Laravel).
      */

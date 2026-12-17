@@ -1,0 +1,33 @@
+{# session-manager.blade.php de Laravel, sans la liste des sessions. #}
+<div {{ attributes }}>
+    <div class="mb-6 border-l-4 border-yellow-500 bg-yellow-100 p-4 text-yellow-700" role="alert">
+        <p class="font-bold">{{ 'Warning'|trans }}</p>
+        <p>{{ 'The list of active sessions is not available: sessions are not stored in the database.'|trans }}</p>
+    </div>
+    <twig:FormWrapper :title="'Active Sessions'|trans" :description="'Monitor and manage your active login sessions across various devices and locations.'|trans" icon="hugeicons:gps-signal-01">
+        <div class="rounded-lg bg-gray-100 p-6 shadow-sm dark:bg-gray-800">
+            <div class="mb-4 flex items-center">
+                {{ ux_icon('hugeicons:logout-circle-02', {class: 'mr-3 h-8 w-8 text-gray-500 dark:text-gray-400'}) }}
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100">{{ 'Terminate Other Sessions'|trans }}</h3>
+            </div>
+            <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">{{ 'For enhanced security, you can terminate all other active sessions across your devices. If you suspect any unauthorized access, it\'s recommended to change your password immediately after this action.'|trans }}</p>
+            <twig:DangerButton type="button" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="confirm-logout-other-browser-sessions">{{ 'Terminate Other Sessions'|trans }}</twig:DangerButton>
+        </div>
+    </twig:FormWrapper>
+
+    <twig:Modal name="confirm-logout-other-browser-sessions" :show="error is not null" :title="'Terminate Other Sessions'|trans" :description="'Enhance your account security by terminating all sessions on other devices.'|trans" icon="hugeicons:logout-circle-02">
+        <form data-action="live#action:prevent" data-live-action-param="logoutOtherBrowserSessions">
+            <p class="text-sm text-gray-600 dark:text-gray-400">{{ 'Please enter your password to confirm that you want to terminate all other active sessions across your devices. This action cannot be reversed.'|trans }}</p>
+            <div class="mt-6">
+                <label for="confirmationPassword" class="sr-only">{{ 'Password'|trans }}</label>
+                <input id="confirmationPassword" name="confirmationPassword" type="password" data-model="norender|confirmationPassword" autocomplete="current-password" placeholder="{{ 'Password'|trans }}"
+                    class="mt-1 block w-3/4 rounded-[0.70rem] shadow-none focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-100 {{ error ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                {% if error %}<p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>{% endif %}
+            </div>
+            <div class="mt-6 flex justify-end">
+                <twig:SecondaryButton type="button" data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton>
+                <twig:DangerButton type="submit" class="ml-3" action="logoutOtherBrowserSessions" loadingText="Terminating...">{{ 'Terminate Other Sessions'|trans }}</twig:DangerButton>
+            </div>
+        </form>
+    </twig:Modal>
+</div>
