@@ -408,7 +408,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review »
 - [ ] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse)
 - [ ] **Divers** : génération des clés SSH
-- [ ] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js)
+- [x] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js) : `StatisticsController`, `StatisticsService`
 - Non portés : Spotlight, Pulse (lien du menu admin), page Experiments. Bandeau des nouveautés reporté
 
 Écarts voulus avec Laravel :
@@ -421,7 +421,8 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - dans le formulaire de tâche, l'interrupteur « cron personnalisé » décide (Laravel regardait si une expression était saisie). Le jour de la semaine se choisit dans le formulaire et passe en UTC avec l'heure. Le mot de passe de chiffrement n'est plus affiché en modification, et un champ vide le garde. La navigation au clavier entre les étapes n'est pas portée ;
 - la copie d'une tâche convertit l'heure saisie depuis le fuseau de l'utilisateur, donne à la copie son propre jeton de webhook et la fait partir prête, sans exécution (Laravel copiait le jeton, le statut et les dates d'exécution) ;
 - le journal d'une tâche en cours arrive par Mercure seulement, sans l'interrogation toutes les 5 secondes de Livewire. La sortie d'un script s'ouvre sous le script, pas dans une deuxième fenêtre ;
-- supprimer un journal redessine l'historique au lieu de recharger la page.
+- supprimer un journal redessine l'historique au lieu de recharger la page ;
+- la page Statistiques ne compte que les données de l'utilisateur (Laravel comptait celles de tous les utilisateurs pour les volumes, les graphiques de sauvegardes, de tailles et de durées). Le graphique des 90 jours compte les sauvegardes faites, par type de tâche : Laravel comptait les tâches créées, et toutes comme des bases. Les tailles moyennes sont des nombres en Mo, que Chart.js peut dessiner, et la durée moyenne d'un jour ne mélange plus les sauvegardes et les journaux de la tâche.
 
 **Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
 

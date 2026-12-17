@@ -25,4 +25,12 @@ final readonly class ApiUsageManager extends AbstractManager
     {
         $this->repository->record($user, $endpoint, $method, $responseStatus, $responseTimeMs);
     }
+
+    /**
+     * @return list<array{date: string, method: string, count: int}>
+     */
+    public function countPerDayAndMethodForUser(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        return $this->repository->countPerDayAndMethodForUser($user, $start, $end);
+    }
 }

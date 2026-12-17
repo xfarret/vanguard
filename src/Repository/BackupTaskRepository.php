@@ -166,4 +166,15 @@ class BackupTaskRepository extends ServiceEntityRepository
 
         return array_column(array_map(static fn (array $row): array => ['type' => $row['type'], 'count' => (int) $row['count']], $rows), 'count', 'type');
     }
+
+    public function countPausedForUser(User $user): int
+    {
+        return (int) $this->createQueryBuilder('t')
+            ->select('COUNT(t.id)')
+            ->andWhere('t.user = :user')
+            ->andWhere('t.pausedAt IS NOT NULL')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

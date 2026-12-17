@@ -36,4 +36,33 @@ final readonly class BackupTaskDataManager extends AbstractManager
     {
         return $this->repository->averageSizesForUser($user);
     }
+
+    public function sumSizeForUser(User $user, ?\DateTimeImmutable $since = null): int
+    {
+        return $this->repository->sumSizeForUser($user, $since);
+    }
+
+    /**
+     * @return list<array{date: string, type: string, count: int}>
+     */
+    public function countPerDayAndTypeForUser(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        return $this->repository->countPerDayAndTypeForUser($user, $start, $end);
+    }
+
+    /**
+     * @return array<string, int> type => octets
+     */
+    public function averageSizeByTypeForUser(User $user): array
+    {
+        return $this->repository->averageSizeByTypeForUser($user);
+    }
+
+    /**
+     * @return list<array{date: string, seconds: float}>
+     */
+    public function averageDurationPerDayForUser(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        return $this->repository->averageDurationPerDayForUser($user, $start, $end);
+    }
 }

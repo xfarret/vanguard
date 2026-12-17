@@ -38,4 +38,26 @@ class ApiUsageRepository extends ServiceEntityRepository
             'updated_at' => $now,
         ], ['created_at' => Types::DATETIME_IMMUTABLE, 'updated_at' => Types::DATETIME_IMMUTABLE]);
     }
+
+    /**
+     * Appels de chaque jour (UTC) et de chaque méthode HTTP entre deux dates.
+     *
+     * @return list<array{date: string, method: string, count: int}> date au format AAAA-MM-JJ
+     */
+    public function countPerDayAndMethodForUser(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(<<<'SQL'
+            SELECT DATE(created_at) AS date, method, COUNT(*) AS count
+            FROM api_usages
+            WHERE user_id = :user AND created_at BETWEEN :start AND :end
+            GROUP BY date, method
+            ORDER BY date, method
+            SQL, [
+            'user' => $user->getId(),
+            'start' => $start->format('Y-m-d H:i:s'),
+            'end' => $end->format('Y-m-d H:i:s'),
+        ]);
+
+        return array_map(static fn (array $row): array => ['date' => (string) $row['date'], 'method' => (string) $row['method'], 'count' => (int) $row['count']], $rows);
+    }
 }

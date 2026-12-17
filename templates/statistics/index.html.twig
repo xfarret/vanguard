@@ -1,0 +1,99 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Statistics'|trans }}{% endblock %}
+{% block header %}{{ 'Statistics'|trans }}{% endblock %}
+{% block content %}
+<div class="pb-6">
+    <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+        {% if not has_tasks %}
+            <twig:NoContent :title="'No Data Available'|trans" :description="'Backup Tasks are required to be ran in order to generate statistical data.'|trans" withBackground>
+                <twig:block name="icon">{{ ux_icon('hugeicons:analytics-01', {class: 'inline h-16 w-16 text-primary-900 dark:text-white'}) }}</twig:block>
+            </twig:NoContent>
+        {% else %}
+            {% set card_class = 'overflow-hidden rounded-lg border border-gray-100 bg-white shadow-md dark:border-gray-700 dark:bg-gray-800' %}
+            <div class="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <twig:StatCard icon="hugeicons:cloud-server" :title="'Backup Volume Overview'|trans" :description="'See how much data you have secured over time.'|trans" class="{{ card_class }}">
+                    <div class="mt-4 space-y-4">
+                        {% for volume in [
+                            {label: 'Last 7 days', value: volumes.week, bar: 'bg-gray-900/80 dark:bg-white/80', width: 75},
+                            {label: 'Last month', value: volumes.month, bar: 'bg-gray-900/80 opacity-90 dark:bg-white/80', width: 90},
+                            {label: 'Total', value: volumes.total, bar: 'bg-blue-500/25 shadow-sm dark:bg-blue-400/25', width: 100},
+                        ] %}
+                            <div class="relative">
+                                <div class="flex items-baseline justify-between">
+                                    <h4 class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ volume.label|trans }}</h4>
+                                    <span class="text-lg font-bold text-gray-900 dark:text-white">{{ volume.value }}</span>
+                                </div>
+                                <div class="mt-2 h-1 w-full rounded-full bg-gray-100 dark:bg-gray-700">
+                                    <div class="h-1 rounded-full {{ volume.bar }}" style="width: {{ volume.width }}%"></div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </twig:StatCard>
+                {% for card in [
+                    {icon: 'hugeicons:wireless-cloud-access', title: 'Connected Resources', description: 'Connected servers and destinations to Vanguard.', rows: [
+                        {label: 'Remote Servers', value: resources.remote_servers, unit: 'active connections'},
+                        {label: 'Backup Destinations', value: resources.backup_destinations, unit: 'storage locations'},
+                    ]},
+                    {icon: 'hugeicons:task-01', title: 'Backup Tasks', description: 'Status of the backup tasks you have made.', rows: [
+                        {label: 'Active', value: resources.active_tasks, unit: 'running tasks'},
+                        {label: 'Paused', value: resources.paused_tasks, unit: 'suspended tasks'},
+                    ]},
+                ] %}
+                    <twig:StatCard :icon="card.icon" :title="card.title|trans" :description="card.description|trans" class="{{ card_class }}">
+                        <div class="mt-4 space-y-5">
+                            {% for row in card.rows %}
+                                <div class="flex items-center">
+                                    <div class="flex-1">
+                                        <h4 class="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ row.label|trans }}</h4>
+                                        <div class="flex items-baseline">
+                                            <span class="mr-2 text-2xl font-bold text-gray-900 dark:text-white">{{ row.value }}</span>
+                                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ row.unit|trans }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </twig:StatCard>
+                {% endfor %}
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2"
+                data-controller="statistics-charts"
+                data-statistics-charts-backups-value="{{ backups_per_day|json_encode }}"
+                data-statistics-charts-success-rate-value="{{ success_rate|json_encode }}"
+                data-statistics-charts-sizes-value="{{ average_sizes|json_encode }}"
+                data-statistics-charts-completion-value="{{ completion_time|json_encode }}"
+                data-statistics-charts-api-value="{{ api_usage|json_encode }}"
+                data-statistics-charts-labels-value="{{ {
+                    files: 'Files'|trans,
+                    database: 'Database'|trans,
+                    backupsTitle: 'Backup Tasks - Past 90 Days'|trans,
+                    successRate: 'Success Rate (%)'|trans,
+                    successRateTitle: 'Backup Success Rate - Last 6 Months'|trans,
+                    averageSize: 'Average Size (MB)'|trans,
+                    averageSizeTitle: 'Average Backup Size by Type'|trans,
+                    completion: 'Average Completion Time (minutes)'|trans,
+                    completionTitle: 'Backup Task Completion Time Trend - Last 3 Months'|trans,
+                    apiCalls: 'API Calls'|trans,
+                    apiTitle: 'API Usage Trend - Last 30 Days'|trans,
+                    apiMethodTitle: 'API Usage by Method - Last 30 Days'|trans,
+                }|json_encode }}">
+                {% for chart in [
+                    {target: 'backups', title: 'Backups over the past 90 days', description: 'All backups over the past ninety days.'},
+                    {target: 'successRate', title: 'Backup Success Rate', description: 'Success rate of backups over the last 6 months.'},
+                    {target: 'sizes', title: 'Average Backup Size by Type', description: 'Average size of backups for each type.'},
+                    {target: 'completion', title: 'Backup Task Completion Time Trend', description: 'Average completion time of backup tasks over the last 3 months.'},
+                    {target: 'api', title: 'API Usage Trend', description: 'Daily API usage count over the last 30 days.'},
+                    {target: 'apiMethod', title: 'API Usage by Method', description: 'Daily API usage count by HTTP method over the last 30 days.'},
+                ] %}
+                    <twig:ChartCard :title="chart.title|trans" :description="chart.description|trans">
+                        <div class="h-64"><canvas data-statistics-charts-target="{{ chart.target }}"></canvas></div>
+                    </twig:ChartCard>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -110,6 +110,11 @@ final readonly class BackupTaskManager extends AbstractManager
         $this->taggables->sync($task, $tags);
     }
 
+    public function countPausedForUser(User $user): int
+    {
+        return $this->repository->countPausedForUser($user);
+    }
+
     public function countReadyForUser(User $user): int
     {
         return $this->repository->count(['user' => $user, 'status' => BackupTask::STATUS_READY]);
