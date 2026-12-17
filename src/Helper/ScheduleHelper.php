@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Backup;
+namespace App\Helper;
 
 /**
  * Passage de l'heure (et du jour des tâches hebdomadaires) entre le fuseau de
@@ -10,7 +10,7 @@ namespace App\Backup;
  * Laravel, le décalage est celui de la semaine en cours. Un décalage peut changer le jour :
  * lundi 00:30 à Paris est dimanche 23:30 en UTC.
  */
-final readonly class LocalSchedule
+final readonly class ScheduleHelper
 {
     /**
      * @return array{time: string, weekday: int|null}

@@ -188,7 +188,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Unit/Services/Backup/Tasks/DatabaseBackupTaskTest.php` | 13 | Moteur | 2 | À réécrire | `BackupEngineTest`, `tests/Integration/BackupEngine/BackupEngineIntegrationTest` |
 | [x] | `Unit/Services/Backup/Tasks/FileBackupTaskTest.php` | 8 | Moteur | 2 | À réécrire | `BackupEngineTest`, `tests/Integration/BackupEngine/BackupEngineIntegrationTest` |
 | [x] | `Unit/Services/Backup/Traits/BackupHelpersTest.php` | 9 | Moteur | 2 | À réécrire | `Destination/*Test` (relances). Plus de fichier temporaire : la destination SFTP envoie par morceaux |
-| [ ] | `Unit/Services/GreetingTest.php` | 9 | Interface | 7 | À réécrire |  |
+| [x] | `Unit/Services/GreetingTest.php` | 9 | Interface | 7 | À réécrire | GreetingServiceTest |
 | [ ] | `Unit/Services/YearInReviewTest.php` | 4 | Interface | 7 | À réécrire | « Year in review » gardé |
 
 ## Fichiers d'aide aux tests

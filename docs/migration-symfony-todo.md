@@ -234,7 +234,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 - [x] Deux verrous (Lock, Redis) : un par tâche et un par serveur distant. Durée `BACKUP_JOB_TIMEOUT` + 300 s, prolongée à chaque ligne de journal et à chaque signe de vie de la sauvegarde
 - [x] Remise à « prête » des tâches restées « en cours » sans signe de vie depuis `BACKUP_JOB_TIMEOUT` + 300 s (`vanguard:reset-inoperative-backup-tasks`), si aucun worker ne tient leur verrou. Faite chaque minute par `RunDueBackupTasksHandler`
 - [x] `app:backup:run <id>` passe par `RunBackupTaskHandler` : mêmes conditions et mêmes verrous
-- [x] Lancement manuel (bouton, API `POST backup-tasks/{id}/run`, webhook) : `App\Backup\ManualRun` fait les contrôles de `RunBackupTaskController`, passe la tâche « en cours » et envoie `RunBackupTask`
+- [x] Lancement manuel (bouton, API `POST backup-tasks/{id}/run`, webhook) : `App\Service\BackupTaskService` fait les contrôles de `RunBackupTaskController`, passe la tâche « en cours » et envoie `RunBackupTask`
 
 ### Heure unique par serveur
 

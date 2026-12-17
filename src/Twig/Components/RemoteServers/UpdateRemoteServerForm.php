@@ -8,7 +8,7 @@ use App\Entity\RemoteServer;
 use App\Form\RemoteServerData;
 use App\Form\RemoteServerType;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\RemoteServerService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +32,7 @@ final class UpdateRemoteServerForm extends AbstractController
     public RemoteServer $server;
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function submit(RemoteServerService $remoteServerService, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->server);
 
@@ -41,8 +41,7 @@ final class UpdateRemoteServerForm extends AbstractController
         if (!$data instanceof RemoteServerData) {
             throw new \LogicException('Le formulaire rend les données du serveur.');
         }
-        $data->applyTo($this->server);
-        $entityManager->flush();
+        $remoteServerService->update($this->server, $data);
 
         $this->addFlash('success', $translator->trans('Remote server details saved.'));
 

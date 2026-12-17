@@ -6,7 +6,7 @@ namespace App\Api\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use App\Backup\ManualRun;
+use App\Service\BackupTaskService;
 use App\Entity\BackupTask;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,7 +23,7 @@ final readonly class RunBackupTaskProcessor implements ProcessorInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private ManualRun $manualRun,
+        private BackupTaskService $backupTaskService,
         #[Autowire(service: 'limiter.api_run_backup_task')]
         private RateLimiterFactoryInterface $limiter,
     ) {
@@ -43,12 +43,12 @@ final readonly class RunBackupTaskProcessor implements ProcessorInterface
         if ($task->getUser() !== $user) {
             return self::message('Access denied. This backup task does not belong to you.', Response::HTTP_FORBIDDEN);
         }
-        $refusal = $this->manualRun->refusal($task);
+        $refusal = $this->backupTaskService->getRunRefusal($task);
         if (null !== $refusal) {
             return self::message($refusal, Response::HTTP_CONFLICT);
         }
 
-        $this->manualRun->start($task);
+        $this->backupTaskService->start($task);
 
         return self::message('Backup task initiated successfully.', Response::HTTP_ACCEPTED);
     }

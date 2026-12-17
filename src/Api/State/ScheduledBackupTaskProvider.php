@@ -8,8 +8,8 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\Api\Resource\ResourceList;
 use App\Api\Resource\ScheduledBackupTaskResource;
-use App\Api\Resource\UserDates;
-use App\Backup\UpcomingBackupTasks;
+use App\Helper\UserDateHelper;
+use App\Service\BackupTaskService;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -21,7 +21,7 @@ final readonly class ScheduledBackupTaskProvider implements ProviderInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private UpcomingBackupTasks $upcoming,
+        private BackupTaskService $backupTaskService,
         private ClockInterface $clock,
     ) {
     }
@@ -35,7 +35,7 @@ final readonly class ScheduledBackupTaskProvider implements ProviderInterface
             $upcoming['task']->getLabel(),
             ucfirst($upcoming['task']->getType()),
             $upcoming['nextRun']->format(\DateTimeInterface::ATOM),
-            mb_ucfirst(UserDates::format($upcoming['nextRun'], $user, 'EEEE, d MMMM y HH:mm')),
-        ), $this->upcoming->forUser($user, $this->clock->now())));
+            mb_ucfirst(UserDateHelper::format($upcoming['nextRun'], $user, 'EEEE, d MMMM y HH:mm')),
+        ), $this->backupTaskService->upcomingForUser($user, $this->clock->now())));
     }
 }

@@ -8,10 +8,7 @@ use App\Entity\BackupTask;
 use App\Entity\User;
 use App\Form\BackupTaskData;
 use App\Form\BackupTaskType;
-use App\Repository\BackupDestinationRepository;
-use App\Repository\RemoteServerRepository;
-use App\Repository\TaggableRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\BackupTaskService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +29,6 @@ final class CreateBackupTaskForm extends AbstractController
 {
     use ComponentWithFormTrait;
     use DefaultActionTrait;
-    use SavesBackupTask;
 
     public const int TOTAL_STEPS = 6;
 
@@ -80,8 +76,7 @@ final class CreateBackupTaskForm extends AbstractController
     private ?int $validatedThrough = null;
 
     public function __construct(
-        private readonly RemoteServerRepository $servers,
-        private readonly BackupDestinationRepository $destinations,
+        private readonly BackupTaskService $backupTaskService,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -108,7 +103,7 @@ final class CreateBackupTaskForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TaggableRepository $taggables): Response
+    public function submit(): Response
     {
         $this->validatedThrough = self::TOTAL_STEPS;
         $this->submitForm();
@@ -118,7 +113,7 @@ final class CreateBackupTaskForm extends AbstractController
             throw new \LogicException('Le formulaire rend les données de la tâche et la page demande un utilisateur connecté.');
         }
 
-        $this->save((new BackupTask())->setUser($user)->setStatus(BackupTask::STATUS_READY), $data, $entityManager, $taggables);
+        $this->backupTaskService->create($user, $data);
 
         $this->addFlash('success', $this->translator->trans('Backup task has been added.'));
 
@@ -196,11 +191,7 @@ final class CreateBackupTaskForm extends AbstractController
             throw new \LogicException('La page demande un utilisateur connecté.');
         }
 
-        $data = new BackupTaskData($user->getTimezone());
-        $data->remoteServer = $this->servers->findOneBy(['user' => $user, 'markedForDeletionAt' => null], ['id' => 'ASC']);
-        $data->backupDestination = $user->getPreferredBackupDestination() ?? $this->destinations->findOneBy(['user' => $user], ['id' => 'ASC']);
-
-        return $this->createForm(BackupTaskType::class, $data, [
+        return $this->createForm(BackupTaskType::class, $this->backupTaskService->newTaskData($user), [
             'user' => $user,
             'validation_groups' => fn (): array => \array_slice(BackupTaskData::STEPS, 0, max(0, $this->validatedThrough ?? $this->currentStep - 1)),
         ]);

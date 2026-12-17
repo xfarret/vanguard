@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
-use App\Api\Resource\UserDates;
+use App\Helper\UserDateHelper;
 use App\Entity\BackupTask;
 use App\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -27,7 +27,7 @@ final readonly class BackupExtension
     {
         $user = $this->security->getUser();
 
-        return $user instanceof User ? UserDates::localTime($task->getTimeToRunAt(), $user) : $task->getTimeToRunAt();
+        return $user instanceof User ? UserDateHelper::localTime($task->getTimeToRunAt(), $user) : $task->getTimeToRunAt();
     }
 
     #[AsTwigFunction('task_last_run')]
@@ -39,7 +39,7 @@ final readonly class BackupExtension
             return null;
         }
 
-        return UserDates::format($lastRun, $user, 'd MMMM y HH:mm');
+        return UserDateHelper::format($lastRun, $user, 'd MMMM y HH:mm');
     }
 
     /**
@@ -50,6 +50,6 @@ final readonly class BackupExtension
     {
         $user = $this->security->getUser();
 
-        return $user instanceof User ? UserDates::format($date, $user, $pattern) : $date->format(\DATE_ATOM);
+        return $user instanceof User ? UserDateHelper::format($date, $user, $pattern) : $date->format(\DATE_ATOM);
     }
 }

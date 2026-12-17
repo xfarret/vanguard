@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Twig\Components\BackupDestinations;
 
 use App\Entity\BackupDestination;
+use App\Manager\BackupDestinationManager;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,12 +24,11 @@ final class DeleteBackupDestinationForm extends AbstractController
     public BackupDestination $destination;
 
     #[LiveAction]
-    public function delete(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function delete(BackupDestinationManager $backupDestinationManager, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->destination);
 
-        $entityManager->remove($this->destination);
-        $entityManager->flush();
+        $backupDestinationManager->remove($this->destination);
 
         $this->addFlash('success', $translator->trans('Backup destination has been removed.'));
 

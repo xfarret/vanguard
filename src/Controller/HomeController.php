@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Backup\UpcomingBackupTasks;
-use App\Dashboard\DashboardStatistics;
 use App\Entity\User;
-use App\Repository\BackupTaskLogRepository;
-use App\Twig\LayoutExtension;
+use App\Service\BackupTaskService;
+use App\Service\DashboardService;
+use App\Service\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,27 +29,22 @@ final class HomeController extends AbstractController
     #[Route('/overview', name: 'overview', methods: ['GET'])]
     public function overview(
         #[CurrentUser] User $user,
-        DashboardStatistics $statistics,
-        UpcomingBackupTasks $upcoming,
-        BackupTaskLogRepository $logs,
+        UserService $userService,
+        DashboardService $dashboardService,
+        BackupTaskService $backupTaskService,
         ClockInterface $clock,
-        LayoutExtension $layout,
     ): Response {
-        if (!$layout->userResources($user)['backup_tasks']) {
+        if (!$userService->hasBackupTasks($user)) {
             return $this->render('home/get_started.html.twig');
         }
 
-        $now = $clock->now();
-        $today = $now->setTimezone(new \DateTimeZone($user->getTimezone()))->setTime(0, 0);
-        $utc = new \DateTimeZone('UTC');
-
         return $this->render('home/overview.html.twig', [
-            'backups_today' => $logs->countForUserBetween($user, $today->setTimezone($utc), $today->modify('+1 day -1 second')->setTimezone($utc))['total'],
-            'success_rate' => $statistics->successRate($user),
-            'monthly' => $statistics->backupsPerMonth($user),
-            'types' => $statistics->tasksByType($user),
-            'sizes' => $statistics->averageSizes($user),
-            'upcoming' => $upcoming->forUser($user, $now),
+            'backups_today' => $dashboardService->backupsToday($user),
+            'success_rate' => $dashboardService->successRate($user),
+            'monthly' => $dashboardService->backupsPerMonth($user),
+            'types' => $dashboardService->tasksByType($user),
+            'sizes' => $dashboardService->averageSizes($user),
+            'upcoming' => $backupTaskService->upcomingForUser($user, $clock->now()),
         ]);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
-use App\Api\Resource\UserDates;
+use App\Helper\UserDateHelper;
 use App\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Attribute\AsTwigFilter;
@@ -32,7 +32,7 @@ final readonly class DateExtension
             return '';
         }
 
-        return UserDates::format($date, $user, $pattern);
+        return UserDateHelper::format($date, $user, $pattern);
     }
 
     #[AsTwigFilter('capitalize_first')]

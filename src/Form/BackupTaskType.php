@@ -10,7 +10,7 @@ use App\Entity\NotificationStream;
 use App\Entity\RemoteServer;
 use App\Entity\Tag;
 use App\Entity\User;
-use App\Twig\NotificationStreamExtension;
+use App\Helper\NotificationStreamHelper;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -35,7 +35,6 @@ final class BackupTaskType extends AbstractType
 {
     public function __construct(
         private readonly TranslatorInterface $translator,
-        private readonly NotificationStreamExtension $streams,
     ) {
     }
 
@@ -156,7 +155,7 @@ final class BackupTaskType extends AbstractType
                 'label' => 'Notifications',
                 'class' => NotificationStream::class,
                 'query_builder' => $owned,
-                'choice_label' => fn (NotificationStream $stream): string => $stream->getLabel().'('.$this->translator->trans((string) $this->streams->label($stream->getType())).')',
+                'choice_label' => fn (NotificationStream $stream): string => $stream->getLabel().'('.$this->translator->trans((string) NotificationStreamHelper::label($stream->getType())).')',
                 'choice_translation_domain' => false,
                 'multiple' => true,
                 'expanded' => true,

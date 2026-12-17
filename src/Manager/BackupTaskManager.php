@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Manager;
+
+use App\Entity\BackupTask;
+use App\Entity\RemoteServer;
+use App\Entity\Script;
+use App\Entity\Tag;
+use App\Entity\User;
+use App\Repository\BackupTaskRepository;
+use App\Repository\TaggableRepository;
+use App\Ui\Page;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * @extends AbstractManager<BackupTask>
+ */
+final readonly class BackupTaskManager extends AbstractManager
+{
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        private BackupTaskRepository $repository,
+        private TaggableRepository $taggables,
+    ) {
+        parent::__construct($entityManager);
+    }
+
+    public function find(int $id): ?BackupTask
+    {
+        return $this->repository->find($id);
+    }
+
+    public function findOneForUser(int $id, User $user): ?BackupTask
+    {
+        return $this->repository->findOneBy(['id' => $id, 'user' => $user]);
+    }
+
+    /**
+     * @return list<BackupTask> par libellé
+     */
+    public function findForUser(User $user): array
+    {
+        return $this->repository->findBy(['user' => $user], ['label' => 'ASC']);
+    }
+
+    /**
+     * @return list<BackupTask> tâches qui ne sont pas en pause
+     */
+    public function findNotPausedForUser(User $user): array
+    {
+        return $this->repository->findBy(['user' => $user, 'pausedAt' => null], ['id' => 'ASC']);
+    }
+
+    /**
+     * @return list<BackupTask> par libellé
+     */
+    public function findForServer(RemoteServer $server): array
+    {
+        return $this->repository->findBy(['remoteServer' => $server], ['label' => 'ASC']);
+    }
+
+    /**
+     * @return list<BackupTask>
+     */
+    public function findWithScript(Script $script): array
+    {
+        return $this->repository->findWithScript($script);
+    }
+
+    public function existsForUser(User $user): bool
+    {
+        return null !== $this->repository->findOneBy(['user' => $user]);
+    }
+
+    /**
+     * @return Page<mixed>
+     */
+    public function paginateForUser(User $user, string $search, ?string $status, ?int $tagId, int $page): Page
+    {
+        return $this->repository->paginateForUser($user, $search, $status, $tagId, $page, $user->getPaginationCount());
+    }
+
+    /**
+     * @return array<string, int> type => nombre
+     */
+    public function countByTypeForUser(User $user): array
+    {
+        return $this->repository->countByTypeForUser($user);
+    }
+
+    public function isAnotherTaskRunningOnSameServer(BackupTask $task): bool
+    {
+        return $this->repository->isAnotherTaskRunningOnSameServer($task);
+    }
+
+    /**
+     * @return list<Tag>
+     */
+    public function tagsOf(BackupTask $task): array
+    {
+        return $this->taggables->tagsOf($task);
+    }
+
+    /**
+     * La tâche doit déjà avoir un identifiant.
+     *
+     * @param iterable<Tag> $tags
+     */
+    public function syncTags(BackupTask $task, iterable $tags): void
+    {
+        $this->taggables->sync($task, $tags);
+    }
+}

@@ -6,10 +6,8 @@ namespace App\Controller;
 
 use App\Entity\NotificationStream;
 use App\Entity\User;
-use App\Repository\BackupTaskNotificationStreamRepository;
-use App\Repository\NotificationStreamRepository;
+use App\Manager\NotificationStreamManager;
 use App\Security\OwnerVoter;
-use App\Ui\Page;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -23,19 +21,14 @@ final class NotificationStreamController extends AbstractController
     #[Route('', name: 'notification-streams.index', methods: ['GET'])]
     public function index(
         #[CurrentUser] User $user,
-        NotificationStreamRepository $streams,
-        BackupTaskNotificationStreamRepository $links,
+        NotificationStreamManager $notificationStreamManager,
         #[MapQueryParameter(name: 'notification-streams')] int $page = 1,
     ): Response {
-        $query = $streams->createQueryBuilder('s')
-            ->andWhere('s.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('s.id', \SortDirection::Descending);
-        $streamsPage = Page::fromQuery($query, $page, $user->getPaginationCount(), 'notification-streams');
+        $streamsPage = $notificationStreamManager->paginateForUser($user, $page);
 
         return $this->render('notification_streams/index.html.twig', [
             'streams' => $streamsPage,
-            'usage' => $links->countTasksPerStream(array_values(array_filter($streamsPage->items, static fn (mixed $stream): bool => $stream instanceof NotificationStream))),
+            'usage' => $notificationStreamManager->countTasksPerStream(array_values(array_filter($streamsPage->items, static fn (mixed $stream): bool => $stream instanceof NotificationStream))),
         ]);
     }
 

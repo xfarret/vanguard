@@ -18,6 +18,7 @@ use App\Api\State\RunBackupTaskProcessor;
 use App\Api\ValidationErrorFormat;
 use App\Entity\BackupTask;
 use App\Entity\User;
+use App\Helper\UserDateHelper;
 
 /**
  * Écarts voulus avec BackupTaskResource de Laravel, qui renvoyait toujours 0 et null :
@@ -101,7 +102,7 @@ final readonly class BackupTaskResource
             [
                 'frequency' => $task->getFrequency(),
                 'scheduled_utc_time' => $task->getTimeToRunAt(),
-                'scheduled_local_time' => UserDates::localTime($task->getTimeToRunAt(), $viewer),
+                'scheduled_local_time' => UserDateHelper::localTime($task->getTimeToRunAt(), $viewer),
                 'custom_cron' => $task->getCustomCronExpression(),
             ],
             [
@@ -112,7 +113,7 @@ final readonly class BackupTaskResource
             \count($task->getNotificationStreams()),
             $task->getStatus(),
             null !== $task->getEncryptionPassword(),
-            null !== $lastRun ? UserDates::format($lastRun, $viewer, 'd MMMM y HH:mm') : null,
+            null !== $lastRun ? UserDateHelper::format($lastRun, $viewer, 'd MMMM y HH:mm') : null,
             ApiDate::iso($lastRun),
             ApiDate::raw($task->getPausedAt()),
             ApiDate::iso($task->getCreatedAt()),

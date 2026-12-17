@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Command;
 
 use App\Command\GenerateSshKeyCommand;
+use App\Service\VanguardService;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -60,7 +62,7 @@ final class GenerateSshKeyCommandTest extends TestCase
 
     private function generate(string $passphrase): int
     {
-        $command = new GenerateSshKeyCommand($this->directory.'/key', $passphrase, 'https://vanguard.test/');
+        $command = new GenerateSshKeyCommand(new VanguardService($this->directory.'/key', $passphrase, 'https://vanguard.test/', '', false, new MockClock()));
 
         return $command(new SymfonyStyle(new ArrayInput([]), $this->output));
     }

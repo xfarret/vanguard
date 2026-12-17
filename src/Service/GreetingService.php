@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Dashboard;
+namespace App\Service;
 
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Attribute\AsTwigFunction;
 
 /**
  * Salutation du tableau de bord selon l'heure ou le jour férié (GreetingService de Laravel).
  */
-final readonly class Greeting
+readonly class GreetingService
 {
     private const array HOLIDAYS = [
         '01-01' => 'Happy New Year',
@@ -27,8 +26,7 @@ final readonly class Greeting
     ) {
     }
 
-    #[AsTwigFunction('greeting')]
-    public function auto(string $timezone = 'UTC'): string
+    public function greeting(string $timezone = 'UTC'): string
     {
         $now = $this->clock->now()->setTimezone(new \DateTimeZone($timezone));
         $hour = (int) $now->format('G');

@@ -6,9 +6,8 @@ namespace App\Controller;
 
 use App\Entity\Tag;
 use App\Entity\User;
-use App\Repository\TagRepository;
+use App\Manager\TagManager;
 use App\Security\OwnerVoter;
-use App\Ui\Page;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -20,16 +19,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class TagController extends AbstractController
 {
     #[Route('', name: 'tags.index', methods: ['GET'])]
-    public function index(#[CurrentUser] User $user, TagRepository $tags, #[MapQueryParameter(name: 'tags')] int $page = 1): Response
+    public function index(#[CurrentUser] User $user, TagManager $tagManager, #[MapQueryParameter(name: 'tags')] int $page = 1): Response
     {
-        $query = $tags->createQueryBuilder('t')
-            ->andWhere('t.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('t.createdAt', \SortDirection::Descending)
-            ->addOrderBy('t.id', \SortDirection::Descending);
-
         return $this->render('tags/index.html.twig', [
-            'tags' => Page::fromQuery($query, $page, $user->getPaginationCount(), 'tags'),
+            'tags' => $tagManager->paginateForUser($user, $page),
         ]);
     }
 

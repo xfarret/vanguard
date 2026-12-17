@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form;
 
-use App\Backup\LocalSchedule;
+use App\Helper\ScheduleHelper;
 use App\Entity\BackupDestination;
 use App\Entity\BackupTask;
 use App\Entity\NotificationStream;
@@ -160,7 +160,7 @@ final class BackupTaskData
 
         $time = $task->getTimeToRunAt();
         if (null !== $time && 1 === preg_match('/^\d{1,2}:\d{2}$/', $time)) {
-            $local = LocalSchedule::fromUtc($time, $task->getWeeklyDay(), $timezone, Clock::get()->now());
+            $local = ScheduleHelper::fromUtc($time, $task->getWeeklyDay(), $timezone, Clock::get()->now());
             $data->timeToRun = $local['time'];
             $data->weeklyDay = $local['weekday'] ?? $data->weeklyDay;
         } else {
@@ -203,7 +203,7 @@ final class BackupTaskData
         }
 
         $weekly = BackupTask::FREQUENCY_WEEKLY === $this->frequency;
-        $utc = LocalSchedule::toUtc($this->timeToRun, $weekly ? $this->weeklyDay : null, $this->timezone, Clock::get()->now());
+        $utc = ScheduleHelper::toUtc($this->timeToRun, $weekly ? $this->weeklyDay : null, $this->timezone, Clock::get()->now());
 
         return $task->setFrequency($this->frequency)
             ->setTimeToRunAt($utc['time'])

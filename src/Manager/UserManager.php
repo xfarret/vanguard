@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Manager;
+
+use App\Entity\User;
+use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * @extends AbstractManager<User>
+ */
+final readonly class UserManager extends AbstractManager
+{
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        private UserRepository $repository,
+    ) {
+        parent::__construct($entityManager);
+    }
+
+    public function findOneByEmail(string $email): ?User
+    {
+        return $this->repository->findOneBy(['email' => $email]);
+    }
+}

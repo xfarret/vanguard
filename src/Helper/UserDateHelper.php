@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Api\Resource;
+namespace App\Helper;
 
 use App\Entity\User;
 
@@ -10,7 +10,7 @@ use App\Entity\User;
  * Dates affichées dans la langue et le fuseau de l'utilisateur, comme les isoFormat() de
  * Carbon dans Laravel (mêmes noms de mois et de jours, venus du CLDR).
  */
-final class UserDates
+final class UserDateHelper
 {
     public static function format(\DateTimeInterface $date, User $user, string $pattern): string
     {

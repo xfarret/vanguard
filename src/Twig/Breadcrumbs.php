@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\User;
-use App\Repository\BackupTaskRepository;
+use App\Service\UserService;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -61,7 +61,7 @@ final readonly class Breadcrumbs
         private UrlGeneratorInterface $urlGenerator,
         private TranslatorInterface $translator,
         private Security $security,
-        private BackupTaskRepository $tasks,
+        private UserService $userService,
     ) {
     }
 
@@ -97,7 +97,7 @@ final readonly class Breadcrumbs
     private function overview(): array
     {
         $user = $this->security->getUser();
-        $hasTasks = $user instanceof User && null !== $this->tasks->findOneBy(['user' => $user]);
+        $hasTasks = $user instanceof User && $this->userService->hasBackupTasks($user);
 
         return [
             'title' => $this->translator->trans($hasTasks ? 'Overview' : 'Steps to Get Started'),

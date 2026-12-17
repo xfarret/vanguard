@@ -8,9 +8,8 @@ use App\Entity\BackupTask;
 use App\Entity\User;
 use App\Form\BackupTaskData;
 use App\Form\BackupTaskType;
-use App\Repository\TaggableRepository;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\BackupTaskService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,18 +25,17 @@ final class UpdateBackupTaskForm extends AbstractController
 {
     use ComponentWithFormTrait;
     use DefaultActionTrait;
-    use SavesBackupTask;
 
     #[LiveProp]
     public BackupTask $task;
 
     public function __construct(
-        private readonly TaggableRepository $taggables,
+        private readonly BackupTaskService $backupTaskService,
     ) {
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function submit(TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->task);
 
@@ -46,7 +44,7 @@ final class UpdateBackupTaskForm extends AbstractController
         if (!$data instanceof BackupTaskData) {
             throw new \LogicException('Le formulaire rend les données de la tâche.');
         }
-        $this->save($this->task, $data, $entityManager, $this->taggables);
+        $this->backupTaskService->update($this->task, $data);
 
         $this->addFlash('success', $translator->trans('Backup task details saved.'));
 
@@ -63,7 +61,7 @@ final class UpdateBackupTaskForm extends AbstractController
             throw new \LogicException('La page demande un utilisateur connecté.');
         }
 
-        return $this->createForm(BackupTaskType::class, BackupTaskData::fromEntity($this->task, $user->getTimezone(), $this->taggables->tagsOf($this->task)), [
+        return $this->createForm(BackupTaskType::class, $this->backupTaskService->taskData($this->task, $user), [
             'user' => $user,
             'editing' => true,
             'validation_groups' => BackupTaskData::STEPS,

@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Backup\ManualRun;
-use App\Repository\BackupTaskRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\BackupTaskManager;
+use App\Service\BackupTaskService;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,10 +23,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class TriggerRunWebhookController
 {
     public function __construct(
-        private ManualRun $manualRun,
-        private BackupTaskRepository $tasks,
-        private EntityManagerInterface $entityManager,
-        private ClockInterface $clock,
+        private BackupTaskService $backupTaskService,
+        private BackupTaskManager $backupTaskManager,
         private LoggerInterface $logger,
         #[Autowire(service: 'limiter.backup_task_webhook')]
         private RateLimiterFactoryInterface $limiter,
@@ -41,7 +37,7 @@ final readonly class TriggerRunWebhookController
     #[Route('/webhooks/backup-tasks/{backupTask}/run', name: 'webhooks.backup-tasks.run', requirements: ['backupTask' => '\d+'], methods: ['POST'])]
     public function __invoke(Request $request, int $backupTask): JsonResponse
     {
-        $backupTask = $this->tasks->find($backupTask);
+        $backupTask = $this->backupTaskManager->find($backupTask);
         if (null === $backupTask) {
             return new JsonResponse(['message' => 'Record not found.'], Response::HTTP_NOT_FOUND);
         }
@@ -58,14 +54,12 @@ final readonly class TriggerRunWebhookController
             return new JsonResponse(['message' => 'Too many requests. Please try again later.'], Response::HTTP_TOO_MANY_REQUESTS);
         }
 
-        $refusal = $this->manualRun->refusal($backupTask);
+        $refusal = $this->backupTaskService->getRunRefusal($backupTask);
         if (null !== $refusal) {
             return new JsonResponse(['message' => $refusal], Response::HTTP_CONFLICT);
         }
 
-        $this->manualRun->start($backupTask);
-        $backupTask->setRunWebhookLastUsedAt($this->clock->now());
-        $this->entityManager->flush();
+        $this->backupTaskService->startFromWebhook($backupTask);
 
         return new JsonResponse(['message' => 'Backup task initiated successfully.'], Response::HTTP_ACCEPTED);
     }

@@ -6,6 +6,9 @@ namespace App\Repository;
 
 use App\Entity\BackupTask;
 use App\Entity\Script;
+use App\Entity\Taggable;
+use App\Entity\User;
+use App\Ui\Page;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -112,5 +115,53 @@ class BackupTaskRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Tâches d'un utilisateur, épinglées d'abord, filtrées par libellé, statut et tag.
+     *
+     * @return Page<mixed>
+     */
+    public function paginateForUser(User $user, string $search, ?string $status, ?int $tagId, int $page, int $perPage): Page
+    {
+        $query = $this->createQueryBuilder('t')
+            ->addSelect('CASE WHEN t.favouritedAt IS NULL THEN 1 ELSE 0 END AS HIDDEN unpinned')
+            ->andWhere('t.user = :user')
+            ->setParameter('user', $user)
+            ->orderBy('unpinned', 'ASC')
+            ->addOrderBy('t.favouritedAt', 'DESC')
+            ->addOrderBy('t.id', 'DESC');
+        if (null !== $tagId) {
+            $query->andWhere('EXISTS (SELECT 1 FROM '.Taggable::class.' link WHERE link.taggableType = :taggableType AND link.taggableId = t.id AND IDENTITY(link.tag) = :tag)')
+                ->setParameter('taggableType', Taggable::TYPE_BACKUP_TASK)
+                ->setParameter('tag', $tagId);
+        }
+        if (null !== $status) {
+            $query->andWhere('t.status = :status')->setParameter('status', $status);
+        }
+        if ('' !== $search) {
+            $query->andWhere('LOWER(t.label) LIKE :search')->setParameter('search', '%'.mb_strtolower($search).'%');
+        }
+
+        return Page::fromQuery($query, $page, $perPage, 'backup-tasks');
+    }
+
+    /**
+     * Nombre de tâches de chaque type (backupTasksCountByType).
+     *
+     * @return array<string, int> type => nombre
+     */
+    public function countByTypeForUser(User $user): array
+    {
+        /** @var list<array{type: string, count: int|string}> $rows */
+        $rows = $this->createQueryBuilder('t')
+            ->select('t.type', 'COUNT(t.id) AS count')
+            ->andWhere('t.user = :user')
+            ->setParameter('user', $user)
+            ->groupBy('t.type')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column(array_map(static fn (array $row): array => ['type' => $row['type'], 'count' => (int) $row['count']], $rows), 'count', 'type');
     }
 }

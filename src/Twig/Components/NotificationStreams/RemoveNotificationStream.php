@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Twig\Components\NotificationStreams;
 
 use App\Entity\NotificationStream;
+use App\Manager\NotificationStreamManager;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,12 +24,11 @@ final class RemoveNotificationStream extends AbstractController
     public NotificationStream $stream;
 
     #[LiveAction]
-    public function delete(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function delete(NotificationStreamManager $notificationStreamManager, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->stream);
 
-        $entityManager->remove($this->stream);
-        $entityManager->flush();
+        $notificationStreamManager->remove($this->stream);
         $this->addFlash('success', $translator->trans('Notification stream has been removed.'));
 
         return $this->redirectToRoute('notification-streams.index');

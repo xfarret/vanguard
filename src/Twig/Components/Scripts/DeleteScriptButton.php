@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Twig\Components\Scripts;
 
 use App\Entity\Script;
+use App\Manager\ScriptManager;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,12 +24,11 @@ final class DeleteScriptButton extends AbstractController
     public Script $script;
 
     #[LiveAction]
-    public function delete(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function delete(ScriptManager $scriptManager, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->script);
 
-        $entityManager->remove($this->script);
-        $entityManager->flush();
+        $scriptManager->remove($this->script);
         $this->addFlash('success', $translator->trans('The script has been removed.'));
 
         return $this->redirectToRoute('scripts.index');

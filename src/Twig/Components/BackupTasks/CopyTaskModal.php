@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace App\Twig\Components\BackupTasks;
 
-use App\Backup\LocalSchedule;
 use App\Entity\BackupTask;
 use App\Entity\User;
-use App\Repository\BackupTaskRepository;
-use App\Repository\TaggableRepository;
+use App\Manager\BackupTaskManager;
+use App\Service\BackupTaskService;
 use App\Twig\Components\Toasts;
 use App\Validator\UniqueRunTimePerServer;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -54,8 +51,8 @@ final class CopyTaskModal
 
     public function __construct(
         private readonly Security $security,
-        private readonly BackupTaskRepository $tasks,
-        private readonly ClockInterface $clock,
+        private readonly BackupTaskManager $backupTaskManager,
+        private readonly BackupTaskService $backupTaskService,
     ) {
     }
 
@@ -64,7 +61,7 @@ final class CopyTaskModal
      */
     public function getTasks(): array
     {
-        return $this->tasks->findBy(['user' => $this->user()], ['label' => 'ASC']);
+        return $this->backupTaskManager->findForUser($this->user());
     }
 
     /**
@@ -81,15 +78,11 @@ final class CopyTaskModal
         if (null === $task) {
             return;
         }
-        $this->frequency = $task->getFrequency() ?? BackupTask::FREQUENCY_DAILY;
-        $time = $task->getTimeToRunAt();
-        $this->timeToRun = null !== $time && 1 === preg_match('/^\d{1,2}:\d{2}$/', $time)
-            ? LocalSchedule::fromUtc($time, null, $this->user()->getTimezone(), $this->clock->now())['time']
-            : '00:00';
+        ['frequency' => $this->frequency, 'time' => $this->timeToRun] = $this->backupTaskService->localSchedule($task, $this->user());
     }
 
     #[LiveAction]
-    public function copy(EntityManagerInterface $entityManager, TaggableRepository $taggables, TranslatorInterface $translator): void
+    public function copy(TranslatorInterface $translator): void
     {
         $this->validate();
         $original = $this->selectedTask();
@@ -97,13 +90,7 @@ final class CopyTaskModal
             throw new \LogicException('La validation garantit une tâche de l\'utilisateur.');
         }
 
-        $copy = $this->scheduledCopy($original);
-        $entityManager->persist($copy);
-        foreach ($original->getNotificationStreams() as $stream) {
-            $copy->addNotificationStream($stream);
-        }
-        $entityManager->flush();
-        $taggables->sync($copy, $taggables->tagsOf($original));
+        $this->backupTaskService->saveCopy($this->buildCopy($original), $original);
 
         $this->taskId = null;
         $this->newLabel = null;
@@ -131,39 +118,20 @@ final class CopyTaskModal
             return;
         }
 
-        $violations = $context->getValidator()->validate($this->scheduledCopy($original), new UniqueRunTimePerServer());
+        $violations = $context->getValidator()->validate($this->buildCopy($original), new UniqueRunTimePerServer());
         foreach ($violations as $violation) {
             $context->buildViolation((string) $violation->getMessage())->atPath('timeToRun')->addViolation();
         }
     }
 
-    /**
-     * Un jour hebdomadaire est repris de la tâche copiée, sinon celui d'aujourd'hui.
-     */
-    private function scheduledCopy(BackupTask $original): BackupTask
+    private function buildCopy(BackupTask $original): BackupTask
     {
-        $timezone = $this->user()->getTimezone();
-        $now = $this->clock->now();
-        $weekday = null;
-        if (BackupTask::FREQUENCY_WEEKLY === $this->frequency) {
-            $originalTime = $original->getTimeToRunAt();
-            $weekday = null !== $original->getWeeklyDay() && null !== $originalTime
-                ? LocalSchedule::fromUtc($originalTime, $original->getWeeklyDay(), $timezone, $now)['weekday']
-                : (int) $now->setTimezone(new \DateTimeZone($timezone))->format('w');
-        }
-        $utc = LocalSchedule::toUtc($this->timeToRun, $weekday, $timezone, $now);
-
-        return $original->copy()
-            ->setLabel(null !== $this->newLabel && '' !== $this->newLabel ? $this->newLabel : $original->getLabel().' (Copy)')
-            ->setFrequency($this->frequency)
-            ->setTimeToRunAt($utc['time'])
-            ->setWeeklyDay($utc['weekday'])
-            ->setCustomCronExpression(null);
+        return $this->backupTaskService->buildCopy($original, $this->user(), $this->newLabel, $this->frequency, $this->timeToRun);
     }
 
     private function selectedTask(): ?BackupTask
     {
-        return null === $this->taskId ? null : $this->tasks->findOneBy(['id' => $this->taskId, 'user' => $this->user()]);
+        return null === $this->taskId ? null : $this->backupTaskManager->findOneForUser($this->taskId, $this->user());
     }
 
     private function user(): User

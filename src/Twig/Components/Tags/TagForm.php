@@ -7,8 +7,8 @@ namespace App\Twig\Components\Tags;
 use App\Entity\Tag;
 use App\Entity\User;
 use App\Form\TagType;
+use App\Manager\TagManager;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +35,7 @@ final class TagForm extends AbstractController
     public ?Tag $tag = null;
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function submit(TagManager $tagManager, TranslatorInterface $translator): Response
     {
         if (null !== $this->tag) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->tag);
@@ -49,9 +49,9 @@ final class TagForm extends AbstractController
         }
 
         if (null === $this->tag) {
-            $entityManager->persist($tag->setUser($user));
+            $tag->setUser($user);
         }
-        $entityManager->flush();
+        $tagManager->save($tag);
 
         $message = null === $this->tag ? 'The tag :label has been added.' : 'The tag :label has been updated.';
         $this->addFlash('success', $translator->trans($message, [':label' => $tag->getLabel()]));

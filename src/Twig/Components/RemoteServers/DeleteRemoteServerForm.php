@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace App\Twig\Components\RemoteServers;
 
 use App\Entity\RemoteServer;
-use App\Message\RemoveRemoteServer;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\RemoteServerService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -31,13 +28,11 @@ final class DeleteRemoteServerForm extends AbstractController
     public RemoteServer $server;
 
     #[LiveAction]
-    public function delete(EntityManagerInterface $entityManager, MessageBusInterface $bus, ClockInterface $clock, TranslatorInterface $translator): Response
+    public function delete(RemoteServerService $remoteServerService, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->server);
 
-        $this->server->setMarkedForDeletionAt($clock->now());
-        $entityManager->flush();
-        $bus->dispatch(new RemoveRemoteServer((int) $this->server->getId()));
+        $remoteServerService->markForDeletion($this->server);
 
         $this->addFlash('success', $translator->trans('Remote server will be removed shortly.'));
 

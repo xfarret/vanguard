@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Dashboard;
+namespace App\Tests\Unit\Service;
 
-use App\Dashboard\Greeting;
+use App\Service\GreetingService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -13,7 +13,7 @@ use Symfony\Component\Translation\IdentityTranslator;
 /**
  * Unit/Services/GreetingTest de Laravel.
  */
-final class GreetingTest extends TestCase
+final class GreetingServiceTest extends TestCase
 {
     /**
      * @return iterable<string, array{string, string, string}>
@@ -36,8 +36,8 @@ final class GreetingTest extends TestCase
     #[DataProvider('provideGreetings')]
     public function testItGreetsByTimeOfDayOrHoliday(string $now, string $timezone, string $expected): void
     {
-        $greeting = new Greeting(new MockClock($now, 'UTC'), new IdentityTranslator());
+        $greeting = new GreetingService(new MockClock($now, 'UTC'), new IdentityTranslator());
 
-        self::assertSame($expected, $greeting->auto($timezone));
+        self::assertSame($expected, $greeting->greeting($timezone));
     }
 }

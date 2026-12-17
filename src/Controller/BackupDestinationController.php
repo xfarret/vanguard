@@ -6,9 +6,8 @@ namespace App\Controller;
 
 use App\Entity\BackupDestination;
 use App\Entity\User;
-use App\Repository\BackupDestinationRepository;
+use App\Manager\BackupDestinationManager;
 use App\Security\OwnerVoter;
-use App\Ui\Page;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -20,16 +19,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class BackupDestinationController extends AbstractController
 {
     #[Route('', name: 'backup-destinations.index', methods: ['GET'])]
-    public function index(#[CurrentUser] User $user, BackupDestinationRepository $destinations, #[MapQueryParameter(name: 'backup-destinations')] int $page = 1): Response
+    public function index(#[CurrentUser] User $user, BackupDestinationManager $backupDestinationManager, #[MapQueryParameter(name: 'backup-destinations')] int $page = 1): Response
     {
-        $query = $destinations->createQueryBuilder('d')
-            ->andWhere('d.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('d.createdAt', \SortDirection::Descending)
-            ->addOrderBy('d.id', \SortDirection::Descending);
-
         return $this->render('backup_destinations/index.html.twig', [
-            'destinations' => Page::fromQuery($query, $page, $user->getPaginationCount(), 'backup-destinations'),
+            'destinations' => $backupDestinationManager->paginateForUser($user, $page),
         ]);
     }
 

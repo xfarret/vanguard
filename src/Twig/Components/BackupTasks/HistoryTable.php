@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Twig\Components\BackupTasks;
 
-use App\Entity\BackupTaskLog;
 use App\Entity\User;
-use App\Repository\BackupTaskLogRepository;
+use App\Manager\BackupTaskLogManager;
 use App\Security\OwnerVoter;
 use App\Twig\Components\Toasts;
 use App\Ui\Page;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -41,7 +38,7 @@ final class HistoryTable
 
     public function __construct(
         private readonly Security $security,
-        private readonly BackupTaskLogRepository $logs,
+        private readonly BackupTaskLogManager $backupTaskLogManager,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -56,54 +53,32 @@ final class HistoryTable
      */
     public function getPage(): Page
     {
-        return Page::fromQuery($this->finishedLogs(), $this->pageNumber, self::PER_PAGE, 'backup-task-logs');
+        return $this->backupTaskLogManager->paginateFinishedForUser($this->user(), $this->pageNumber, self::PER_PAGE);
     }
 
     public function hasLogs(): bool
     {
-        return (int) $this->userLogs()->select('COUNT(l.id)')->getQuery()->getSingleScalarResult() > 0;
+        return $this->backupTaskLogManager->existsForUser($this->user());
     }
 
     #[LiveAction]
-    public function delete(#[LiveArg] int $id, EntityManagerInterface $entityManager): void
+    public function delete(#[LiveArg] int $id): void
     {
-        $log = $this->logs->find($id);
-        if (!$log instanceof BackupTaskLog || !$this->security->isGranted(OwnerVoter::FORCE_DELETE, $log->getBackupTask())) {
+        $log = $this->backupTaskLogManager->find($id);
+        if (null === $log || !$this->security->isGranted(OwnerVoter::FORCE_DELETE, $log->getBackupTask())) {
             throw new AccessDeniedException();
         }
-        $entityManager->remove($log);
-        $entityManager->flush();
+        $this->backupTaskLogManager->remove($log);
         $this->toast('success', $this->translator->trans('Backup task log has been removed.'));
     }
 
     #[LiveAction]
     public function clearAll(): void
     {
-        $ids = array_column($this->userLogs()->select('l.id')->getQuery()->getScalarResult(), 'id');
-        if ([] !== $ids) {
-            $this->logs->createQueryBuilder('l')->delete()->where('l.id IN (:ids)')->setParameter('ids', $ids)->getQuery()->execute();
-        }
+        $this->backupTaskLogManager->removeAllForUser($this->user());
         $this->pageNumber = 1;
         $this->dispatchBrowserEvent('close-modal', ['name' => 'clear-all-backup-task-logs']);
         $this->toast('success', $this->translator->trans('All your backup task logs have been removed.'));
-    }
-
-    private function finishedLogs(): QueryBuilder
-    {
-        return $this->userLogs()
-            ->addSelect('t', 'd')
-            ->join('t.backupDestination', 'd')
-            ->andWhere('l.finishedAt IS NOT NULL')
-            ->orderBy('l.createdAt', 'DESC')
-            ->addOrderBy('l.id', 'DESC');
-    }
-
-    private function userLogs(): QueryBuilder
-    {
-        return $this->logs->createQueryBuilder('l')
-            ->join('l.backupTask', 't')
-            ->andWhere('t.user = :user')
-            ->setParameter('user', $this->user());
     }
 
     private function user(): User

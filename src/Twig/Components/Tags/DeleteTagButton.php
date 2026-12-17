@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Twig\Components\Tags;
 
 use App\Entity\Tag;
+use App\Manager\TagManager;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,12 +24,11 @@ final class DeleteTagButton extends AbstractController
     public Tag $tag;
 
     #[LiveAction]
-    public function delete(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function delete(TagManager $tagManager, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->tag);
 
-        $entityManager->remove($this->tag);
-        $entityManager->flush();
+        $tagManager->remove($this->tag);
         $this->addFlash('success', $translator->trans('The tag has been removed.'));
 
         return $this->redirectToRoute('tags.index');

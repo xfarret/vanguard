@@ -4,18 +4,13 @@ declare(strict_types=1);
 
 namespace App\Twig\Components\RemoteServers;
 
-use App\BackupEngine\ConnectionChecker;
-use App\BackupEngine\Exception\BackupException;
-use App\BackupEngine\Model\ServerSettings;
-use App\Entity\RemoteServer;
 use App\Entity\User;
 use App\Form\RemoteServerData;
 use App\Form\RemoteServerType;
+use App\Service\RemoteServerService;
+use App\Service\VanguardService;
 use App\Twig\Components\Toasts;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -45,9 +40,8 @@ final class CreateRemoteServerForm extends AbstractController
     public string $connectionError = '';
 
     public function __construct(
-        private readonly ConnectionChecker $checker,
-        #[Autowire('%env(resolve:SSH_PRIVATE_KEY_PATH)%.pub')]
-        private readonly string $publicKeyPath,
+        private readonly RemoteServerService $remoteServerService,
+        private readonly VanguardService $vanguardService,
     ) {
     }
 
@@ -56,9 +50,7 @@ final class CreateRemoteServerForm extends AbstractController
      */
     public function getOurPublicKey(): ?string
     {
-        $key = is_file($this->publicKeyPath) ? file_get_contents($this->publicKeyPath) : false;
-
-        return false === $key ? null : \sprintf("mkdir -p ~/.ssh && echo '%s' >> ~/.ssh/authorized_keys", trim($key));
+        return $this->vanguardService->getAuthorizeKeyCommand();
     }
 
     #[LiveAction]
@@ -77,7 +69,7 @@ final class CreateRemoteServerForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, ClockInterface $clock, TranslatorInterface $translator): void
+    public function submit(TranslatorInterface $translator): void
     {
         $this->submitForm();
         $data = $this->getForm()->getData();
@@ -87,38 +79,17 @@ final class CreateRemoteServerForm extends AbstractController
         }
 
         $this->showingConnectionView = true;
-        $this->canConnectToRemoteServer = $this->connectionAttempt($data);
-        if (!$this->canConnectToRemoteServer) {
+        $error = $this->remoteServerService->testConnection($data);
+        $this->canConnectToRemoteServer = null === $error;
+        if (null !== $error) {
+            $this->connectionError = $error;
+
             return;
         }
 
-        $server = $data->applyTo((new RemoteServer())->setUser($user))
-            ->setConnectivityStatus(RemoteServer::STATUS_ONLINE)
-            ->setLastConnectedAt($clock->now());
-        $entityManager->persist($server);
-        $entityManager->flush();
+        $this->remoteServerService->create($data, $user);
 
         $this->toast('success', $translator->trans('Remote server has been added.'));
-    }
-
-    /**
-     * Sans utilisateur ni port SSH, la connexion n'est pas testée, comme dans Laravel.
-     */
-    private function connectionAttempt(RemoteServerData $data): bool
-    {
-        if (null === $data->port || null === $data->username || '' === $data->username) {
-            return true;
-        }
-
-        try {
-            $this->checker->checkServer(new ServerSettings($data->ipAddress, $data->port, $data->username));
-
-            return true;
-        } catch (BackupException $exception) {
-            $this->connectionError = $exception->getMessage();
-
-            return false;
-        }
     }
 
     /**

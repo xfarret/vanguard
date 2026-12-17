@@ -9,10 +9,9 @@ use App\Entity\User;
 use App\Form\NotificationStreamData;
 use App\Form\NotificationStreamType;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\NotificationStreamService;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,7 +66,7 @@ final class NotificationStreamForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, ClockInterface $clock, TranslatorInterface $translator): Response
+    public function submit(NotificationStreamService $notificationStreamService, TranslatorInterface $translator): Response
     {
         if (null !== $this->stream) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->stream);
@@ -80,12 +79,7 @@ final class NotificationStreamForm extends AbstractController
             throw new \LogicException('Le formulaire rend les données du flux et la page demande un utilisateur connecté.');
         }
 
-        if (null === $this->stream) {
-            $entityManager->persist($data->applyTo((new NotificationStream())->setUser($user), $clock));
-        } else {
-            $data->applyTo($this->stream, $clock);
-        }
-        $entityManager->flush();
+        $notificationStreamService->save($data, $this->stream, $user);
 
         $this->addFlash('success', $translator->trans(null === $this->stream ? 'Notification stream has been added.' : 'Notification stream has been updated.'));
 

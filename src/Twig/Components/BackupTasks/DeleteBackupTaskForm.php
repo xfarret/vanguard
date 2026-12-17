@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Twig\Components\BackupTasks;
 
 use App\Entity\BackupTask;
+use App\Manager\BackupTaskManager;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,12 +24,11 @@ final class DeleteBackupTaskForm extends AbstractController
     public BackupTask $task;
 
     #[LiveAction]
-    public function delete(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function delete(BackupTaskManager $backupTaskManager, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->task);
 
-        $entityManager->remove($this->task);
-        $entityManager->flush();
+        $backupTaskManager->remove($this->task);
 
         $this->addFlash('success', $translator->trans('Backup task has been removed.'));
 

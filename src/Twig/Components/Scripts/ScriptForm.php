@@ -8,9 +8,9 @@ use App\Entity\BackupTask;
 use App\Entity\Script;
 use App\Entity\User;
 use App\Form\ScriptType;
-use App\Repository\BackupTaskRepository;
+use App\Manager\BackupTaskManager;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\ScriptService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,7 +48,8 @@ final class ScriptForm extends AbstractController
     public ?Script $script = null;
 
     public function __construct(
-        private readonly BackupTaskRepository $tasks,
+        private readonly BackupTaskManager $backupTaskManager,
+        private readonly ScriptService $scriptService,
     ) {
     }
 
@@ -61,20 +62,11 @@ final class ScriptForm extends AbstractController
     }
 
     /**
-     * Scripts déjà rattachés à chaque tâche, par type, pour prévenir qu'ils seront remplacés.
-     *
      * @return array<int, array<string, string>> identifiant de la tâche => type => libellé
      */
     public function getExistingAssociations(): array
     {
-        $associations = [];
-        foreach ($this->tasks->findBy(['user' => $this->currentUser()]) as $task) {
-            foreach ($task->getScripts() as $script) {
-                $associations[(int) $task->getId()][$script->getType()] ??= $script->getLabel();
-            }
-        }
-
-        return $associations;
+        return $this->scriptService->existingAssociations($this->currentUser());
     }
 
     public function getSelectedType(): string
@@ -85,7 +77,7 @@ final class ScriptForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function submit(TranslatorInterface $translator): Response
     {
         if (null !== $this->script) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->script);
@@ -99,26 +91,10 @@ final class ScriptForm extends AbstractController
         }
 
         if (null === $this->script) {
-            $entityManager->persist($script->setUser($this->currentUser()));
-        } else {
-            foreach ($this->tasks->findWithScript($script) as $task) {
-                $task->removeScript($script);
-            }
+            $script->setUser($this->currentUser());
         }
-
         $selected = $form->get('backupTasks')->getData();
-        foreach (is_iterable($selected) ? $selected : [] as $task) {
-            if (!$task instanceof BackupTask) {
-                continue;
-            }
-            foreach ($task->getScripts() as $existing) {
-                if ($existing->getType() === $script->getType()) {
-                    $task->removeScript($existing);
-                }
-            }
-            $task->addScript($script);
-        }
-        $entityManager->flush();
+        $this->scriptService->save($script, array_filter(is_iterable($selected) ? iterator_to_array($selected) : [], static fn (mixed $task): bool => $task instanceof BackupTask));
 
         $message = null === $this->script ? 'The script :label has been added.' : 'The script :label has been updated.';
         $this->addFlash('success', $translator->trans($message, [':label' => $script->getLabel()]));
@@ -133,7 +109,7 @@ final class ScriptForm extends AbstractController
     {
         return $this->createForm(ScriptType::class, $this->script ?? (new Script())->setType(Script::TYPE_PRESCRIPT), [
             'user' => $this->currentUser(),
-            'backup_tasks' => null === $this->script ? [] : $this->tasks->findWithScript($this->script),
+            'backup_tasks' => null === $this->script ? [] : $this->backupTaskManager->findWithScript($this->script),
         ]);
     }
 

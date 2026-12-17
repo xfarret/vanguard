@@ -6,10 +6,9 @@ namespace App\Twig\Components\BackupTasks;
 
 use App\Entity\BackupTask;
 use App\Entity\Tag;
-use App\Entity\Taggable;
 use App\Entity\User;
-use App\Repository\BackupTaskRepository;
-use App\Repository\TagRepository;
+use App\Manager\BackupTaskManager;
+use App\Manager\TagManager;
 use App\Twig\Components\Toasts;
 use App\Ui\Page;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -46,8 +45,8 @@ final class TaskTable
     public int $pageNumber = 1;
 
     public function __construct(
-        private readonly BackupTaskRepository $tasks,
-        private readonly TagRepository $tagRepository,
+        private readonly BackupTaskManager $backupTaskManager,
+        private readonly TagManager $tagManager,
         private readonly Security $security,
     ) {
     }
@@ -77,7 +76,7 @@ final class TaskTable
 
     public function hasTasks(): bool
     {
-        return $this->tasks->count(['user' => $this->user()]) > 0;
+        return $this->backupTaskManager->existsForUser($this->user());
     }
 
     public function hasFilters(): bool
@@ -90,7 +89,7 @@ final class TaskTable
      */
     public function getTags(): array
     {
-        return $this->tagRepository->findBy(['user' => $this->user()], ['label' => 'ASC']);
+        return $this->tagManager->findForUser($this->user());
     }
 
     public function getSelectedTagLabel(): string
@@ -109,27 +108,9 @@ final class TaskTable
      */
     public function getPage(): Page
     {
-        $user = $this->user();
-        $query = $this->tasks->createQueryBuilder('t')
-            ->addSelect('CASE WHEN t.favouritedAt IS NULL THEN 1 ELSE 0 END AS HIDDEN unpinned')
-            ->andWhere('t.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('unpinned', 'ASC')
-            ->addOrderBy('t.favouritedAt', 'DESC')
-            ->addOrderBy('t.id', 'DESC');
-        if (null !== $this->selectedTag) {
-            $query->andWhere('EXISTS (SELECT 1 FROM '.Taggable::class.' link WHERE link.taggableType = :taggableType AND link.taggableId = t.id AND IDENTITY(link.tag) = :tag)')
-                ->setParameter('taggableType', Taggable::TYPE_BACKUP_TASK)
-                ->setParameter('tag', $this->selectedTag);
-        }
-        if (\in_array($this->status, self::STATUSES, true)) {
-            $query->andWhere('t.status = :status')->setParameter('status', $this->status);
-        }
-        if ('' !== $this->search) {
-            $query->andWhere('LOWER(t.label) LIKE :search')->setParameter('search', '%'.mb_strtolower($this->search).'%');
-        }
+        $status = \in_array($this->status, self::STATUSES, true) ? $this->status : null;
 
-        return Page::fromQuery($query, $this->pageNumber, $user->getPaginationCount(), 'backup-tasks');
+        return $this->backupTaskManager->paginateForUser($this->user(), $this->search, $status, $this->selectedTag, $this->pageNumber);
     }
 
     /**

@@ -7,7 +7,9 @@ namespace App\Repository;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskLog;
 use App\Entity\User;
+use App\Ui\Page;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -82,5 +84,80 @@ class BackupTaskLogRepository extends ServiceEntityRepository
         }
 
         return $last;
+    }
+
+    public function findLatestForTask(BackupTask $task): ?BackupTaskLog
+    {
+        return $this->findOneBy(['backupTask' => $task], ['createdAt' => 'DESC', 'id' => 'DESC']);
+    }
+
+    /**
+     * Journaux terminés des tâches d'un utilisateur, du plus récent au plus ancien.
+     *
+     * @return Page<mixed>
+     */
+    public function paginateFinishedForUser(User $user, int $page, int $perPage): Page
+    {
+        $query = $this->forUser($user)
+            ->addSelect('t', 'd')
+            ->join('t.backupDestination', 'd')
+            ->andWhere('l.finishedAt IS NOT NULL')
+            ->orderBy('l.createdAt', 'DESC')
+            ->addOrderBy('l.id', 'DESC');
+
+        return Page::fromQuery($query, $page, $perPage, 'backup-task-logs');
+    }
+
+    public function countForUser(User $user): int
+    {
+        return (int) $this->forUser($user)->select('COUNT(l.id)')->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Le DQL DELETE n'accepte pas de jointure : les identifiants sont lus d'abord.
+     */
+    public function deleteAllForUser(User $user): void
+    {
+        $ids = array_column($this->forUser($user)->select('l.id')->getQuery()->getScalarResult(), 'id');
+        if ([] !== $ids) {
+            $this->createQueryBuilder('l')->delete()->where('l.id IN (:ids)')->setParameter('ids', $ids)->getQuery()->execute();
+        }
+    }
+
+    /**
+     * Sauvegardes et sauvegardes réussies de chaque mois entre deux dates
+     * (getBackupSuccessRateData).
+     *
+     * @return list<array{month: string, total: int, successful: int}> mois au format AAAA-MM
+     */
+    public function countPerMonthForUser(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(<<<'SQL'
+            SELECT DATE_TRUNC('month', l.created_at)::date AS month, COUNT(*) AS total,
+                SUM(CASE WHEN l.successful_at IS NOT NULL THEN 1 ELSE 0 END) AS successful
+            FROM backup_task_logs l
+            JOIN backup_tasks t ON t.id = l.backup_task_id
+            WHERE t.user_id = :user AND l.created_at BETWEEN :start AND :end
+            GROUP BY month
+            ORDER BY month
+            SQL, [
+            'user' => $user->getId(),
+            'start' => $start->format('Y-m-d H:i:s'),
+            'end' => $end->format('Y-m-d H:i:s'),
+        ]);
+
+        return array_map(static fn (array $row): array => [
+            'month' => substr((string) $row['month'], 0, 7),
+            'total' => (int) $row['total'],
+            'successful' => (int) $row['successful'],
+        ], $rows);
+    }
+
+    private function forUser(User $user): QueryBuilder
+    {
+        return $this->createQueryBuilder('l')
+            ->join('l.backupTask', 't')
+            ->andWhere('t.user = :user')
+            ->setParameter('user', $user);
     }
 }

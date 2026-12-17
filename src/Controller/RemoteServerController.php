@@ -6,9 +6,8 @@ namespace App\Controller;
 
 use App\Entity\RemoteServer;
 use App\Entity\User;
-use App\Repository\RemoteServerRepository;
+use App\Manager\RemoteServerManager;
 use App\Security\OwnerVoter;
-use App\Ui\Page;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -19,17 +18,10 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class RemoteServerController extends AbstractController
 {
     #[Route('', name: 'remote-servers.index', methods: ['GET'])]
-    public function index(#[CurrentUser] User $user, RemoteServerRepository $servers, #[MapQueryParameter(name: 'remote-servers')] int $page = 1): Response
+    public function index(#[CurrentUser] User $user, RemoteServerManager $remoteServerManager, #[MapQueryParameter(name: 'remote-servers')] int $page = 1): Response
     {
-        $query = $servers->createQueryBuilder('s')
-            ->andWhere('s.user = :user')
-            ->andWhere('s.markedForDeletionAt IS NULL')
-            ->setParameter('user', $user)
-            ->orderBy('s.createdAt', \SortDirection::Descending)
-            ->addOrderBy('s.id', \SortDirection::Descending);
-
         return $this->render('remote_servers/index.html.twig', [
-            'servers' => Page::fromQuery($query, $page, $user->getPaginationCount(), 'remote-servers'),
+            'servers' => $remoteServerManager->paginateForUser($user, $page),
         ]);
     }
 

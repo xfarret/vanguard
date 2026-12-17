@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Twig\Components\BackupDestinations;
 
-use App\Connection\ConnectionChecks;
 use App\Entity\BackupDestination;
-use App\Message\CheckBackupDestinationConnection;
 use App\Security\OwnerVoter;
+use App\Service\BackupDestinationService;
 use App\Twig\Components\Toasts;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -35,26 +32,23 @@ final class DestinationRow
 
     public function __construct(
         private readonly AuthorizationCheckerInterface $authorization,
+        private readonly BackupDestinationService $backupDestinationService,
     ) {
     }
 
     public function canCheckConnection(): bool
     {
-        return ConnectionChecks::supportsBackupDestination($this->destination);
+        return $this->backupDestinationService->canCheckConnection($this->destination);
     }
 
     #[LiveAction]
-    public function checkConnection(EntityManagerInterface $entityManager, MessageBusInterface $bus, TranslatorInterface $translator): void
+    public function checkConnection(TranslatorInterface $translator): void
     {
         if (!$this->authorization->isGranted(OwnerVoter::VIEW, $this->destination)) {
             throw new AccessDeniedException();
         }
 
-        $this->destination->setStatus(BackupDestination::STATUS_CHECKING);
-        $entityManager->flush();
-        if ($this->canCheckConnection()) {
-            $bus->dispatch(new CheckBackupDestinationConnection((int) $this->destination->getId()));
-        }
+        $this->backupDestinationService->checkConnection($this->destination);
         $this->toast('info', $translator->trans('Performing a connectivity check.'));
     }
 

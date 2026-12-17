@@ -9,9 +9,9 @@ use App\Entity\User;
 use App\Form\BackupDestinationData;
 use App\Form\BackupDestinationType;
 use App\Security\OwnerVoter;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\BackupDestinationService;
+use App\Service\VanguardService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -35,8 +35,8 @@ final class BackupDestinationForm extends AbstractController
     public ?BackupDestination $destination = null;
 
     public function __construct(
-        #[Autowire('%env(resolve:SSH_PRIVATE_KEY_PATH)%.pub')]
-        private readonly string $publicKeyPath,
+        private readonly VanguardService $vanguardService,
+        private readonly BackupDestinationService $backupDestinationService,
     ) {
     }
 
@@ -52,13 +52,11 @@ final class BackupDestinationForm extends AbstractController
      */
     public function getAuthorizeKeyCommand(): ?string
     {
-        $key = is_file($this->publicKeyPath) ? file_get_contents($this->publicKeyPath) : false;
-
-        return false === $key ? null : \sprintf("mkdir -p ~/.ssh && echo '%s' >> ~/.ssh/authorized_keys", trim($key));
+        return $this->vanguardService->getAuthorizeKeyCommand();
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function submit(TranslatorInterface $translator): Response
     {
         if (null !== $this->destination) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->destination);
@@ -71,14 +69,8 @@ final class BackupDestinationForm extends AbstractController
             throw new \LogicException('Le formulaire rend les données de la destination et la page demande un utilisateur connecté.');
         }
 
-        if (null === $this->destination) {
-            $entityManager->persist($data->applyTo((new BackupDestination())->setUser($user)));
-            $message = 'Backup destination has been added.';
-        } else {
-            $data->applyTo($this->destination);
-            $message = 'Backup destination has been updated.';
-        }
-        $entityManager->flush();
+        $message = null === $this->destination ? 'Backup destination has been added.' : 'Backup destination has been updated.';
+        $this->backupDestinationService->save($data, $this->destination, $user);
 
         $this->addFlash('success', $translator->trans($message));
 

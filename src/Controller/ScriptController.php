@@ -6,9 +6,8 @@ namespace App\Controller;
 
 use App\Entity\Script;
 use App\Entity\User;
-use App\Repository\ScriptRepository;
+use App\Manager\ScriptManager;
 use App\Security\OwnerVoter;
-use App\Ui\Page;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -20,15 +19,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ScriptController extends AbstractController
 {
     #[Route('', name: 'scripts.index', methods: ['GET'])]
-    public function index(#[CurrentUser] User $user, ScriptRepository $scripts, #[MapQueryParameter(name: 'scripts')] int $page = 1): Response
+    public function index(#[CurrentUser] User $user, ScriptManager $scriptManager, #[MapQueryParameter(name: 'scripts')] int $page = 1): Response
     {
-        $query = $scripts->createQueryBuilder('s')
-            ->andWhere('s.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('s.createdAt', \SortDirection::Descending);
-
         return $this->render('scripts/index.html.twig', [
-            'scripts' => Page::fromQuery($query, $page, $user->getPaginationCount(), 'scripts'),
+            'scripts' => $scriptManager->paginateForUser($user, $page),
         ]);
     }
 
