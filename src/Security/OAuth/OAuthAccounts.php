@@ -45,11 +45,14 @@ final readonly class OAuthAccounts
             return [$user, $name.' account successfully linked and authenticated.'];
         }
 
+        if (null === $profile->email) {
+            throw new \UnexpectedValueException(\sprintf('The %s profile has no verified email address.', $name));
+        }
         $ip = $this->requestStack->getMainRequest()?->getClientIp();
         $user = new User()
             // Socialite ne donnait que le nom : un profil sans nom échouait dans Laravel.
-            ->setName($profile->name ?? (string) $profile->email)
-            ->setEmail((string) $profile->email)
+            ->setName($profile->name ?? $profile->email)
+            ->setEmail($profile->email)
             ->setRegistrationIp($ip);
         $this->entityManager->persist($user);
         $this->link($user, $profile);

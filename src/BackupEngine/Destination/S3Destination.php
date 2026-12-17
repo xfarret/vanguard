@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\BackupEngine\Destination;
 
 use App\BackupEngine\Ssh\SftpClient;
-use Aws\S3\S3Client;
-use GuzzleHttp\Psr7\Utils;
+use AsyncAws\S3\S3Client;
+use AsyncAws\S3\ValueObject\AwsObject;
+use AsyncAws\S3\ValueObject\CompletedMultipartUpload;
+use AsyncAws\S3\ValueObject\CompletedPart;
 use Psr\Log\LoggerInterface;
 
 /**
  * Destination S3. Le fichier est lu par morceaux sur le serveur sauvegardé et envoyé en
  * « multipart upload » : il ne transite jamais en entier par la mémoire ni par le disque.
+ *
+ * Les réponses d'async-aws sont lues à la demande : resolve() force l'appel et lève
+ * l'erreur éventuelle à cet endroit.
  */
 final readonly class S3Destination implements Destination
 {
@@ -33,18 +38,20 @@ final readonly class S3Destination implements Destination
 
     public function listFiles(string $pattern): array
     {
-        $result = $this->client->listObjects(['Bucket' => $this->bucket]);
-        /** @var list<array{Key: string, LastModified: \DateTimeInterface}> $contents */
-        $contents = $result['Contents'] ?? [];
-        $files = array_filter($contents, static fn (array $file): bool => self::matchesPattern($file['Key'], $pattern));
-        usort($files, static fn (array $a, array $b): int => $b['LastModified'] <=> $a['LastModified']);
+        $files = [];
+        foreach ($this->client->listObjectsV2(['Bucket' => $this->bucket])->getContents() as $object) {
+            if (self::matchesPattern((string) $object->getKey(), $pattern)) {
+                $files[] = $object;
+            }
+        }
+        usort($files, static fn (AwsObject $a, AwsObject $b): int => $b->getLastModified() <=> $a->getLastModified());
 
-        return array_map(static fn (array $file): string => $file['Key'], $files);
+        return array_map(static fn (AwsObject $file): string => (string) $file->getKey(), $files);
     }
 
     public function deleteFile(string $filePath): void
     {
-        $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $filePath]);
+        $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $filePath])->resolve();
     }
 
     public function upload(SftpClient $source, string $remotePath, string $fileName, ?string $storagePath): bool
@@ -61,34 +68,34 @@ final readonly class S3Destination implements Destination
             return false;
         }
         if (0 === $fileSize) {
-            $this->client->putObject(['Bucket' => $this->bucket, 'Key' => $key, 'Body' => '']);
+            $this->client->putObject(['Bucket' => $this->bucket, 'Key' => $key, 'Body' => ''])->resolve();
 
             return true;
         }
 
         $partSize = self::partSize($fileSize);
         $partCount = (int) ceil($fileSize / $partSize);
-        $uploadId = (string) $this->client->createMultipartUpload(['Bucket' => $this->bucket, 'Key' => $key])['UploadId'];
+        $uploadId = (string) $this->client->createMultipartUpload(['Bucket' => $this->bucket, 'Key' => $key])->getUploadId();
         $this->logger->info('Multipart upload to S3 started.', ['key' => $key, 'file_size' => $fileSize, 'part_size' => $partSize, 'parts' => $partCount]);
         $parts = [];
         try {
             for ($partNumber = 1; $partNumber <= $partCount; ++$partNumber) {
                 $offset = ($partNumber - 1) * $partSize;
-                $parts[] = [
+                $parts[] = new CompletedPart([
                     'PartNumber' => $partNumber,
                     'ETag' => $this->uploadPart($source, $remotePath, $key, $uploadId, $partNumber, $offset, min($partSize, $fileSize - $offset)),
-                ];
+                ]);
             }
             $this->client->completeMultipartUpload([
                 'Bucket' => $this->bucket,
                 'Key' => $key,
                 'UploadId' => $uploadId,
-                'MultipartUpload' => ['Parts' => $parts],
-            ]);
+                'MultipartUpload' => new CompletedMultipartUpload(['Parts' => $parts]),
+            ])->resolve();
         } catch (\Throwable $throwable) {
             $this->logger->error('Multipart upload to S3 failed, aborting it.', ['key' => $key, 'error' => $throwable->getMessage()]);
             try {
-                $this->client->abortMultipartUpload(['Bucket' => $this->bucket, 'Key' => $key, 'UploadId' => $uploadId]);
+                $this->client->abortMultipartUpload(['Bucket' => $this->bucket, 'Key' => $key, 'UploadId' => $uploadId])->resolve();
             } catch (\Throwable $abortError) {
                 $this->logger->warning('Aborting the multipart upload to S3 failed.', ['key' => $key, 'error' => $abortError->getMessage()]);
             }
@@ -126,10 +133,10 @@ final readonly class S3Destination implements Destination
                     'Key' => $key,
                     'UploadId' => $uploadId,
                     'PartNumber' => $partNumber,
-                    'Body' => Utils::streamFor($body),
+                    'Body' => $body,
                 ]);
 
-                return (string) $result['ETag'];
+                return (string) $result->getEtag();
             } catch (\Throwable $throwable) {
                 if ($attempt >= $this->attempts) {
                     throw new \RuntimeException(\sprintf('Part %d failed after %d attempts: %s', $partNumber, $this->attempts, $throwable->getMessage()), 0, $throwable);

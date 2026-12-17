@@ -39,10 +39,12 @@ final class DefaultDestinationFactoryTest extends TestCase
         $settings = new DestinationSettings(DestinationSettings::TYPE_CUSTOM_S3, 'Garage', 'key', 'secret', 'bucket', s3Endpoint: 'http://garage:3900', s3PathStyleEndpoint: true);
 
         self::assertInstanceOf(S3Destination::class, $factory->create($settings, new FakeSftpClient(), null));
-        $client = $factory->s3Client($settings);
-        self::assertSame('us-east-1', $client->getRegion());
-        self::assertSame('http://garage:3900', (string) $client->getEndpoint());
-        self::assertSame('eu-west-3', $factory->s3Client(new DestinationSettings(DestinationSettings::TYPE_S3, 'AWS', 'key', 'secret', 'bucket', 'eu-west-3'))->getRegion());
+        $configuration = $factory->s3Client($settings)->getConfiguration();
+        self::assertSame('us-east-1', $configuration->get('region'));
+        self::assertSame('http://garage:3900', $configuration->get('endpoint'));
+        self::assertSame('true', $configuration->get('pathStyleEndpoint'));
+        self::assertSame('key', $configuration->get('accessKeyId'));
+        self::assertSame('eu-west-3', $factory->s3Client(new DestinationSettings(DestinationSettings::TYPE_S3, 'AWS', 'key', 'secret', 'bucket', 'eu-west-3'))->getConfiguration()->get('region'));
     }
 
     public function testItWritesLocalBackupsOnTheBackedUpServer(): void

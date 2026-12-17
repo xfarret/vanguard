@@ -6,7 +6,7 @@ namespace App\Security;
 
 use App\Security\OAuth\OAuthAccounts;
 use App\Security\OAuth\OAuthProviders;
-use KnpU\OAuth2ClientBundle\Exception\InvalidStateException;
+use App\Security\OAuth\InvalidStateException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -49,6 +49,7 @@ final class OAuthAuthenticator extends AbstractAuthenticator
         $provider = $request->attributes->getString('provider');
         try {
             $profile = $this->providers->fetchProfile($provider);
+            [$user, $message] = $this->accounts->userFor($profile);
         } catch (InvalidStateException $exception) {
             throw new OAuthException(OAuthProviders::NAMES[$provider].' connection was cancelled or invalid. Please try again if you want to connect your account.', previous: $exception);
         } catch (\Exception $exception) {
@@ -57,7 +58,6 @@ final class OAuthAuthenticator extends AbstractAuthenticator
             throw new OAuthException('An error occurred while connecting to '.OAuthProviders::NAMES[$provider].'. Please try again later.', previous: $exception);
         }
 
-        [$user, $message] = $this->accounts->userFor($profile);
         $request->attributes->set(self::MESSAGE_ATTRIBUTE, $message);
 
         return new SelfValidatingPassport(new UserBadge($user->getUserIdentifier(), static fn () => $user));
