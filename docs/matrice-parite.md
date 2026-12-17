@@ -132,7 +132,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Profile/Api/UserAPITest.php` | 8 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
 | [x] | `Feature/Profile/ApiTokenManagerTest.php` | 21 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/ApiTokenTest` |
 | [ ] | `Feature/Profile/AuditLogsTest.php` | 2 | Interface (profil) | 7 | À réécrire |  |
-| [ ] | `Feature/Profile/ConnectionsTest.php` | 12 | Sécurité / Interface | 5, 7 | À réécrire |  |
+| [x] | `Feature/Profile/ConnectionsTest.php` | 12 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/ConnectionsTest` |
 | — | `Feature/Profile/ExperimentsTest.php` | 11 | Profil | — | Non porté | page Experiments abandonnée |
 | [ ] | `Feature/Profile/HelpPageTest.php` | 2 | Interface (profil) | 7 | À réécrire |  |
 | [x] | `Feature/Profile/MFATest.php` | 11 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/TwoFactorTest` |

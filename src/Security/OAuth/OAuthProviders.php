@@ -11,6 +11,7 @@ use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Provider\GithubResourceOwner;
 use League\OAuth2\Client\Token\AccessToken;
 use Stevenmaguire\OAuth2\Client\Provider\BitbucketResourceOwner;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
@@ -30,9 +31,44 @@ final readonly class OAuthProviders
         'bitbucket' => 'Bitbucket',
     ];
 
+    /**
+     * @param array<string, array{string, string}> $credentials identifiant et secret de chaque fournisseur
+     */
     public function __construct(
         private ClientRegistry $clients,
+        #[Autowire([
+            'github' => ['%env(GITHUB_CLIENT_ID)%', '%env(GITHUB_CLIENT_SECRET)%'],
+            'gitlab' => ['%env(GITLAB_CLIENT_ID)%', '%env(GITLAB_CLIENT_SECRET)%'],
+            'bitbucket' => ['%env(BITBUCKET_CLIENT_ID)%', '%env(BITBUCKET_CLIENT_SECRET)%'],
+        ])]
+        private array $credentials,
     ) {
+    }
+
+    /**
+     * Fournisseurs dont l'identifiant et le secret sont renseignés, comme les tests
+     * config('services.github.client_id') de Laravel.
+     *
+     * @return list<string>
+     */
+    public function configured(): array
+    {
+        return array_keys(array_filter($this->credentials, static fn (array $credentials): bool => '' !== $credentials[0] && '' !== $credentials[1]));
+    }
+
+    /**
+     * Nouveau jeton à partir du jeton de rafraîchissement (refreshToken() de Socialite).
+     *
+     * @throws IdentityProviderException si le fournisseur refuse le jeton
+     */
+    public function refreshToken(string $provider, string $refreshToken): AccessToken
+    {
+        $token = $this->clients->getClient($provider)->getOAuth2Provider()->getAccessToken('refresh_token', ['refresh_token' => $refreshToken]);
+        if (!$token instanceof AccessToken) {
+            throw new \UnexpectedValueException('Unexpected access token type.');
+        }
+
+        return $token;
     }
 
     public function redirect(string $provider): RedirectResponse
