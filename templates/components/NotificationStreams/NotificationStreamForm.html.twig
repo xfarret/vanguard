@@ -1,0 +1,37 @@
+{# Composant x-notification-stream-form de Laravel. Dans les blocs des composants imbriqués,
+   « this » désigne ces composants : les valeurs sont lues avant. #}
+{% set value_input_type = this.valueInputType %}
+{% set selected_type = this.selectedType %}
+{% set telegram_bot_id = this.telegramBotId %}
+<div {{ attributes }}>
+    <twig:FormWrapper :title="'Notification Stream'|trans" :description="'Add or update a Notification Stream.'|trans" icon="hugeicons:notification-02">
+        {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'submit', novalidate: 'novalidate'}}) }}
+            <div class="mt-4 flex flex-col space-y-4 md:flex-row md:space-x-6 md:space-y-0">
+                <div class="w-full md:w-3/6">{{ form_label(form.label) }}{{ form_widget(form.label) }}{{ form_errors(form.label) }}</div>
+                <div class="w-full md:w-3/6">{{ form_label(form.type) }}{{ form_widget(form.type) }}{{ form_errors(form.type) }}</div>
+            </div>
+            {{ form_row(form.value, {type: value_input_type}) }}
+            {% if selected_type == 'telegram' and form.value.vars.value is empty and telegram_bot_id %}
+                <div class="mt-4" data-controller="telegram-login" data-telegram-login-bot-id-value="{{ telegram_bot_id }}"
+                    data-telegram-login-messages-value="{{ {
+                        failed: 'Authorization failed! Please try again.'|trans,
+                        error: 'Something went wrong! Please try again later.'|trans,
+                        missing: 'Something went wrong! Please reload the page and try again.'|trans,
+                    }|json_encode }}">
+                    <twig:PrimaryButton type="button" centered data-action="telegram-login#loadData">{{ 'Get my Telegram ID'|trans }}</twig:PrimaryButton>
+                </div>
+            {% endif %}
+            {% if form.additionalFieldOne is defined %}
+                {{ form_row(form.additionalFieldOne) }}
+            {% endif %}
+            <div class="mt-6">
+                <twig:FormSection>{{ 'Notifications'|trans }}</twig:FormSection>
+                <div class="mb-16 mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    {{ form_row(form.successNotification, {attr: {'aria-label': 'Notify on successful backups'|trans}}) }}
+                    {{ form_row(form.failedNotification, {attr: {'aria-label': 'Notify on failed backups'|trans}}) }}
+                </div>
+            </div>
+            <twig:FormActions :cancelUrl="path('notification-streams.index')" :label="stream ? 'Save changes' : 'Save'" />
+        {{ form_end(form) }}
+    </twig:FormWrapper>
+</div>

@@ -1,0 +1,10 @@
+{% extends 'layouts/account.html.twig' %}
+
+{% block page_title %}{{ (stream is defined ? 'Update Notification Stream' : 'Create Notification Stream')|trans }}{% endblock %}
+
+{% block account_content %}
+    <twig:NotificationStreams:NotificationStreamForm :stream="stream ?? null" />
+    {% if stream is defined %}
+        <twig:NotificationStreams:RemoveNotificationStream :stream="stream" />
+    {% endif %}
+{% endblock %}

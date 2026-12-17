@@ -78,3 +78,24 @@
         </p>
     {%- endif -%}
 {%- endblock form_help -%}
+
+{# Composant x-toggle de Laravel, sans JavaScript : la case cochée est cachée derrière l'interrupteur. #}
+{%- block toggle_row -%}
+    <div class="flex flex-col">
+        <div class="flex items-center justify-between">
+            {{- form_label(form, null, {label_attr: {class: 'mr-3'}}) -}}
+            {{- form_widget(form) -}}
+        </div>
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock toggle_row -%}
+
+{%- block toggle_widget -%}
+    {%- set attr = attr|merge({class: 'peer sr-only', role: 'switch'}) -%}
+    <label class="relative inline-flex cursor-pointer items-center">
+        <input type="checkbox" {{ block('widget_attributes') }}{% if value is defined %} value="{{ value }}"{% endif %}{% if checked %} checked="checked"{% endif %} />
+        <span class="relative inline-flex h-7 w-12 flex-shrink-0 rounded-full border-2 border-transparent bg-gray-200 transition-colors duration-200 ease-in-out peer-checked:bg-gray-950 peer-focus:ring-2 peer-focus:ring-gray-500 peer-focus:ring-offset-2 dark:bg-gray-600 dark:peer-checked:bg-white dark:peer-focus:ring-offset-gray-800"></span>
+        <span class="pointer-events-none absolute left-0.5 top-0.5 inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out peer-checked:translate-x-5 dark:bg-gray-950"></span>
+    </label>
+{%- endblock toggle_widget -%}

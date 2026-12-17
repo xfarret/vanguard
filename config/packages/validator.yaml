@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema.json
-#validation:
-    # Enables validator auto-mapping support.
-    # For instance, basic validation constraints will be inferred from Doctrine's metadata.
-    #auto_mapping:
-    #    App\Entity\: []
+# Les messages de validation sont ceux de Laravel, traduits avec les autres textes de
+# l'interface (translations/messages.*.json). Le domaine « validators » de Symfony
+# remplacerait certains d'entre eux, comme « Please enter a valid email address. ».
+validation:
+    translation_domain: messages
