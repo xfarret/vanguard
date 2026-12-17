@@ -1,5 +1,9 @@
 # Isolation du moteur de sauvegarde, destiné à devenir un bundle : il ne dépend d'aucune
 # autre classe de l'application.
+#
+# Découpage de l'interface : les contrôleurs et les composants Live appellent les
+# Services et les Managers, jamais un Repository, l'EntityManager ou une extension Twig.
+# Les extensions Twig délèguent elles aussi aux Services et aux Helpers.
 deptrac:
     paths:
         - ./src
@@ -8,6 +12,27 @@ deptrac:
           collectors:
               - type: directory
                 value: src/BackupEngine/.*
+        - name: Controller
+          collectors:
+              - type: directory
+                value: src/(Controller|Twig/Components)/.*
+        - name: TwigExtension
+          collectors:
+              - type: bool
+                must:
+                    - type: directory
+                      value: src/Twig/.*
+                must_not:
+                    - type: directory
+                      value: src/Twig/Components/.*
+        - name: Repository
+          collectors:
+              - type: directory
+                value: src/Repository/.*
+        - name: Doctrine
+          collectors:
+              - type: classLike
+                value: ^Doctrine\\ORM\\(EntityManagerInterface|QueryBuilder)$
         - name: Application
           collectors:
               - type: bool
@@ -16,8 +41,17 @@ deptrac:
                       value: src/.*
                 must_not:
                     - type: directory
-                      value: src/BackupEngine/.*
+                      value: src/(BackupEngine|Controller|Twig|Repository)/.*
     ruleset:
         BackupEngine: ~
+        Controller:
+            - Application
+        TwigExtension:
+            - Application
+        Repository:
+            - Application
+            - Doctrine
         Application:
             - BackupEngine
+            - Repository
+            - Doctrine

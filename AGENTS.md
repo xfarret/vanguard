@@ -22,6 +22,21 @@ that the port behaves the same way. Never modify it, and never modify the
 `src/BackupEngine/` must not depend on any other class of `App\`, so that it
 can become a bundle. Deptrac checks this rule.
 
+The application code is split this way:
+
+- `src/Service/`: the business functions (`BackupTaskService::start()`,
+  `UserService::register()`...). A service reads and writes through managers.
+- `src/Manager/`: the link with the repositories, one manager per entity. A
+  manager extends `AbstractManager` (`save()`, `remove()`, `flush()`) and calls
+  its repository for the reads.
+- `src/Repository/`: the Doctrine queries, and nothing else.
+- `src/Helper/`: utility classes with static methods only, without
+  dependencies (`UserDateHelper`, `ScheduleHelper`...).
+- Controllers and Live components (`src/Twig/Components/`) are glue code: they
+  call services and managers, never a repository, the `EntityManager` or a Twig
+  extension. Twig extensions delegate to services and helpers. Deptrac checks
+  these rules.
+
 Run the local services with `docker compose up -d --wait`, then use the Symfony
 CLI (`symfony serve -d`, `symfony console`). The web server listens on port 8010.
 
