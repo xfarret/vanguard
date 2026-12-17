@@ -110,6 +110,11 @@ final readonly class BackupTaskManager extends AbstractManager
         $this->taggables->sync($task, $tags);
     }
 
+    public function countCreatedForUserSince(User $user, \DateTimeImmutable $since): int
+    {
+        return $this->repository->countCreatedForUserSince($user, $since);
+    }
+
     public function countPausedForUser(User $user): int
     {
         return $this->repository->countPausedForUser($user);

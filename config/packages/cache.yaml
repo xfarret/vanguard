@@ -5,3 +5,14 @@ cache:
     # (rattrapage des échéances manquées) et à l'orchestrateur.
     app: cache.adapter.redis
     default_redis_provider: '%env(REDIS_URL)%'
+    pools:
+        # Bilan de l'année de chaque utilisateur (Cache::put() « for ages » dans Laravel).
+        cache.year_in_review:
+            adapter: cache.app
+
+when@test:
+    cache:
+        pools:
+            # Redis est partagé avec l'environnement de développement.
+            cache.year_in_review:
+                adapter: cache.adapter.array

@@ -139,7 +139,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Profile/ProfileTest.php` | 26 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/ProfileTest`. Les tests des méthodes privées (langue, options de pagination) vérifient le rendu |
 | [x] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/QuietModeTest` |
 | [x] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/SessionsTest`. Le test du pilote de session « file » devient le test de l'avertissement, toujours affiché |
-| [ ] | `Feature/Profile/YearInReviewTest.php` | 3 | Interface | 7 | À réécrire | « Year in review » gardé |
+| [x] | `Feature/Profile/YearInReviewTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/Profile/YearInReviewTest` |
 | [x] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `ConnectionCheckerTest`, `tests/Integration/Service/Connection/ConnectionCheckServiceTest` |
 | [x] | `Feature/RemoteServers/Api/RemoteServersAPITest.php` | 20 | API | 6 | À réécrire | `tests/Api/RemoteServerApiTest` |
 | [x] | `Feature/RemoteServers/Commands/VerifyConnectionToRemoteServersCommandTest.php` | 2 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Service/Connection/ConnectionCheckServiceTest` |
@@ -189,7 +189,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Unit/Services/Backup/Tasks/FileBackupTaskTest.php` | 8 | Moteur | 2 | À réécrire | `BackupEngineTest`, `tests/Integration/BackupEngine/BackupEngineIntegrationTest` |
 | [x] | `Unit/Services/Backup/Traits/BackupHelpersTest.php` | 9 | Moteur | 2 | À réécrire | `Destination/*Test` (relances). Plus de fichier temporaire : la destination SFTP envoie par morceaux |
 | [x] | `Unit/Services/GreetingTest.php` | 9 | Interface | 7 | À réécrire | GreetingServiceTest |
-| [ ] | `Unit/Services/YearInReviewTest.php` | 4 | Interface | 7 | À réécrire | « Year in review » gardé |
+| [x] | `Unit/Services/YearInReviewTest.php` | 4 | Interface | 7 | À réécrire | `tests/Unit/Service/VanguardServiceTest` |
 
 ## Fichiers d'aide aux tests
 

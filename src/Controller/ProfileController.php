@@ -57,6 +57,22 @@ final class ProfileController extends AbstractController
         return $this->render('profile/sessions.html.twig');
     }
 
+    /**
+     * Bilan de l'année, ouvert du 1er décembre au 1er janvier quand YEAR_IN_REVIEW est actif
+     * (YearInReviewPage de Laravel).
+     */
+    #[Route('/profile/year-in-review', name: 'profile.year-in-review', methods: ['GET'])]
+    public function yearInReview(VanguardService $vanguardService): Response
+    {
+        if (!$vanguardService->yearInReviewActive()) {
+            $this->addFlash('error', 'Sorry! You cannot view your Year in Review at this time. Please check back later.');
+
+            return $this->redirectToRoute('profile');
+        }
+
+        return $this->render('profile/year_in_review.html.twig');
+    }
+
     #[Route('/profile/help', name: 'profile.help', methods: ['GET'])]
     public function help(VanguardService $vanguardService): Response
     {

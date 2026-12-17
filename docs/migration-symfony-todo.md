@@ -405,7 +405,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - [x] **Flux de notification** (7) : CRUD, envoi de test
 - [x] **Scripts** (8) : CRUD, rattachement aux tâches
 - [x] **Tags** (5) : CRUD
-- [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review ». Fait : compte, mot de passe et suppression du compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, mode silencieux, aide (`ProfileController`, composants `Profile:*`, `TwoFactorService`, `ApiTokenService`, `OAuthAccounts`, `AuditLogService`, `QuietModeService`). Reste : « Year in review »
+- [x] **Profil** (8) : compte, mot de passe et suppression du compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, mode silencieux, aide, « Year in review » (`ProfileController`, composants `Profile:*`, `TwoFactorService`, `ApiTokenService`, `OAuthAccounts`, `AuditLogService`, `QuietModeService`, `YearInReviewService`). `PendingPagesController` est supprimé : toutes les pages sont portées
 - [x] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse) : `AdminController`, composants `Admin:UserRow` et `Admin:IpChecker`, `InstanceService`
 - [x] **Divers** : génération des clés SSH (`GenerateSshKeysButton`, bandeau des clés manquantes)
 - [x] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js) : `StatisticsController`, `StatisticsService`
@@ -431,7 +431,8 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - la page des détails de l'instance remplace « Laravel Components » par « Symfony Components » : version de Symfony et workers Messenger, repérés par le processus `messenger:consume` comme Laravel repérait Horizon. Pas d'indicateur Pulse. La configuration SMTP montre l'hôte, le port et le schéma de `MAILER_DSN`, au lieu de l'hôte, du port et du chiffrement. ;
 - le vérificateur d'IP garde ses résultats jusqu'à la recherche suivante, même si l'adresse ou le type change entre-temps. L'URL ne suit pas la recherche : une adresse dans l'URL (`/admin/ip-checker/{ip}`) lance toujours la recherche au chargement. Les durées (« 5 days ago ») sont en anglais, sans les traductions de Carbon ;
 - dans la liste des utilisateurs, chaque ligne porte ses trois modales (suspension, levée, historique) et se redessine seule après une action, au lieu de recharger toute la table. La suspension ne supprime pas les sessions (voir l'étape 5). Une date de fin invalide est refusée avec « This value is not a valid date. » ;
-- le journal d'audit s'exporte par un lien vers `/profile/audit-logs/export`, avec la recherche en cours, sans le toast « Downloading your audit logs.. ». Les dates de l'export et du filtre `created:` restent celles de Laravel : fuseau de l'utilisateur pour l'export, UTC pour le filtre..
+- le journal d'audit s'exporte par un lien vers `/profile/audit-logs/export`, avec la recherche en cours, sans le toast « Downloading your audit logs.. ». Les dates de l'export et du filtre `created:` restent celles de Laravel : fuseau de l'utilisateur pour l'export, UTC pour le filtre. ;
+- le bilan de l'année garde ses chiffres en cache sous une clé qui porte l'année (Laravel montrait le bilan de l'année précédente l'année suivante), et le volume sauvegardé ne compte que les sauvegardes de l'utilisateur. L'écran d'attente s'affiche pendant le calcul par `data-loading`.
 
 **Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
 

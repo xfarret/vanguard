@@ -1,9 +1,0 @@
-{% extends 'layouts/app.html.twig' %}
-
-{% block title %}{{ breadcrumbs()|last.title|default('') }}{% endblock %}
-{% block header %}{{ breadcrumbs()|last.title|default('') }}{% endblock %}
-{% block content %}
-    <twig:NoContent title="{{ breadcrumbs()|last.title|default('') }}" description="Cette page sera portée plus loin dans l'étape 7." withBackground>
-        <twig:block name="icon">{{ ux_icon('hugeicons:information-circle', {class: 'h-16 w-16 text-primary-900 dark:text-white'}) }}</twig:block>
-    </twig:NoContent>
-{% endblock %}

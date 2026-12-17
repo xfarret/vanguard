@@ -1,4 +1,4 @@
-{# Composant x-form-wrapper de Laravel. #}
+{# Composant x-form-wrapper de Laravel. Le bloc title_content remplace le texte du titre, pour y mettre du HTML. #}
 {% props title = null, description = null, icon = 'hugeicons:information-circle', iconClass = 'h-6 w-6 text-primary-600 dark:text-primary-400' %}
 <div {{ attributes.defaults({class: 'overflow-hidden rounded-[0.70rem] border bg-white pb-4 shadow-none sm:rounded-[0.70rem] dark:border-gray-800/30 dark:bg-gray-800/50'}) }}>
     {% if title %}
@@ -6,7 +6,7 @@
             <div class="flex items-center">
                 <div class="mr-4 flex-shrink-0 rounded-full bg-primary-100 p-3 dark:bg-primary-800">{{ ux_icon(icon, {class: iconClass}) }}</div>
                 <div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ title }}</h3>
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{% block title_content %}{{ title }}{% endblock %}</h3>
                     {% if description %}<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ description }}</p>{% endif %}
                 </div>
             </div>
