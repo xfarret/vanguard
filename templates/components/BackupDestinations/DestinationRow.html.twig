@@ -1,0 +1,38 @@
+{% set topic = '/backup-destinations/' ~ destination.id %}
+{% do mercure_authorize(topic) %}
+{% set status = destination.status %}
+{% set can_check = this.canCheckConnection %}
+<div {{ attributes.defaults(stimulus_controller('live-refresh', {url: mercure(topic), action: 'statusChanged'})) }}>
+    <twig:Table:Row>
+        <div class="col-span-12 flex flex-col sm:col-span-3 sm:flex-row sm:items-center">
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ destination.label }}</p>
+            <p class="mt-1 text-xs text-gray-500 sm:hidden dark:text-gray-400">{{ destination.typeLabel }}</p>
+        </div>
+        <div class="col-span-12 mt-2 hidden sm:col-span-3 sm:mt-0 sm:block">
+            <span class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-800 dark:text-blue-100">{{ destination.typeLabel }}</span>
+        </div>
+        <div class="col-span-12 mt-2 sm:col-span-3 sm:mt-0">
+            {% if status == 'reachable' %}
+                <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-green-500"></div>{{ 'Reachable'|trans }}</span>
+            {% elseif status == 'unreachable' %}
+                <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-800 dark:text-red-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-red-500"></div>{{ 'Unreachable'|trans }}</span>
+            {% elseif status == 'checking' %}
+                <span class="inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-800 dark:text-purple-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-purple-500"></div>{{ 'Checking'|trans }}</span>
+            {% else %}
+                <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:bg-gray-800 dark:text-gray-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-gray-500"></div>{{ 'Unknown'|trans }}</span>
+            {% endif %}
+        </div>
+        <div class="col-span-12 mt-4 flex justify-start space-x-2 sm:col-span-3 sm:mt-0 sm:justify-center">
+            {% if destination.type != 'local' %}
+                {% if status == 'checking' %}
+                    <twig:SecondaryButton iconOnly type="button" disabled class="cursor-not-allowed bg-opacity-50">{{ ux_icon('hugeicons:refresh', {class: 'h-4 w-4 animate-spin'}) }}<span class="sr-only">{{ 'Checking Connection'|trans }}</span></twig:SecondaryButton>
+                {% else %}
+                    <twig:SecondaryButton iconOnly type="button" data-action="live#action" data-live-action-param="checkConnection">{{ ux_icon('hugeicons:refresh', {class: 'h-4 w-4'}) }}<span class="sr-only">{{ 'Check Connection'|trans }}</span></twig:SecondaryButton>
+                {% endif %}
+            {% endif %}
+            <a href="{{ path('backup-destinations.edit', {backupDestination: destination.id}) }}">
+                <twig:SecondaryButton iconOnly><span class="sr-only">{{ 'Update Backup Destination'|trans }}</span>{{ ux_icon('hugeicons:task-edit-01', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+            </a>
+        </div>
+    </twig:Table:Row>
+</div>

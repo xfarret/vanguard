@@ -1,0 +1,79 @@
+{# Formulaires create-backup-destination-form et update-backup-destination-form de Laravel. #}
+{% set type = this.selectedType %}
+{% set authorize_key_command = this.authorizeKeyCommand %}
+{% set editing = destination is not null %}
+{% set s3 = type in ['custom_s3', 's3', 'digitalocean_spaces'] %}
+<div {{ attributes }}>
+    <twig:FormWrapper :title="(editing ? 'Update Backup Destination' : 'Add Backup Destination')|trans" :description="(editing ? 'Update your new backup destination.' : 'Create a new backup destination.')|trans" icon="hugeicons:folder-cloud">
+        {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'submit', novalidate: 'novalidate'}}) }}
+            {% if not editing %}
+                {% if type == 'local' %}
+                    <twig:Notice type="warning" :title="'About Local Configuration'|trans" :text="'You will specify a local path when creating a Backup Task.'|trans" />
+                {% elseif type != 'sftp' %}
+                    <twig:Notice type="info" :title="'Security Notice'|trans" :text="'All keys entered here are encrypted and securely stored in the database.'|trans" />
+                {% endif %}
+            {% endif %}
+
+            <div class="mt-4 flex flex-col space-y-4 md:flex-row md:space-x-6 md:space-y-0">
+                <div class="w-full md:w-3/6">{{ form_label(form.label) }}{{ form_widget(form.label) }}{{ form_errors(form.label) }}</div>
+                <div class="w-full md:w-3/6">{{ form_label(form.type) }}{{ form_widget(form.type) }}{{ form_errors(form.type) }}</div>
+            </div>
+
+            {% if s3 %}
+                <div class="mt-4 flex flex-col space-y-4 md:flex-row md:space-x-6 md:space-y-0">
+                    <div class="w-full md:w-3/6">{{ form_label(form.s3AccessKey) }}{{ form_widget(form.s3AccessKey) }}{{ form_errors(form.s3AccessKey) }}</div>
+                    <div class="w-full md:w-3/6">{{ form_label(form.s3SecretKey) }}{{ form_widget(form.s3SecretKey) }}{{ form_errors(form.s3SecretKey) }}</div>
+                </div>
+                <div class="mt-4 flex flex-col space-y-4 md:flex-row md:space-x-6 md:space-y-0">
+                    <div class="w-full md:w-3/6">{{ form_label(form.s3BucketName) }}{{ form_widget(form.s3BucketName) }}{{ form_errors(form.s3BucketName) }}</div>
+                    <div class="w-full md:w-3/6">{{ form_label(form.customS3Region) }}{{ form_widget(form.customS3Region) }}{{ form_errors(form.customS3Region) }}{{ form_help(form.customS3Region) }}</div>
+                </div>
+            {% else %}
+                {% do form.s3AccessKey.setRendered %}{% do form.s3SecretKey.setRendered %}{% do form.s3BucketName.setRendered %}{% do form.customS3Region.setRendered %}
+            {% endif %}
+
+            {% if type == 'sftp' %}
+                <twig:Notice type="info" class="mt-4" :title="'About SFTP Destinations'|trans" :text="'Vanguard logs in to this server with its own SSH key, then copies each backup into the directory below. Add the Vanguard public key to the authorized_keys of this user.'|trans" />
+                {% if authorize_key_command %}
+                    <div class="mt-4" data-controller="clipboard">
+                        <label class="mb-2 block text-sm font-medium text-gray-900/80 dark:text-gray-300">{{ 'Public SSH Key'|trans }}</label>
+                        <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-gray-50 dark:border-gray-600 dark:bg-gray-700">
+                            <div class="overflow-x-auto whitespace-pre-wrap break-all p-4 pr-12 font-mono text-sm text-gray-800 dark:text-gray-200" data-clipboard-target="source" style="max-height: 200px">{{ authorize_key_command }}</div>
+                            <div class="absolute right-2 top-2">
+                                <button type="button" data-action="clipboard#copy" class="rounded-md bg-white p-1 text-gray-400 transition-colors duration-200 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:bg-gray-600 dark:hover:text-gray-300">
+                                    <span data-clipboard-target="idle">{{ ux_icon('hugeicons:task-01', {class: 'h-5 w-5'}) }}</span>
+                                    <span data-clipboard-target="copied" class="hidden">{{ ux_icon('hugeicons:task-done-02', {class: 'h-5 w-5 text-green-500'}) }}</span>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ 'Run this command on the destination server, as the user below.'|trans }}</p>
+                    </div>
+                {% endif %}
+                <div class="mt-4 flex flex-col space-y-4 md:flex-row md:space-x-6 md:space-y-0">
+                    <div class="w-full md:w-4/6">{{ form_label(form.sftpHost) }}{{ form_widget(form.sftpHost) }}{{ form_errors(form.sftpHost) }}</div>
+                    <div class="w-full md:w-2/6">{{ form_label(form.sftpPort) }}{{ form_widget(form.sftpPort) }}{{ form_errors(form.sftpPort) }}</div>
+                </div>
+                <div class="mt-4 flex flex-col space-y-4 md:flex-row md:space-x-6 md:space-y-0">
+                    <div class="w-full md:w-3/6">{{ form_label(form.sftpUsername) }}{{ form_widget(form.sftpUsername) }}{{ form_errors(form.sftpUsername) }}</div>
+                    <div class="w-full md:w-3/6">{{ form_label(form.sftpPath) }}{{ form_widget(form.sftpPath) }}{{ form_errors(form.sftpPath) }}{{ form_help(form.sftpPath) }}</div>
+                </div>
+            {% else %}
+                {% do form.sftpHost.setRendered %}{% do form.sftpPort.setRendered %}{% do form.sftpUsername.setRendered %}{% do form.sftpPath.setRendered %}
+            {% endif %}
+
+            {% if type in ['custom_s3', 'digitalocean_spaces'] %}
+                {{ form_row(form.customS3Endpoint) }}
+            {% else %}
+                {% do form.customS3Endpoint.setRendered %}
+            {% endif %}
+
+            {% if s3 %}
+                {{ form_row(form.usePathStyleEndpoint) }}
+            {% else %}
+                {% do form.usePathStyleEndpoint.setRendered %}
+            {% endif %}
+
+            <twig:FormActions :cancelUrl="path('backup-destinations.index')" :label="editing ? 'Save changes' : 'Save'" :loadingText="editing ? 'Saving changes...' : null" />
+        {{ form_end(form) }}
+    </twig:FormWrapper>
+</div>

@@ -17,9 +17,6 @@ final class PendingPagesController extends AbstractController
 {
     #[Route('/profile', name: 'profile', methods: ['GET'])]
     #[Route('/profile/remove', name: 'account.remove-account', methods: ['GET'])]
-    #[Route('/backup-destinations', name: 'backup-destinations.index', methods: ['GET'])]
-    #[Route('/backup-destinations/create', name: 'backup-destinations.create', methods: ['GET'])]
-    #[Route('/backup-destinations/edit/{id}', name: 'backup-destinations.edit', methods: ['GET'])]
     #[Route('/backup-tasks', name: 'backup-tasks.index', methods: ['GET'])]
     #[Route('/backup-tasks/create', name: 'backup-tasks.create', methods: ['GET'])]
     #[Route('/backup-tasks/edit/{id}', name: 'backup-tasks.edit', methods: ['GET'])]

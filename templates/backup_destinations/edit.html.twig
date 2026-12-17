@@ -1,0 +1,9 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Update Backup Destination'|trans }}{% endblock %}
+{% block header %}{{ 'Update Backup Destination'|trans }}{% endblock %}
+
+{% block content %}
+    <twig:BackupDestinations:BackupDestinationForm :destination="destination" />
+    <twig:BackupDestinations:DeleteBackupDestinationForm :destination="destination" />
+{% endblock %}
