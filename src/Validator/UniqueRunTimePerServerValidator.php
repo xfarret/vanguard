@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Validator;
 
+use App\Manager\BackupTaskManager;
 use App\Backup\BackupTaskSchedule;
 use App\Entity\BackupTask;
-use App\Repository\BackupTaskRepository;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Exception\UnexpectedValueException;
 final class UniqueRunTimePerServerValidator extends ConstraintValidator
 {
     public function __construct(
-        private readonly BackupTaskRepository $tasks,
+        private readonly BackupTaskManager $backupTaskManager,
         private readonly BackupTaskSchedule $schedule,
         private readonly ClockInterface $clock,
     ) {
@@ -36,7 +36,7 @@ final class UniqueRunTimePerServerValidator extends ConstraintValidator
             return;
         }
 
-        foreach ($this->tasks->findBy(['remoteServer' => $server]) as $other) {
+        foreach ($this->backupTaskManager->findForServer($server) as $other) {
             if ($other === $value || (null !== $value->getId() && $other->getId() === $value->getId())) {
                 continue;
             }

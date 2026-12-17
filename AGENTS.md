@@ -36,8 +36,8 @@ The application code is split this way:
   (`src/Twig/Components/`), the API (`src/Api/`), commands and Messenger
   handlers call services and managers, never a repository, the `EntityManager`
   or a Twig extension. Twig extensions delegate to services and helpers.
-  Services never call a repository or the `EntityManager` either. Deptrac
-  checks these rules.
+  Services, security classes (`src/Security/`) and validators never call a
+  repository or the `EntityManager` either. Deptrac checks these rules.
 
 Run the local services with `docker compose up -d --wait`, then use the Symfony
 CLI (`symfony serve -d`, `symfony console`). The web server listens on port 8010.

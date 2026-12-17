@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use App\Service\UserSuspensionService;
 use App\Entity\User;
-use App\Repository\UserSuspensionRepository;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
 use Symfony\Component\Security\Core\User\UserCheckerInterface;
@@ -18,13 +18,13 @@ use Symfony\Component\Security\Core\User\UserInterface;
 final readonly class UserChecker implements UserCheckerInterface
 {
     public function __construct(
-        private UserSuspensionRepository $suspensions,
+        private UserSuspensionService $userSuspensionService,
     ) {
     }
 
     public function checkPreAuth(UserInterface $user, ?TokenInterface $token = null): void
     {
-        if ($user instanceof User && $this->suspensions->hasSuspendedAccount($user)) {
+        if ($user instanceof User && $this->userSuspensionService->isSuspended($user)) {
             throw new CustomUserMessageAccountStatusException('Your account has been suspended.');
         }
     }

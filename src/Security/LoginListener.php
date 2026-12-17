@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use App\Service\UserService;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Security\Core\Authentication\Token\RememberMeToken;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
@@ -18,8 +17,7 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 final readonly class LoginListener
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private ClockInterface $clock,
+        private UserService $userService,
     ) {
     }
 
@@ -30,8 +28,6 @@ final readonly class LoginListener
         if (!$user instanceof User || $event->getAuthenticatedToken() instanceof RememberMeToken) {
             return;
         }
-        $user->setMostRecentLoginIp($event->getRequest()->getClientIp())
-            ->setLastLoginAt($this->clock->now());
-        $this->entityManager->flush();
+        $this->userService->recordLogin($user, $event->getRequest()->getClientIp());
     }
 }

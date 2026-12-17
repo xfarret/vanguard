@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Security\TwoFactor;
 
+use App\Service\UserService;
 use App\Entity\User;
 use App\Mail\EmailFactory;
-use Doctrine\ORM\EntityManagerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\BackupCodeEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Mailer\MailerInterface;
@@ -26,9 +25,8 @@ final readonly class TwoFactorListener
 
     public function __construct(
         private TwoFactorAuthentications $twoFactorAuthentications,
-        private EntityManagerInterface $entityManager,
+        private UserService $userService,
         private MailerInterface $mailer,
-        private ClockInterface $clock,
     ) {
     }
 
@@ -51,9 +49,7 @@ final readonly class TwoFactorListener
         if (!$user instanceof User) {
             return;
         }
-        $user->setLastTwoFactorAt($this->clock->now())
-            ->setLastTwoFactorIp($event->getRequest()->getClientIp());
-        $this->entityManager->flush();
+        $this->userService->recordTwoFactorLogin($user, $event->getRequest()->getClientIp());
 
         $unused = $this->twoFactorAuthentications->unusedRecoveryCodeCount($user);
         $session = $event->getRequest()->hasSession() ? $event->getRequest()->getSession() : null;

@@ -4,8 +4,8 @@
 # Découpage de l'application : les points d'entrée (contrôleurs, composants Live, API,
 # commandes, handlers Messenger) appellent les Services et les Managers, jamais un
 # Repository, l'EntityManager ou une extension Twig. Les extensions Twig délèguent aux
-# Services et aux Helpers. Les Services lisent et écrivent par les Managers, seuls à
-# appeler les Repository.
+# Services et aux Helpers. Les Services, la sécurité et les validateurs lisent et
+# écrivent par les Managers, seuls à appeler les Repository.
 deptrac:
     paths:
         - ./src
@@ -27,6 +27,10 @@ deptrac:
                 must_not:
                     - type: directory
                       value: src/Twig/Components/.*
+        - name: Security
+          collectors:
+              - type: directory
+                value: src/(Security|Validator)/.*
         - name: Service
           collectors:
               - type: directory
@@ -51,10 +55,11 @@ deptrac:
                       value: src/.*
                 must_not:
                     - type: directory
-                      value: src/(BackupEngine|Controller|Twig|Api|Command|MessageHandler|Service|Manager|Repository)/.*
+                      value: src/(BackupEngine|Controller|Twig|Api|Command|MessageHandler|Security|Validator|Service|Manager|Repository)/.*
     ruleset:
         BackupEngine: ~
         Controller:
+            - Security
             - Service
             - Manager
             - Application
@@ -62,7 +67,13 @@ deptrac:
         TwigExtension:
             - Service
             - Application
+        Security:
+            - Service
+            - Manager
+            - Application
+            - BackupEngine
         Service:
+            - Security
             - Manager
             - Application
             - BackupEngine
@@ -74,6 +85,7 @@ deptrac:
             - Application
             - Doctrine
         Application:
+            - Security
             - Service
             - Manager
             - Repository

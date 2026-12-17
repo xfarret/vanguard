@@ -51,6 +51,26 @@ readonly class ApiTokenService
     }
 
     /**
+     * Jeton valable et son titulaire, ou null. Note la date d'utilisation du jeton.
+     *
+     * @return array{token: PersonalAccessToken, user: User}|null
+     */
+    public function authenticate(#[\SensitiveParameter] string $plainTextToken): ?array
+    {
+        $token = $this->personalAccessTokenManager->findByPlainTextToken($plainTextToken);
+        $user = null !== $token ? $this->personalAccessTokenManager->owner($token) : null;
+        $now = $this->clock->now();
+        if (null === $token || null === $user || ($token->getExpiresAt() ?? $now) < $now) {
+            return null;
+        }
+
+        $token->setLastUsedAt($now);
+        $this->personalAccessTokenManager->flush();
+
+        return ['token' => $token, 'user' => $user];
+    }
+
+    /**
      * Prévient le titulaire de chaque jeton qui expire dans les 3 jours.
      *
      * @return int nombre de jetons concernés

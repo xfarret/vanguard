@@ -197,4 +197,16 @@ readonly class UserService
 
         return $users;
     }
+
+    public function recordLogin(User $user, ?string $ip): void
+    {
+        $user->setMostRecentLoginIp($ip)->setLastLoginAt($this->clock->now());
+        $this->userManager->flush();
+    }
+
+    public function recordTwoFactorLogin(User $user, ?string $ip): void
+    {
+        $user->setLastTwoFactorAt($this->clock->now())->setLastTwoFactorIp($ip);
+        $this->userManager->flush();
+    }
 }

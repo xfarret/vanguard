@@ -41,6 +41,16 @@ abstract readonly class AbstractManager
     }
 
     /**
+     * Suit l'entité sans l'enregistrer : le prochain flush() l'enregistre avec les autres.
+     *
+     * @param T $entity
+     */
+    public function persist(object $entity): void
+    {
+        $this->entityManager->persist($entity);
+    }
+
+    /**
      * @param T $entity
      */
     public function remove(object $entity): void

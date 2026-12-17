@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Security\TwoFactor;
 
+use App\Manager\TwoFactorAuthenticationManager;
 use App\Entity\TwoFactorAuthentication;
 use App\Entity\User;
-use App\Repository\TwoFactorAuthenticationRepository;
-use Doctrine\DBAL\LockMode;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Lock\LockFactory;
 
@@ -25,8 +23,7 @@ final readonly class TwoFactorAuthentications
     private const string RECOVERY_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
     public function __construct(
-        private TwoFactorAuthenticationRepository $repository,
-        private EntityManagerInterface $entityManager,
+        private TwoFactorAuthenticationManager $twoFactorAuthenticationManager,
         private LockFactory $lockFactory,
         private ClockInterface $clock,
     ) {
@@ -34,7 +31,7 @@ final readonly class TwoFactorAuthentications
 
     public function find(User $user): ?TwoFactorAuthentication
     {
-        return $this->repository->findOneBy(['authenticatableType' => User::MORPH_CLASS, 'authenticatableId' => $user->getId()]);
+        return $this->twoFactorAuthenticationManager->findForUser($user);
     }
 
     public function isEnabled(User $user): bool
@@ -74,8 +71,7 @@ final readonly class TwoFactorAuthentications
             return false;
         }
 
-        return $this->entityManager->wrapInTransaction(function (EntityManagerInterface $em) use ($auth, $code): bool {
-            $em->refresh($auth, LockMode::PESSIMISTIC_WRITE);
+        return $this->twoFactorAuthenticationManager->updateLocked($auth, function (TwoFactorAuthentication $auth) use ($code): bool {
             $codes = self::decodeRecoveryCodes($auth);
             foreach ($codes as $index => $recoveryCode) {
                 if ($recoveryCode['code'] === $code && null === $recoveryCode['used_at']) {
@@ -122,8 +118,7 @@ final readonly class TwoFactorAuthentications
             ->setSeconds(30)
             ->setWindow(0)
             ->setAlgorithm('sha1');
-        $this->entityManager->persist($auth);
-        $this->entityManager->flush();
+        $this->twoFactorAuthenticationManager->save($auth);
 
         return $auth;
     }
@@ -151,7 +146,7 @@ final readonly class TwoFactorAuthentications
         }
         $auth->setRecoveryCodes(json_encode(array_map(static fn (string $code): array => ['code' => $code, 'used_at' => null], $codes), \JSON_THROW_ON_ERROR))
             ->setRecoveryCodesGeneratedAt($this->clock->now());
-        $this->entityManager->flush();
+        $this->twoFactorAuthenticationManager->flush();
 
         return $codes;
     }
@@ -163,8 +158,7 @@ final readonly class TwoFactorAuthentications
     {
         $auth = $this->find($user);
         if (null !== $auth) {
-            $this->entityManager->remove($auth);
-            $this->entityManager->flush();
+            $this->twoFactorAuthenticationManager->remove($auth);
         }
     }
 

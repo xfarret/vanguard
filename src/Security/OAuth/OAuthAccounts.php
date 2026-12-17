@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Security\OAuth;
 
+use App\Manager\UserManager;
+use App\Manager\UserConnectionManager;
 use App\Entity\User;
 use App\Entity\UserConnection;
-use App\Repository\UserConnectionRepository;
-use App\Repository\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -17,9 +16,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final readonly class OAuthAccounts
 {
     public function __construct(
-        private UserConnectionRepository $connections,
-        private UserRepository $users,
-        private EntityManagerInterface $entityManager,
+        private UserConnectionManager $userConnectionManager,
+        private UserManager $userManager,
         private RequestStack $requestStack,
     ) {
     }
@@ -38,7 +36,7 @@ final readonly class OAuthAccounts
         }
 
         $name = ucfirst($profile->provider);
-        $user = null === $profile->email ? null : $this->users->findOneBy(['email' => $profile->email]);
+        $user = null === $profile->email ? null : $this->userManager->findOneByEmail($profile->email);
         if ($user instanceof User) {
             $this->link($user, $profile);
 
@@ -54,7 +52,7 @@ final readonly class OAuthAccounts
             ->setName($profile->name ?? $profile->email)
             ->setEmail($profile->email)
             ->setRegistrationIp($ip);
-        $this->entityManager->persist($user);
+        $this->userManager->persist($user);
         $this->link($user, $profile);
 
         return [$user, 'Account created and authenticated via '.$name.'.'];
@@ -62,7 +60,7 @@ final readonly class OAuthAccounts
 
     public function linkedUser(OAuthProfile $profile): ?User
     {
-        return $this->connections->findOneBy(['providerName' => $profile->provider, 'providerUserId' => $profile->id])?->getUser();
+        return $this->userConnectionManager->findOneByProvider($profile->provider, $profile->id)?->getUser();
     }
 
     public function link(User $user, OAuthProfile $profile): void
@@ -76,7 +74,6 @@ final readonly class OAuthAccounts
             ->setRefreshToken($profile->refreshToken)
             ->setTokenExpiresAt($profile->tokenExpiresAt)
             ->setScopes($profile->scopes);
-        $this->entityManager->persist($connection);
-        $this->entityManager->flush();
+        $this->userConnectionManager->save($connection);
     }
 }

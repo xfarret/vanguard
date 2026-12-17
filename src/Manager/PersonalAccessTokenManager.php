@@ -38,4 +38,9 @@ final readonly class PersonalAccessTokenManager extends AbstractManager
     {
         return $this->repository->deleteExpiredBefore($hours);
     }
+
+    public function findByPlainTextToken(#[\SensitiveParameter] string $plainTextToken): ?PersonalAccessToken
+    {
+        return $this->repository->findByPlainTextToken($plainTextToken);
+    }
 }
