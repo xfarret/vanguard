@@ -78,4 +78,22 @@ class BackupTaskRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Une autre tâche du même serveur est-elle en cours (isAnotherTaskRunningOnSameRemoteServer()) ?
+     */
+    public function isAnotherTaskRunningOnSameServer(BackupTask $task): bool
+    {
+        return null !== $this->createQueryBuilder('t')
+            ->select('t.id')
+            ->andWhere('t.remoteServer = :server')
+            ->andWhere('t.status = :running')
+            ->andWhere('t.id <> :id')
+            ->setParameter('server', $task->getRemoteServer())
+            ->setParameter('running', BackupTask::STATUS_RUNNING)
+            ->setParameter('id', $task->getId())
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
 }

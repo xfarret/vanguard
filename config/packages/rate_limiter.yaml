@@ -6,3 +6,27 @@ rate_limiter:
             policy: fixed_window
             limit: 5
             interval: '1 minute'
+        # API, par utilisateur (middlewares throttle de routes/api.php). Laravel comptait
+        # les deux paliers d'une route sur un même compteur : ils sont séparés ici.
+        api:
+            policy: fixed_window
+            limit: 60
+            interval: '1 minute'
+        api_write:
+            policy: fixed_window
+            limit: 30
+            interval: '1 minute'
+        api_backup_status:
+            policy: fixed_window
+            limit: 20
+            interval: '1 minute'
+        # RunBackupTaskController : 5 lancements par minute
+        api_run_backup_task:
+            policy: fixed_window
+            limit: 5
+            interval: '1 minute'
+        # POST /api/sanctum/token, que Laravel ne limitait pas : comme le formulaire de connexion
+        api_device_login:
+            policy: fixed_window
+            limit: 5
+            interval: '1 minute'
