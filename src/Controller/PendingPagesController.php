@@ -15,7 +15,6 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class PendingPagesController extends AbstractController
 {
-    #[Route('/profile/help', name: 'profile.help', methods: ['GET'])]
     #[Route('/profile/year-in-review', name: 'profile.year-in-review', methods: ['GET'])]
     public function __invoke(): Response
     {

@@ -134,7 +134,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Profile/AuditLogsTest.php` | 2 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/AuditLogsTest` |
 | [x] | `Feature/Profile/ConnectionsTest.php` | 12 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/ConnectionsTest` |
 | — | `Feature/Profile/ExperimentsTest.php` | 11 | Profil | — | Non porté | page Experiments abandonnée |
-| [ ] | `Feature/Profile/HelpPageTest.php` | 2 | Interface (profil) | 7 | À réécrire |  |
+| [x] | `Feature/Profile/HelpPageTest.php` | 2 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/HelpPageTest` |
 | [x] | `Feature/Profile/MFATest.php` | 11 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/TwoFactorTest` |
 | [x] | `Feature/Profile/ProfileTest.php` | 26 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/ProfileTest`. Les tests des méthodes privées (langue, options de pagination) vérifient le rendu |
 | [x] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/QuietModeTest` |

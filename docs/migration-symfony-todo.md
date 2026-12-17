@@ -405,7 +405,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - [x] **Flux de notification** (7) : CRUD, envoi de test
 - [x] **Scripts** (8) : CRUD, rattachement aux tâches
 - [x] **Tags** (5) : CRUD
-- [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review ». Fait : compte, mot de passe et suppression du compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, mode silencieux (`ProfileController`, composants `Profile:*`, `TwoFactorService`, `ApiTokenService`, `OAuthAccounts`, `AuditLogService`, `QuietModeService`). Reste : aide, « Year in review »
+- [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review ». Fait : compte, mot de passe et suppression du compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, mode silencieux, aide (`ProfileController`, composants `Profile:*`, `TwoFactorService`, `ApiTokenService`, `OAuthAccounts`, `AuditLogService`, `QuietModeService`). Reste : « Year in review »
 - [x] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse) : `AdminController`, composants `Admin:UserRow` et `Admin:IpChecker`, `InstanceService`
 - [x] **Divers** : génération des clés SSH (`GenerateSshKeysButton`, bandeau des clés manquantes)
 - [x] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js) : `StatisticsController`, `StatisticsService`

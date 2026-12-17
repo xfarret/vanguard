@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Service\AuditLogService;
 use App\Service\TwoFactorService;
+use App\Service\VanguardService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
@@ -54,6 +55,12 @@ final class ProfileController extends AbstractController
     public function sessions(): Response
     {
         return $this->render('profile/sessions.html.twig');
+    }
+
+    #[Route('/profile/help', name: 'profile.help', methods: ['GET'])]
+    public function help(VanguardService $vanguardService): Response
+    {
+        return $this->render('profile/help.html.twig', ['official_instance' => $vanguardService->isOfficialInstance()]);
     }
 
     #[Route('/profile/quiet-mode', name: 'profile.quiet-mode', methods: ['GET'])]

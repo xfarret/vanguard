@@ -95,6 +95,15 @@ readonly class VanguardService
      * (year_in_review_active() de Laravel, qui calcule ces dates à partir de l'année en
      * cours : le 1er janvier n'y est donc jamais compris).
      */
+    /**
+     * Instance officielle de Vanguard (config('app.url') === 'https://app.vanguardbackup.com'
+     * dans help-page.blade.php).
+     */
+    public function isOfficialInstance(): bool
+    {
+        return 'https://app.vanguardbackup.com' === rtrim($this->defaultUri, '/');
+    }
+
     public function yearInReviewActive(): bool
     {
         if (!$this->yearInReviewEnabled) {
