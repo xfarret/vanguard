@@ -149,6 +149,15 @@
             "config/packages/debug.yaml"
         ]
     },
+    "symfony/discord-notifier": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "93a2bed2e560da2d7e89632d3cbe2cba60533bb1"
+        }
+    },
     "symfony/flex": {
         "version": "2.12",
         "recipe": {
@@ -253,6 +262,15 @@
             "config/packages/messenger.yaml"
         ]
     },
+    "symfony/microsoft-teams-notifier": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "984e9c17772f1f2dcd0579dda5166fe61c0a1c39"
+        }
+    },
     "symfony/monolog-bundle": {
         "version": "4.1",
         "recipe": {
@@ -284,6 +302,15 @@
             "branch": "main",
             "version": "8.2",
             "ref": "46c0212530169ce92351ce7d58336db04f77c2a6"
+        }
+    },
+    "symfony/pushover-notifier": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "e063147ed3deedb40f5634b5284a0976e8534dda"
         }
     },
     "symfony/routing": {
@@ -336,6 +363,15 @@
             "config/packages/csrf_protection.yaml"
         ]
     },
+    "symfony/slack-notifier": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "2aeb017573691b02bbad7aac19e4f30162f55827"
+        }
+    },
     "symfony/stimulus-bundle": {
         "version": "3.9",
         "recipe": {
@@ -350,6 +386,15 @@
             "assets/controllers/hello_controller.js",
             "assets/stimulus_bootstrap.js"
         ]
+    },
+    "symfony/telegram-notifier": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "35f1ed3f920ff446aa0e2a551d71de59d96accfe"
+        }
     },
     "symfony/translation": {
         "version": "8.2",

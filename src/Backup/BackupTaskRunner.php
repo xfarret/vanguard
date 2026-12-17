@@ -9,13 +9,14 @@ use App\BackupEngine\Model\BackupResult;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskData;
 use App\Entity\BackupTaskLog;
+use App\Notification\BackupTaskNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
  * Lance une tâche de sauvegarde et tient sa trace en base, comme AbstractBackupTask::handle()
- * dans Laravel : statut, journal, dates et durée. Les notifications et l'e-mail d'échec
- * viendront à l'étape 4.
+ * dans Laravel : statut, journal, dates et durée. Envoie ensuite le mail d'échec et les
+ * notifications.
  */
 final readonly class BackupTaskRunner
 {
@@ -24,6 +25,7 @@ final readonly class BackupTaskRunner
         private BackupRequestFactory $requestFactory,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private BackupTaskNotifier $notifier,
     ) {
     }
 
@@ -61,6 +63,8 @@ final readonly class BackupTaskRunner
         $data->setSize($result->size);
         $this->entityManager->persist($data);
         $this->entityManager->flush();
+
+        $this->notifier->backupFinished($log, $result);
 
         return $result;
     }

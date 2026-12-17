@@ -1,0 +1,16 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/components.html.twig' as mail %}
+
+{% block content %}
+<h1>{{ server_label }} - Failed to Remove Key</h1>
+<p>Hey, {{ first_name }}!</p>
+<p>We have failed to remove our SSH key from the server: {{ server_label }}.</p>
+<p>You can find the error message below:</p>
+{% set panel %}
+<p>{{ error_message }}</p>
+{% endset %}
+{{ mail.panel(panel) }}
+<p>Please connect to {{ server_label }} through your preferred SSH client and remove the key manually by navigating to the <code>~/.ssh/authorized_keys</code> file.</p>
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

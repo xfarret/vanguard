@@ -22,7 +22,7 @@ final class NotificationStreamFactory extends PersistentObjectFactory
         return [
             'user' => UserFactory::new(),
             'label' => self::faker()->words(2, true),
-            'type' => 'email',
+            'type' => NotificationStream::TYPE_EMAIL,
             'value' => self::faker()->safeEmail(),
         ];
     }

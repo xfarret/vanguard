@@ -1,0 +1,18 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/components.html.twig' as mail %}
+
+{% block content %}
+<h1>Backup Task Notification</h1>
+<h2>Task Label:</h2>
+<p>{{ task_label }}</p>
+{% if successful %}
+<h3>Task Status: Successful</h3>
+{% else %}
+<h3>Task Status: Failed</h3>
+{% endif %}
+<p>You can view the task details by clicking the link below:</p>
+{{ mail.button(absolute_url('/backup-tasks'), 'View Backup Tasks') }}
+<p>Thanks,
+<br />
+{{ app_name }}</p>
+{% endblock %}

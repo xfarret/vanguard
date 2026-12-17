@@ -12,6 +12,7 @@ use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Remote\RemoteCommands;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
+use App\Notification\BackupTaskNotifier;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskData;
 use App\Entity\BackupTaskLog;
@@ -88,6 +89,7 @@ final class BackupTaskRunnerTest extends KernelTestCase
         $script = $this->entityManager()->find(Script::class, $script->getId());
         self::assertSame('maintenance', $script?->getOutput());
         self::assertNotNull($script->getSuccessfulAt());
+        self::assertQueuedEmailCount(0);
     }
 
     public function testItRecordsAFailedBackup(): void
@@ -106,6 +108,10 @@ final class BackupTaskRunnerTest extends KernelTestCase
         self::assertNotNull($log->getFinishedAt());
         self::assertSame(BackupTask::STATUS_READY, $this->entityManager()->find(BackupTask::class, $task->getId())?->getStatus());
         self::assertNull($this->entityManager()->getRepository(BackupTaskData::class)->findOneBy(['backupTask' => $task->getId()])?->getSize());
+        self::assertQueuedEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertNotNull($email);
+        self::assertEmailSubjectContains($email, 'Backup task failed');
     }
 
     private function runner(): BackupTaskRunner
@@ -123,7 +129,7 @@ final class BackupTaskRunnerTest extends KernelTestCase
         };
         $engine = new BackupEngine($connector, new FakeDestination(), new RemoteCommands(new NullLogger(), $settings), $this->clock, new NullLogger(), $settings);
 
-        return new BackupTaskRunner($engine, new BackupRequestFactory(), $this->entityManager(), $this->clock);
+        return new BackupTaskRunner($engine, new BackupRequestFactory(), $this->entityManager(), $this->clock, self::getContainer()->get(BackupTaskNotifier::class));
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskLog;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -35,5 +36,28 @@ class BackupTaskLogRepository extends ServiceEntityRepository
             ->addOrderBy('l.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Nombre de sauvegardes d'un utilisateur, et de sauvegardes réussies, créées entre deux
+     * dates incluses (User::generateBackupSummaryData() dans Laravel).
+     *
+     * @return array{total: int, successful: int}
+     */
+    public function countForUserBetween(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        /** @var array{total: int|string, successful: int|string|null} $row */
+        $row = $this->createQueryBuilder('l')
+            ->select('COUNT(l.id) AS total', 'SUM(CASE WHEN l.successfulAt IS NOT NULL THEN 1 ELSE 0 END) AS successful')
+            ->join('l.backupTask', 't')
+            ->andWhere('t.user = :user')
+            ->andWhere('l.createdAt BETWEEN :start AND :end')
+            ->setParameter('user', $user)
+            ->setParameter('start', $start)
+            ->setParameter('end', $end)
+            ->getQuery()
+            ->getSingleResult();
+
+        return ['total' => (int) $row['total'], 'successful' => (int) $row['successful']];
     }
 }

@@ -243,7 +243,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 
 ### Tâches de maintenance
 
-- [ ] Chaque commande de maintenance reçoit `#[AsCronTask]` (schedule `default`) quand elle est portée, à l'étape 4 ou 5 : les 7 commandes Vanguard et la purge des jetons expirés. Liste dans [inventaire-laravel.md](inventaire-laravel.md#7-commandes-artisan). Aucune n'est encore portée
+- [ ] Chaque commande de maintenance reçoit `#[AsCronTask]` (schedule `default`) quand elle est portée, à l'étape 4 ou 5 : les 7 commandes Vanguard et la purge des jetons expirés. Liste dans [inventaire-laravel.md](inventaire-laravel.md#7-commandes-artisan). Portée : `vanguard:dispatch-summary-emails` (étape 4)
 
 Écarts avec Laravel, tous couverts par des tests :
 
@@ -265,16 +265,27 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 
 ### Mails
 
-- [ ] Liés aux sauvegardes : `BackupTaskFailed`, `BackupTasks/OutputMail`, `BackupConnectionFailure`
-- [ ] Récapitulatif hebdomadaire : `User/SummaryBackupMail`
-- [ ] Serveurs distants : `RemoteServers/SuccessfullyRemovedKey`, `RemoteServers/FailedToRemoveKey`
-- [ ] Templates Twig repris des vues Blade, même rendu
+- [x] Liés aux sauvegardes : `BackupTaskFailed` (au propriétaire de la tâche, à chaque échec) et `BackupTasks/OutputMail` (flux de type e-mail), construits par `App\Mail\EmailFactory` et envoyés par `App\Notification\BackupTaskNotifier` à la fin de `BackupTaskRunner::run()`
+- [x] `BackupConnectionFailure` : **non porté**. Laravel ne l'envoie nulle part (classe et vue sans appel)
+- [x] Récapitulatif hebdomadaire : `User/SummaryBackupMail`, envoyé par `vanguard:dispatch-summary-emails` (`#[AsCronTask('0 7 * * 1')]`) pour la semaine passée, du lundi au vendredi
+- [x] Serveurs distants : `RemoteServers/SuccessfullyRemovedKey`, `RemoteServers/FailedToRemoveKey`, envoyés par le handler de `RemoveRemoteServer` (transport `async`), qui retire la clé puis supprime le serveur. L'interface (étape 7) marque le serveur pour suppression et envoie ce message
+- [x] Templates Twig repris des vues Blade, même rendu : mise en page et thème CSS de `resources/views/vendor/mail` (`templates/email/layout.html.twig`, `theme.css`), CSS mis en ligne par `inline_css` (`twig/cssinliner-extra`) comme le fait Laravel. Les textes restent en anglais, comme dans Laravel, qui envoie les mails dans la langue par défaut. Expéditeur : `MAILER_FROM`
 
 ### Flux de notification (Notifier)
 
-- [ ] Slack (`symfony/slack-notifier`), Microsoft Teams, Discord, Pushover, Telegram : un bridge officiel pour chacun
-- [ ] Lecture de la configuration des `NotificationStream` (webhook, jeton, chat) et des préférences de chaque tâche (succès et/ou échec)
-- [ ] Respect du **quiet mode** de l'utilisateur
+- [x] Discord, Microsoft Teams, Pushover, Telegram : bridge officiel de chacun (`App\Notification\NotificationStreamSender`). Le transport est construit pour chaque flux, avec l'URL ou le jeton du flux. Telegram : bot de `TELEGRAM_BOT_TOKEN`
+- [x] Slack : le bridge officiel n'appelle que `chat.postMessage` avec le jeton d'un bot, et les flux Laravel enregistrent l'URL d'un webhook entrant. Petit transport Notifier `App\Notification\SlackWebhookTransport`, qui envoie le même contenu que Laravel
+- [x] Lecture de la configuration des `NotificationStream` (webhook, jeton, chat) et des préférences de chaque flux (succès et/ou échec). Un message `SendBackupTaskNotification` par flux, sur le transport `async` ; les flux de type e-mail passent directement par Mailer
+- [x] Respect du **quiet mode** de l'utilisateur (`quiet_until` renseigné, comme `User::hasQuietMode()`)
+
+Écarts avec Laravel, tous couverts par des tests :
+
+- suppression d'un serveur : Laravel supprimait le serveur deux minutes après avoir lancé le retrait de la clé, dans un autre job. Le port le supprime juste après le retrait de la clé, dans le même message
+- `FailedToRemoveKey` contient le message d'erreur. Laravel ne le transmettait jamais au mail (panneau vide)
+- un mail ou une notification en échec est rejoué 3 fois (après 30 s, 2 min, 8 min). Laravel ne faisait qu'un essai (`tries: 1` dans Horizon)
+- `OutputMail` : le titre « # Backup Task Notification ## Task Label: » s'affichait tel quel (deux titres Markdown sur une ligne). Il devient un titre et un sous-titre
+- Teams : couleur `#00FF00` au lieu de `00FF00` (format exigé par le bridge, accepté par Teams)
+- `SummaryBackupMail` : le message « Perfect score » ne s'affichait jamais (comparaison d'un nombre décimal avec `=== 100`). Le port garde ce comportement
 
 ### Logs en direct : Mercure (remplace Reverb)
 

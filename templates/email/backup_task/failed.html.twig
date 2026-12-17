@@ -1,0 +1,17 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/components.html.twig' as mail %}
+
+{% block content %}
+<h1>Backup task failed</h1>
+<p>Hey {{ first_name }},</p>
+<p>Your backup task "{{ task_label }}" has failed. Here are the details:</p>
+{% set panel %}
+<h2>Error Message:</h2>
+<p>{{ error_message }}</p>
+{% endset %}
+{{ mail.panel(panel) }}
+<p>You can view the full task log by checking the run log for the particular task.</p>
+{{ mail.button(absolute_url('/backup-tasks'), 'View Backup Tasks') }}
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

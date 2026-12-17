@@ -94,7 +94,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/BackupTasks/Livewire/RunTaskButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Livewire/TogglePauseButtonTest.php` | 5 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Livewire/UpdateBackupTaskFormTest.php` | 16 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Mail/TaskFailureMailTest.php` | 1 | Notifications | 4 | À réécrire |  |
+| [x] | `Feature/BackupTasks/Mail/TaskFailureMailTest.php` | 1 | Notifications | 4 | À réécrire | `tests/Integration/Notification/BackupTaskNotifierTest`, `tests/Integration/Backup/BackupTaskRunnerTest` |
 | [ ] | `Feature/BackupTasks/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
@@ -111,13 +111,13 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | — | `Feature/Console/Commands/RefreshApplicationForDeploymentTest.php` | 7 | Console | — | Non porté | remplacé par le script de déploiement |
 | [ ] | `Feature/Console/Commands/ResetQuietModeStatusTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire |  |
 | [ ] | `Feature/Console/Commands/SendPersonalAccessTokenExpiringSoonTest.php` | 7 | Console / maintenance | 4, 5 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/SendSummaryBackupTaskEmailsTest.php` | 6 | Notifications | 4 | À réécrire |  |
+| [x] | `Feature/Console/Commands/SendSummaryBackupTaskEmailsTest.php` | 6 | Notifications | 4 | À réécrire | `tests/Integration/Command/SendSummaryEmailsCommandTest` |
 | [ ] | `Feature/Console/Commands/SuspendUserAccountTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire |  |
 | [ ] | `Feature/Console/Commands/UnsuspendUsersCommandTest.php` | 3 | Console / maintenance | 4, 5 | À réécrire |  |
 | [ ] | `Feature/Livewire/Other/GenerateSSHKeysButtonTest.php` | 3 | Moteur (SSH) | 2 | À réécrire | bouton de l'interface : étape 7 |
 | [ ] | `Feature/Livewire/Other/NewFeatureBannerTest.php` | 10 | Nouveautés | après | Reporté | bandeau des nouveautés |
 | [ ] | `Feature/Livewire/StatisticsPageTest.php` | 3 | Interface | 7 | À réécrire |  |
-| [ ] | `Feature/Mail/SummaryBackupMailTest.php` | 5 | Notifications | 4 | À réécrire |  |
+| [x] | `Feature/Mail/SummaryBackupMailTest.php` | 5 | Notifications | 4 | À réécrire | `tests/Integration/Command/SendSummaryEmailsCommandTest` |
 | [ ] | `Feature/Mail/UnsuspendMailTest.php` | 1 | Notifications | 4 | À réécrire |  |
 | [ ] | `Feature/Middleware/APIUsageTrackingTest.php` | 4 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/NotificationStreams/Api/NotificationStreamApiTest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
@@ -155,7 +155,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Scripts/Livewire/DeleteTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Scripts/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Scripts/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Services/RemoveSSHKeyServiceTest.php` | 2 | Moteur (SSH) | 2 | À réécrire | retrait de la clé : `Remote/RemoteCommandsTest`. Restent le job et les mails (étape 4) |
+| [x] | `Feature/Services/RemoveSSHKeyServiceTest.php` | 2 | Moteur (SSH) | 2 | À réécrire | retrait de la clé : `Remote/RemoteCommandsTest`. Message et mails : `tests/Integration/MessageHandler/RemoveRemoteServerHandlerTest` |
 | [ ] | `Feature/Tags/Api/TagAPITest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/Tags/Livewire/CreateFormTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Tags/Livewire/DeleteTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
@@ -163,11 +163,11 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Tags/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Tags/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Tags/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Unit/Jobs/SendTelegramNotificationJobTest.php` | 2 | Notifications | 4 | À réécrire |  |
+| [x] | `Unit/Jobs/SendTelegramNotificationJobTest.php` | 2 | Notifications | 4 | À réécrire | message `SendBackupTaskNotification` : `tests/Integration/Notification/BackupTaskNotifierTest`, envoi : `tests/Integration/Notification/NotificationStreamSenderTest` |
 | [ ] | `Unit/Models/ApiUsageTest.php` | 9 | Domaine | 1 | À réécrire |  |
 | [ ] | `Unit/Models/BackupDestinationTest.php` | 33 | Domaine | 1 | À réécrire |  |
 | [ ] | `Unit/Models/BackupTaskLogTest.php` | 3 | Domaine | 1 | À réécrire |  |
-| [ ] | `Unit/Models/BackupTaskTest.php` | 155 | Domaine / Planification | 1, 3 | À réécrire | 155 tests : à répartir (repository, cron, règles de lancement, statistiques). Cron et règles de lancement : `Unit/Backup/BackupTaskScheduleTest`, `Integration/MessageHandler/*` |
+| [ ] | `Unit/Models/BackupTaskTest.php` | 155 | Domaine / Planification | 1, 3 | À réécrire | 155 tests : à répartir (repository, cron, règles de lancement, statistiques). Cron et règles de lancement : `Unit/Backup/BackupTaskScheduleTest`, `Integration/MessageHandler/*`. Notifications : `Integration/Notification/*` |
 | [ ] | `Unit/Models/NotificationStreamTest.php` | 29 | Domaine / Notifications | 1, 4 | À réécrire |  |
 | [ ] | `Unit/Models/PersonalAccessTokenTest.php` | 5 | Domaine / Sécurité | 1, 5 | À réécrire |  |
 | [ ] | `Unit/Models/RemoteServerTest.php` | 37 | Domaine | 1 | À réécrire |  |

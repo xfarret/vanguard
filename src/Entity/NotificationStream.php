@@ -14,6 +14,13 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\HasLifecycleCallbacks]
 class NotificationStream implements Auditable
 {
+    public const string TYPE_EMAIL = 'email';
+    public const string TYPE_DISCORD = 'discord_webhook';
+    public const string TYPE_SLACK = 'slack_webhook';
+    public const string TYPE_TEAMS = 'teams_webhook';
+    public const string TYPE_PUSHOVER = 'pushover';
+    public const string TYPE_TELEGRAM = 'telegram';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(name: 'id', type: Types::BIGINT)]

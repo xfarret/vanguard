@@ -1,0 +1,10 @@
+{% extends 'email/layout.html.twig' %}
+
+{% block content %}
+<h1>{{ server_label }} - Successfully Removed Key</h1>
+<p>Hey, {{ first_name }}!</p>
+<p>We have successfully removed our SSH key from the server: {{ server_label }}.</p>
+<p>If you have any questions, please let us know.</p>
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

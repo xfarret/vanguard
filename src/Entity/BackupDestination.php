@@ -114,6 +114,21 @@ class BackupDestination implements Auditable
         return $this->type;
     }
 
+    /**
+     * Nom du type affiché dans les notifications (BackupDestination::type() dans Laravel).
+     */
+    public function getTypeLabel(): ?string
+    {
+        return match ($this->type) {
+            self::TYPE_S3 => 'S3',
+            self::TYPE_CUSTOM_S3 => 'Custom S3',
+            self::TYPE_LOCAL => 'Local',
+            self::TYPE_DO_SPACES => 'DigitalOcean Spaces',
+            self::TYPE_SFTP => 'SFTP',
+            default => null,
+        };
+    }
+
     public function setType(string $type): static
     {
         $this->type = $type;
