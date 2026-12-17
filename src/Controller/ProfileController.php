@@ -36,6 +36,12 @@ final class ProfileController extends AbstractController
         return $this->render('profile/mfa.html.twig');
     }
 
+    #[Route('/profile/api', name: 'profile.api', methods: ['GET'])]
+    public function api(): Response
+    {
+        return $this->render('profile/api.html.twig');
+    }
+
     /**
      * Codes de secours en fichier texte (downloadBackupCodes() de Laravel).
      */

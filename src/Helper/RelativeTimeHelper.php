@@ -19,6 +19,8 @@ final class RelativeTimeHelper
         'second' => 1,
     ];
 
+    private const array SHORT_UNITS = ['year' => 'y', 'month' => 'mo', 'week' => 'w', 'day' => 'd', 'hour' => 'h', 'minute' => 'm', 'second' => 's'];
+
     public static function diffForHumans(\DateTimeInterface $date, \DateTimeInterface $now): string
     {
         $seconds = $now->getTimestamp() - $date->getTimestamp();
@@ -33,5 +35,25 @@ final class RelativeTimeHelper
         }
 
         return '1 second '.$suffix;
+    }
+
+    /**
+     * Forme courte en deux unités, comme diffForHumans(['parts' => 2, 'short' => true]) :
+     * « 1mo 4d from now ».
+     */
+    public static function shortDiff(\DateTimeInterface $date, \DateTimeInterface $now): string
+    {
+        $seconds = $now->getTimestamp() - $date->getTimestamp();
+        $suffix = $seconds >= 0 ? 'ago' : 'from now';
+        $seconds = max(1, abs($seconds));
+        $parts = [];
+        foreach (self::UNITS as $unit => $length) {
+            if ($seconds >= $length && \count($parts) < 2) {
+                $parts[] = intdiv($seconds, $length).self::SHORT_UNITS[$unit];
+                $seconds %= $length;
+            }
+        }
+
+        return implode(' ', $parts).' '.$suffix;
     }
 }

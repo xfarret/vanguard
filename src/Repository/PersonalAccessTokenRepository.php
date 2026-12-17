@@ -101,4 +101,28 @@ class PersonalAccessTokenRepository extends ServiceEntityRepository
             ->getQuery()
             ->execute();
     }
+
+    /**
+     * Jetons de l'utilisateur, les plus récents d'abord (tokens()->latest() de Sanctum).
+     *
+     * @return list<PersonalAccessToken>
+     */
+    public function findForUser(User $user): array
+    {
+        /** @var list<PersonalAccessToken> */
+        return $this->createQueryBuilder('t')
+            ->andWhere('t.tokenableType = :type')
+            ->andWhere('t.tokenableId = :id')
+            ->setParameter('type', User::MORPH_CLASS)
+            ->setParameter('id', $user->getId())
+            ->orderBy('t.createdAt', 'DESC')
+            ->addOrderBy('t.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function findOneForUser(User $user, int $id): ?PersonalAccessToken
+    {
+        return $this->findOneBy(['id' => $id, 'tokenableType' => User::MORPH_CLASS, 'tokenableId' => $user->getId()]);
+    }
 }

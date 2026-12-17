@@ -130,7 +130,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Other/LanguageTest.php` | 1 | Interface | 7 | À réécrire | `tests/Controller/Security/UserLanguageTest` |
 | — | `Feature/Other/LaravelPackagePageAuthorizationTest.php` | 6 | Admin | 4, 7 | Non porté | pas de page web Horizon ni Pulse : la page des détails de l'instance dit si un worker Messenger tourne (`tests/Controller/Ui/Admin/InstanceDetailsTest`). Voir [workers.md](workers.md) |
 | [x] | `Feature/Profile/Api/UserAPITest.php` | 8 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
-| [ ] | `Feature/Profile/ApiTokenManagerTest.php` | 21 | Sécurité / Interface | 5, 7 | À réécrire |  |
+| [x] | `Feature/Profile/ApiTokenManagerTest.php` | 21 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/ApiTokenTest` |
 | [ ] | `Feature/Profile/AuditLogsTest.php` | 2 | Interface (profil) | 7 | À réécrire |  |
 | [ ] | `Feature/Profile/ConnectionsTest.php` | 12 | Sécurité / Interface | 5, 7 | À réécrire |  |
 | — | `Feature/Profile/ExperimentsTest.php` | 11 | Profil | — | Non porté | page Experiments abandonnée |

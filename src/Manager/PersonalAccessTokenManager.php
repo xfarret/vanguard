@@ -43,4 +43,17 @@ final readonly class PersonalAccessTokenManager extends AbstractManager
     {
         return $this->repository->findByPlainTextToken($plainTextToken);
     }
+
+    /**
+     * @return list<PersonalAccessToken>
+     */
+    public function findForUser(User $user): array
+    {
+        return $this->repository->findForUser($user);
+    }
+
+    public function findOneForUser(User $user, int $id): ?PersonalAccessToken
+    {
+        return $this->repository->findOneForUser($user, $id);
+    }
 }

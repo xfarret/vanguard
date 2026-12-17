@@ -26,4 +26,22 @@ trait BrowserEventsTrait
 
         return null;
     }
+
+    /**
+     * Noms des modales ouvertes ou fermées par le rendu : [événement, nom].
+     *
+     * @return list<array{string, string}>
+     */
+    private static function dispatchedModalEvents(RenderedComponent $render): array
+    {
+        $events = json_decode((string) $render->crawler()->filter('[data-live-name-value]')->attr('data-live-events-to-dispatch-value'), true);
+        $modals = [];
+        foreach (\is_array($events) ? $events : [] as $event) {
+            if (\is_array($event) && \in_array($event['event'] ?? null, ['open-modal', 'close-modal'], true) && \is_array($event['payload'] ?? null) && \is_string($event['payload']['name'] ?? null)) {
+                $modals[] = [$event['event'], $event['payload']['name']];
+            }
+        }
+
+        return $modals;
+    }
 }

@@ -15,7 +15,6 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class PendingPagesController extends AbstractController
 {
-    #[Route('/profile/api', name: 'profile.api', methods: ['GET'])]
     #[Route('/profile/sessions', name: 'profile.sessions', methods: ['GET'])]
     #[Route('/profile/quiet-mode', name: 'profile.quiet-mode', methods: ['GET'])]
     #[Route('/profile/connections', name: 'profile.connections', methods: ['GET'])]
