@@ -234,7 +234,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 - [x] Deux verrous (Lock, Redis) : un par tâche et un par serveur distant. Durée `BACKUP_JOB_TIMEOUT` + 300 s, prolongée à chaque ligne de journal et à chaque signe de vie de la sauvegarde
 - [x] Remise à « prête » des tâches restées « en cours » sans signe de vie depuis `BACKUP_JOB_TIMEOUT` + 300 s (`vanguard:reset-inoperative-backup-tasks`), si aucun worker ne tient leur verrou. Faite chaque minute par `RunDueBackupTasksHandler`
 - [x] `app:backup:run <id>` passe par `RunBackupTaskHandler` : mêmes conditions et mêmes verrous
-- [ ] Lancement manuel (bouton, API `POST backup-tasks/{id}/run`, webhook) : envoi de `RunBackupTask`, aux étapes 6 et 7
+- [x] Lancement manuel (bouton, API `POST backup-tasks/{id}/run`, webhook) : `App\Backup\ManualRun` fait les contrôles de `RunBackupTaskController`, passe la tâche « en cours » et envoie `RunBackupTask`
 
 ### Heure unique par serveur
 
@@ -396,19 +396,32 @@ Les commandes de maintenance liées aux comptes sont portées à l'étape 5.
 
 Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : rendu, actions, validations, droits, et tests repris de la matrice de parité.
 
-- [ ] **Layout** : navigation, fil d'Ariane, messages flash (remplace Toaster), sélecteur de langue, thème
-- [ ] **Tableau de bord** : tâches à venir, graphiques Chart.js
-- [ ] **Tâches de sauvegarde** (17 composants) : liste et filtres, création, modification (cron, jour hebdomadaire), copie, suppression, lancement, pause, logs en direct (Mercure), historique
-- [ ] **Serveurs distants** (6) : CRUD, clé SSH, test de connexion, tunnel, accès base
-- [ ] **Destinations** (7) : CRUD, S3 et SFTP, test de connexion
-- [ ] **Flux de notification** (7) : CRUD, envoi de test
-- [ ] **Scripts** (8) : CRUD, rattachement aux tâches
-- [ ] **Tags** (5) : CRUD
+- [ ] **Layout** : navigation, fil d'Ariane, messages flash (remplace Toaster), sélecteur de langue, thème. Reste : sélecteur de langue, pages d'erreur
+- [x] **Tableau de bord** : tâches à venir, graphiques Chart.js
+- [x] **Tâches de sauvegarde** (17 composants) : liste et filtres, création, modification (cron, jour hebdomadaire), copie, suppression, lancement, pause, logs en direct (Mercure), historique
+  - [x] Webhook `POST /webhooks/backup-tasks/{id}/run` (`TriggerRunWebhookController`) : pare-feu `webhooks` sans sécurité ni CSRF, 10 appels par minute et par tâche, 404 JSON `Record not found.`
+- [x] **Serveurs distants** (6) : CRUD, clé SSH, test de connexion, tunnel, accès base
+- [x] **Destinations** (7) : CRUD, S3 et SFTP, test de connexion
+- [x] **Flux de notification** (7) : CRUD, envoi de test
+- [x] **Scripts** (8) : CRUD, rattachement aux tâches
+- [x] **Tags** (5) : CRUD
 - [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review »
 - [ ] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse)
 - [ ] **Divers** : génération des clés SSH
 - [ ] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js)
 - Non portés : Spotlight, Pulse (lien du menu admin), page Experiments. Bandeau des nouveautés reporté
+
+Écarts voulus avec Laravel :
+
+- le taux de réussite et les tâches à venir du tableau de bord ne comptent que les tâches de l'utilisateur. L'étape 3 de « Get started » vérifie les tâches ;
+- les listes de choix (serveurs, destinations, tâches d'un script, tâche à copier) ne proposent que les objets de l'utilisateur, et le serveur doit avoir un mot de passe de base pour une tâche de base de données ;
+- les messages de succès du formulaire de script ne sont plus inversés. Telegram n'est proposé que si `TELEGRAM_BOT_ID` est défini ;
+- un serveur sans tunnel enregistre le port 22, pas null ;
+- la fréquence n'est demandée que sans expression cron. La règle Laravel la demandait toujours, ce que contredit le test Laravel « custom cron expression » : à vérifier pendant la recette ;
+- dans le formulaire de tâche, l'interrupteur « cron personnalisé » décide (Laravel regardait si une expression était saisie). Le jour de la semaine se choisit dans le formulaire et passe en UTC avec l'heure. Le mot de passe de chiffrement n'est plus affiché en modification, et un champ vide le garde. La navigation au clavier entre les étapes n'est pas portée ;
+- la copie d'une tâche convertit l'heure saisie depuis le fuseau de l'utilisateur, donne à la copie son propre jeton de webhook et la fait partir prête, sans exécution (Laravel copiait le jeton, le statut et les dates d'exécution) ;
+- le journal d'une tâche en cours arrive par Mercure seulement, sans l'interrogation toutes les 5 secondes de Livewire. La sortie d'un script s'ouvre sous le script, pas dans une deuxième fenêtre ;
+- supprimer un journal redessine l'historique au lieu de recharger la page.
 
 **Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
 

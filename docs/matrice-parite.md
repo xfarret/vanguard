@@ -64,17 +64,17 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/BackupDestinations/Api/BackupDestinationsAPITest.php` | 16 | API | 6 | À réécrire | `tests/Api/BackupDestinationApiTest` |
 | [x] | `Feature/BackupDestinations/Commands/EnsureConnectionToBackupDestinationsCommandTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
 | [x] | `Feature/BackupDestinations/Commands/ValidateS3ConnectionCommandTest.php` | 4 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
-| [ ] | `Feature/BackupDestinations/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupDestinations/Livewire/CreateBackupDestinationFormTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupDestinations/Livewire/DeleteBackupDestinationFormTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupDestinations/Livewire/IndexItemTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupDestinations/Livewire/UpdateBackupDestinationFormTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupDestinations/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupDestinations/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupDestinations/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
+| [x] | `Feature/BackupDestinations/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
+| [x] | `Feature/BackupDestinations/Livewire/CreateBackupDestinationFormTest.php` | 4 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
+| [x] | `Feature/BackupDestinations/Livewire/DeleteBackupDestinationFormTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
+| [x] | `Feature/BackupDestinations/Livewire/IndexItemTest.php` | 4 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
+| [x] | `Feature/BackupDestinations/Livewire/UpdateBackupDestinationFormTest.php` | 4 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
+| [x] | `Feature/BackupDestinations/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
+| [x] | `Feature/BackupDestinations/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
+| [x] | `Feature/BackupDestinations/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupDestinationsTest` |
 | [x] | `Feature/BackupDestinations/Sftp/SftpBackupFlowTest.php` | 6 | Moteur | 2 | À réécrire | `Destination/SftpDestinationTest`, `Destination/DefaultDestinationFactoryTest`, `BackupEngineTest` (rotation) |
 | [x] | `Feature/BackupDestinations/Sftp/SftpConnectionTest.php` | 11 | Moteur | 2 | À réécrire | connexion : `Destination/DefaultDestinationFactoryTest`, `tests/Integration/BackupEngine/KeySshConnectorTest`. Joignabilité : `ConnectionCheckerTest`, `tests/Integration/BackupEngine/ConnectionCheckerIntegrationTest` |
-| [ ] | `Feature/BackupDestinations/Sftp/SftpFormsAndApiTest.php` | 8 | API / Interface | 6, 7 | À réécrire | API : `tests/Api/BackupDestinationApiTest`. Reste le formulaire (étape 7) |
+| [x] | `Feature/BackupDestinations/Sftp/SftpFormsAndApiTest.php` | 8 | API / Interface | 6, 7 | À réécrire | API : `tests/Api/BackupDestinationApiTest`. Formulaire : `tests/Controller/Ui/BackupDestinationsTest` |
 | [x] | `Feature/BackupTasks/Api/BackupRunTaskAPITest.php` | 10 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` |
 | [x] | `Feature/BackupTasks/Api/BackupTaskApiTest.php` | 21 | API | 6 | À réécrire | `tests/Api/BackupTaskApiTest` |
 | [x] | `Feature/BackupTasks/Api/BackupTaskLatestLogAPITest.php` | 6 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` |
@@ -83,23 +83,23 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/BackupTasks/Api/BackupTaskStatusAPITest.php` | 5 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` |
 | [x] | `Feature/BackupTasks/Commands/ExecuteScheduledBackupTasksCommandTest.php` | 4 | Planification | 3 | Remplacé | schedule `backups` : `Integration/MessageHandler/RunDueBackupTasksHandlerTest`, `Unit/Backup/BackupTaskScheduleTest`, `Unit/Scheduler/BackupScheduleTest` |
 | [x] | `Feature/BackupTasks/Commands/ResetInoperativeBackupTasksCommandTest.php` | 6 | Planification | 3 | Remplacé | remise à zéro et verrous : `Integration/MessageHandler/RunDueBackupTasksHandlerTest`, `Integration/MessageHandler/RunBackupTaskHandlerTest` |
-| [ ] | `Feature/BackupTasks/DatabaseConnection/DatabaseConnectionFieldsTest.php` | 7 | Moteur | 2 | À réécrire | champs de connexion à la base. Moteur : `tests/Integration/Backup/BackupRequestFactoryTest`. API : `tests/Api/BackupTaskApiTest`. Reste le formulaire (étape 7) |
-| [ ] | `Feature/BackupTasks/Livewire/ClearLogButtonTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/CopyTaskTest.php` | 9 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/CreateBackupTaskFormTest.php` | 17 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/DeleteBackupTaskFormTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/DeleteBackupTaskLogButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/IndexItemTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/LogModalTest.php` | 7 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/RunTaskButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/TogglePauseButtonTest.php` | 5 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Livewire/UpdateBackupTaskFormTest.php` | 16 | Interface | 7 | À réécrire | Live Components |
+| [x] | `Feature/BackupTasks/DatabaseConnection/DatabaseConnectionFieldsTest.php` | 7 | Moteur | 2 | À réécrire | champs de connexion à la base. Moteur : `tests/Integration/Backup/BackupRequestFactoryTest`. API : `tests/Api/BackupTaskApiTest`. Formulaire : `tests/Controller/Ui/BackupTaskFormsTest` |
+| [x] | `Feature/BackupTasks/Livewire/ClearLogButtonTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
+| [x] | `Feature/BackupTasks/Livewire/CopyTaskTest.php` | 9 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
+| [x] | `Feature/BackupTasks/Livewire/CreateBackupTaskFormTest.php` | 17 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskFormsTest` |
+| [x] | `Feature/BackupTasks/Livewire/DeleteBackupTaskFormTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskFormsTest` |
+| [x] | `Feature/BackupTasks/Livewire/DeleteBackupTaskLogButtonTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
+| [x] | `Feature/BackupTasks/Livewire/IndexItemTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
+| [x] | `Feature/BackupTasks/Livewire/LogModalTest.php` | 7 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
+| [x] | `Feature/BackupTasks/Livewire/RunTaskButtonTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
+| [x] | `Feature/BackupTasks/Livewire/TogglePauseButtonTest.php` | 5 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
+| [x] | `Feature/BackupTasks/Livewire/UpdateBackupTaskFormTest.php` | 16 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskFormsTest` |
 | [x] | `Feature/BackupTasks/Mail/TaskFailureMailTest.php` | 1 | Notifications | 4 | À réécrire | `tests/Integration/Notification/BackupTaskNotifierTest`, `tests/Integration/Backup/BackupTaskRunnerTest` |
-| [ ] | `Feature/BackupTasks/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/BackupTasks/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
+| [x] | `Feature/BackupTasks/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskFormsTest` |
+| [x] | `Feature/BackupTasks/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskFormsTest` |
+| [x] | `Feature/BackupTasks/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/BackupTaskListTest` |
 | [x] | `Feature/BackupTasks/Timeout/BackupJobTimeoutTest.php` | 3 | Moteur | 2, 3 | À réécrire | timeout des Process. Configuration : `EngineSettingsTest`, `Remote/RemoteCommandsTest`. Tâche bloquée : `Integration/MessageHandler/RunDueBackupTasksHandlerTest` |
-| [ ] | `Feature/BackupTasks/Webhooks/BackupTaskWebhookTest.php` | 7 | Planification | 6 | À réécrire | webhook de lancement : envoi de `RunBackupTask` |
+| [x] | `Feature/BackupTasks/Webhooks/BackupTaskWebhookTest.php` | 7 | Planification | 6 | À réécrire | webhook de lancement : `tests/Controller/TriggerRunWebhookControllerTest` |
 | [x] | `Feature/Connections/BitbucketTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
 | [x] | `Feature/Connections/GitHubTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
 | [x] | `Feature/Connections/GitLabTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
@@ -121,10 +121,10 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Mail/UnsuspendMailTest.php` | 1 | Notifications | 4 | À réécrire | `tests/Integration/Mail/AccountMailsTest` |
 | [x] | `Feature/Middleware/APIUsageTrackingTest.php` | 4 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
 | [x] | `Feature/NotificationStreams/Api/NotificationStreamApiTest.php` | 16 | API | 6 | À réécrire | `tests/Api/NotificationStreamApiTest` |
-| [ ] | `Feature/NotificationStreams/Livewire/Buttons/RemoveNotificationStreamTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/NotificationStreams/Livewire/Forms/CreateNotificationStreamTest.php` | 24 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/NotificationStreams/Livewire/Forms/UpdateNotificationStreamTest.php` | 18 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/NotificationStreams/Livewire/IndexTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
+| [x] | `Feature/NotificationStreams/Livewire/Buttons/RemoveNotificationStreamTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/NotificationStreamsTest` |
+| [x] | `Feature/NotificationStreams/Livewire/Forms/CreateNotificationStreamTest.php` | 24 | Interface | 7 | À réécrire | `tests/Controller/Ui/NotificationStreamsTest` |
+| [x] | `Feature/NotificationStreams/Livewire/Forms/UpdateNotificationStreamTest.php` | 18 | Interface | 7 | À réécrire | `tests/Controller/Ui/NotificationStreamsTest` |
+| [x] | `Feature/NotificationStreams/Livewire/IndexTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/NotificationStreamsTest` |
 | [ ] | `Feature/Other/AdminInstanceDetailsTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
 | [x] | `Feature/Other/Api/ViewPublicSSHKeyTest.php` | 3 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
 | [x] | `Feature/Other/LanguageTest.php` | 1 | Interface | 7 | À réécrire | `tests/Controller/Security/UserLanguageTest` |
@@ -143,26 +143,26 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `ConnectionCheckerTest`, `tests/Integration/Connection/ConnectionChecksTest` |
 | [x] | `Feature/RemoteServers/Api/RemoteServersAPITest.php` | 20 | API | 6 | À réécrire | `tests/Api/RemoteServerApiTest` |
 | [x] | `Feature/RemoteServers/Commands/VerifyConnectionToRemoteServersCommandTest.php` | 2 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
-| [ ] | `Feature/RemoteServers/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/RemoteServers/Livewire/CreateRemoteServerFormTest.php` | 12 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/RemoteServers/Livewire/DeleteRemoteServerFormTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/RemoteServers/Livewire/UpdateRemoteServerFormTest.php` | 9 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/RemoteServers/Livewire/indexItemTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/RemoteServers/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/RemoteServers/Pages/EditPageTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/RemoteServers/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Scripts/Livewire/CreateFormTest.php` | 7 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Scripts/Livewire/DeleteTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Scripts/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Scripts/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
+| [x] | `Feature/RemoteServers/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/RemoteServers/Livewire/CreateRemoteServerFormTest.php` | 12 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/RemoteServers/Livewire/DeleteRemoteServerFormTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/RemoteServers/Livewire/UpdateRemoteServerFormTest.php` | 9 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/RemoteServers/Livewire/indexItemTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/RemoteServers/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/RemoteServers/Pages/EditPageTest.php` | 4 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/RemoteServers/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/RemoteServersTest` |
+| [x] | `Feature/Scripts/Livewire/CreateFormTest.php` | 7 | Interface | 7 | À réécrire | `tests/Controller/Ui/ScriptsTest` |
+| [x] | `Feature/Scripts/Livewire/DeleteTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/ScriptsTest` |
+| [x] | `Feature/Scripts/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/ScriptsTest` |
+| [x] | `Feature/Scripts/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/ScriptsTest` |
 | [x] | `Feature/Services/RemoveSSHKeyServiceTest.php` | 2 | Moteur (SSH) | 2 | À réécrire | retrait de la clé : `Remote/RemoteCommandsTest`. Message et mails : `tests/Integration/MessageHandler/RemoveRemoteServerHandlerTest` |
 | [x] | `Feature/Tags/Api/TagAPITest.php` | 16 | API | 6 | À réécrire | `tests/Api/TagApiTest` |
-| [ ] | `Feature/Tags/Livewire/CreateFormTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Tags/Livewire/DeleteTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Tags/Livewire/UpdateFormTest.php` | 5 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Tags/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Tags/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
-| [ ] | `Feature/Tags/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
+| [x] | `Feature/Tags/Livewire/CreateFormTest.php` | 4 | Interface | 7 | À réécrire | `tests/Controller/Ui/TagsTest` |
+| [x] | `Feature/Tags/Livewire/DeleteTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/TagsTest` |
+| [x] | `Feature/Tags/Livewire/UpdateFormTest.php` | 5 | Interface | 7 | À réécrire | `tests/Controller/Ui/TagsTest` |
+| [x] | `Feature/Tags/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/TagsTest` |
+| [x] | `Feature/Tags/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | `tests/Controller/Ui/TagsTest` |
+| [x] | `Feature/Tags/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/TagsTest` |
 | [x] | `Unit/Jobs/SendTelegramNotificationJobTest.php` | 2 | Notifications | 4 | À réécrire | message `SendBackupTaskNotification` : `tests/Integration/Notification/BackupTaskNotifierTest`, envoi : `tests/Integration/Notification/NotificationStreamSenderTest` |
 | [ ] | `Unit/Models/ApiUsageTest.php` | 9 | Domaine | 1 | À réécrire |  |
 | [ ] | `Unit/Models/BackupDestinationTest.php` | 33 | Domaine | 1 | À réécrire |  |
