@@ -125,7 +125,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/NotificationStreams/Livewire/Forms/CreateNotificationStreamTest.php` | 24 | Interface | 7 | À réécrire | `tests/Controller/Ui/NotificationStreamsTest` |
 | [x] | `Feature/NotificationStreams/Livewire/Forms/UpdateNotificationStreamTest.php` | 18 | Interface | 7 | À réécrire | `tests/Controller/Ui/NotificationStreamsTest` |
 | [x] | `Feature/NotificationStreams/Livewire/IndexTest.php` | 2 | Interface | 7 | À réécrire | `tests/Controller/Ui/NotificationStreamsTest` |
-| [ ] | `Feature/Other/AdminInstanceDetailsTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
+| [x] | `Feature/Other/AdminInstanceDetailsTest.php` | 3 | Interface (admin) | 7 | À réécrire | `tests/Controller/Ui/Admin/InstanceDetailsTest` |
 | [x] | `Feature/Other/Api/ViewPublicSSHKeyTest.php` | 3 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
 | [x] | `Feature/Other/LanguageTest.php` | 1 | Interface | 7 | À réécrire | `tests/Controller/Security/UserLanguageTest` |
 | [ ] | `Feature/Other/LaravelPackagePageAuthorizationTest.php` | 6 | Admin | 4, 7 | Remplacé | accès à Horizon / Pulse → accès à la page « Files d'attente », reportée à l'étape 7 si elle est utile. Pas de page web de suivi à l'étape 4 : voir [workers.md](workers.md) |

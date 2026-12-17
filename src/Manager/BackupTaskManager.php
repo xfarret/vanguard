@@ -143,4 +143,9 @@ final readonly class BackupTaskManager extends AbstractManager
     {
         return $this->repository->findRunningWithoutUpdateSince($before);
     }
+
+    public function countAll(): int
+    {
+        return $this->repository->count();
+    }
 }

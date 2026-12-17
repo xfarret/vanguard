@@ -29,6 +29,14 @@ final class AdminVoter extends Voter
         $this->adminEmails = array_values(array_filter(explode(',', $adminEmails), static fn (string $email): bool => '' !== $email));
     }
 
+    /**
+     * @return list<string>
+     */
+    public function adminEmails(): array
+    {
+        return $this->adminEmails;
+    }
+
     public function isAdmin(User $user): bool
     {
         return \in_array($user->getEmail(), $this->adminEmails, true);

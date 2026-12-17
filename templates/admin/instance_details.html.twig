@@ -1,0 +1,69 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Instance Details'|trans }}{% endblock %}
+{% block header %}{{ 'Instance Details'|trans }}{% endblock %}
+{% block content %}
+{% set running_class = details.workers_running ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400' %}
+{% set sections = [
+    {title: 'System Information', items: [
+        {icon: 'php', title: 'PHP Version'|trans, lines: [details.php_version]},
+        {icon: 'hard-drive', title: 'Server Information'|trans, lines: [details.server_info]},
+        {icon: 'computer', title: 'Domain'|trans, lines: [details.domain]},
+    ]},
+    {title: 'Symfony Components', items: [
+        {icon: 'browser', title: 'Symfony Version'|trans, lines: [details.symfony_version]},
+        {icon: 'permanent-job', title: 'Messenger Workers'|trans, lines: [details.workers_running ? 'Running'|trans : 'Not Running'|trans], class: running_class},
+    ]},
+    {title: 'User Management', items: [
+        {icon: 'crown', title: 'Administrators'|trans, lines: [details.admin_count]},
+        {icon: 'user-multiple-02', title: 'Total Users'|trans, lines: [details.user_count]},
+    ]},
+    {title: 'Database and Backups', items: [
+        {icon: 'database', title: 'Database Information'|trans, lines: ['Type'|trans ~ ': ' ~ details.database.type, 'Version'|trans ~ ': ' ~ details.database.version]},
+        {icon: 'archive-02', title: 'Total Backup Tasks'|trans, lines: [details.backup_task_count]},
+    ]},
+    {title: 'Application Details', items: [
+        {icon: 'profile', title: 'Vanguard', lines: ['Version'|trans ~ ': ' ~ details.vanguard_version]},
+        {icon: 'mail-02', title: 'SMTP Configuration'|trans, lines: ['Host'|trans ~ ': ' ~ details.smtp.host, 'Port'|trans ~ ': ' ~ details.smtp.port, 'Scheme'|trans ~ ': ' ~ details.smtp.scheme]},
+    ]},
+] %}
+<div class="py-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col gap-6 lg:flex-row">
+            <div class="w-full space-y-6 lg:w-2/3">
+                {% for section in sections %}
+                    <div class="overflow-hidden rounded-lg border bg-white p-6 shadow sm:rounded-lg dark:border-gray-800 dark:bg-gray-800">
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ section.title|trans }}</h2>
+                        <div class="mt-4 space-y-4">
+                            {% for item in section.items %}
+                                <div class="flex items-start space-x-4">
+                                    {{ ux_icon('hugeicons:' ~ item.icon, {class: 'h-6 w-6 text-gray-500 dark:text-gray-400'}) }}
+                                    <div>
+                                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ item.title }}</h3>
+                                        {% for line in item.lines %}
+                                            <p class="{{ item.class|default('text-gray-600 dark:text-gray-300') }}">{{ line }}</p>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="w-full space-y-6 lg:w-1/3">
+                <div class="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+                    <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">{{ 'About This Dashboard'|trans }}</h2>
+                    <p class="text-gray-600 dark:text-gray-300">{{ 'This dashboard provides a comprehensive overview of your Vanguard instance. It displays crucial information about your system and application details.'|trans }}</p>
+                </div>
+                <div class="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+                    <h2 class="mb-4 text-xl font-bold text-gray-900 dark:text-white">{{ 'Need Help?'|trans }}</h2>
+                    <p class="text-gray-600 dark:text-gray-300">
+                        {{ 'If you need assistance understanding any part of this dashboard or have questions about your Vanguard instance, please don\'t hesitate to'|trans }}
+                        <a class="font-medium underline" href="{{ path('profile.help') }}">{{ 'contact us'|trans }}.</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -48,4 +48,9 @@ final readonly class UserManager extends AbstractManager
     {
         return $this->repository->findWithQuietModeEndingByToday();
     }
+
+    public function countAll(): int
+    {
+        return $this->repository->count();
+    }
 }
