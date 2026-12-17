@@ -1,0 +1,8 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Add Remote Server'|trans }}{% endblock %}
+{% block header %}{{ 'Add Remote Server'|trans }}{% endblock %}
+
+{% block content %}
+    <twig:RemoteServers:CreateRemoteServerForm />
+{% endblock %}

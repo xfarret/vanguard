@@ -1,0 +1,85 @@
+{% set topic = '/remote-servers/' ~ server.id %}
+{% do mercure_authorize(topic) %}
+{% set status = server.connectivityStatus %}
+{% set tasks = this.backupTasks %}
+<div {{ attributes.defaults(stimulus_controller('live-refresh', {url: mercure(topic), action: 'statusChanged'})) }}>
+    <twig:Table:Row>
+        <div class="col-span-12 flex flex-col sm:col-span-3 sm:flex-row sm:items-center">
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ server.label }}</p>
+            <p class="mt-1 text-xs text-gray-500 sm:hidden dark:text-gray-400">{{ server.ipAddress }}</p>
+        </div>
+        <div class="col-span-12 mt-2 hidden sm:col-span-3 sm:mt-0 sm:block">
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-normal text-gray-800 dark:text-gray-100">{{ server.ipAddress }}</span>
+        </div>
+        <div class="col-span-12 mt-2 sm:col-span-3 sm:mt-0">
+            {% if status == 'online' %}
+                <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-green-500"></div>{{ 'Online'|trans }}</span>
+            {% elseif status == 'offline' %}
+                <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-800 dark:text-red-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-red-500"></div>{{ 'Offline'|trans }}</span>
+            {% else %}
+                <span class="inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-800 dark:text-purple-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-purple-500"></div>{{ 'Checking'|trans }}</span>
+            {% endif %}
+        </div>
+        <div class="col-span-12 mt-4 flex justify-start space-x-2 sm:col-span-3 sm:mt-0 sm:justify-center">
+            {% if status == 'checking' %}
+                <twig:SecondaryButton iconOnly type="button" disabled class="cursor-not-allowed bg-opacity-50">{{ ux_icon('hugeicons:refresh', {class: 'h-4 w-4 animate-spin'}) }}<span class="sr-only">{{ 'Checking Connection'|trans }}</span></twig:SecondaryButton>
+            {% else %}
+                <twig:SecondaryButton iconOnly type="button" data-action="live#action" data-live-action-param="checkConnection">{{ ux_icon('hugeicons:refresh', {class: 'h-4 w-4'}) }}<span class="sr-only">{{ 'Check Connection'|trans }}</span></twig:SecondaryButton>
+            {% endif %}
+            {% if tasks is empty %}
+                <twig:SecondaryButton iconOnly disabled class="cursor-not-allowed opacity-50" title="{{ 'No linked backup tasks..'|trans }}"><span class="sr-only">{{ 'View Linked Backup Tasks'|trans }}</span>{{ ux_icon('hugeicons:right-to-left-list-triangle', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+            {% else %}
+                <twig:SecondaryButton iconOnly data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="view-linked-backup-tasks-{{ server.id }}"><span class="sr-only">{{ 'View Linked Backup Tasks'|trans }}</span>{{ ux_icon('hugeicons:right-to-left-list-triangle', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+            {% endif %}
+            <a href="{{ path('remote-servers.edit', {remoteServer: server.id}) }}">
+                <twig:SecondaryButton iconOnly><span class="sr-only">{{ 'Update Remote Server'|trans }}</span>{{ ux_icon('hugeicons:task-edit-01', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+            </a>
+        </div>
+    </twig:Table:Row>
+
+    <twig:Modal :name="'view-linked-backup-tasks-' ~ server.id" :title="'Backup Tasks for :server'|trans({':server': server.label})" :description="'Manage and monitor backup tasks associated with :server.'|trans({':server': server.label})" icon="hugeicons:right-to-left-list-triangle">
+        <div class="max-h-96 space-y-4 overflow-y-auto">
+            {% for task in tasks %}
+                <div class="overflow-hidden bg-white shadow sm:rounded-lg dark:bg-gray-800">
+                    <div class="flex items-center justify-between px-4 py-5 sm:px-6">
+                        <h3 class="flex items-center space-x-2 text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">
+                            {% if task.type == 'files' %}{{ ux_icon('hugeicons:file-01', {class: 'h-5 w-5 text-purple-600 dark:text-purple-400'}) }}{% elseif task.type == 'database' %}{{ ux_icon('hugeicons:database', {class: 'h-5 w-5 text-cyan-600 dark:text-cyan-400'}) }}{% endif %}
+                            <span>{{ task.label }}</span>
+                        </h3>
+                        <div>
+                            {% if task.paused %}
+                                <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-800 dark:text-red-100">{{ ux_icon('hugeicons:pause', {class: 'mr-1 h-3.5 w-3.5'}) }}{{ 'Paused'|trans }}</span>
+                            {% else %}
+                                <span class="{{ task.status == 'ready' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : 'bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100' }} inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                    {% if task.status == 'ready' %}{{ ux_icon('hugeicons:checkmark-circle-02', {class: 'mr-1 h-3.5 w-3.5'}) }}{% else %}{{ ux_icon('hugeicons:refresh', {class: 'mr-1 h-3.5 w-3.5 animate-spin'}) }}{% endif %}
+                                    {{ (task.status == 'ready' ? 'Ready' : 'Running')|trans }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-200 px-4 py-5 sm:p-0 dark:border-gray-700">
+                        <dl class="sm:divide-y sm:divide-gray-200 dark:sm:divide-gray-700">
+                            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6 sm:py-5">
+                                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ 'Destination'|trans }}</dt>
+                                <dd class="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0 dark:text-gray-100">{{ task.backupDestination.label }} ({{ (destination_type(task.backupDestination) ?? '')|trans }})</dd>
+                            </div>
+                            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6 sm:py-5">
+                                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ 'Schedule'|trans }}</dt>
+                                <dd class="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0 dark:text-gray-100">
+                                    {% if task.paused %}{{ 'N/A'|trans }}{% elseif task.customCronExpression %}{{ task.customCronExpression }}{% else %}{{ (task.frequency ?? '')|trans|capitalize }} {{ 'at'|trans }} {{ task_run_time(task) }}{% endif %}
+                                </dd>
+                            </div>
+                            <div class="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6 sm:py-5">
+                                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ 'Last ran'|trans }}</dt>
+                                <dd class="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0 dark:text-gray-100">{{ task_last_run(task) ?? 'Never'|trans }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            {% else %}
+                <div class="py-8 text-center text-gray-500 dark:text-gray-400">{{ 'No backup tasks linked to this server.'|trans }}</div>
+            {% endfor %}
+        </div>
+        <div class="mt-6"><twig:SecondaryButton data-action="modal#close" class="w-full justify-center">{{ 'Close'|trans }}</twig:SecondaryButton></div>
+    </twig:Modal>
+</div>

@@ -1,0 +1,9 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Update Remote Server'|trans }}{% endblock %}
+{% block header %}{{ 'Update Remote Server'|trans }}{% endblock %}
+
+{% block content %}
+    <twig:RemoteServers:UpdateRemoteServerForm :server="server" />
+    <twig:RemoteServers:DeleteRemoteServerForm :server="server" />
+{% endblock %}

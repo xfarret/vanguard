@@ -1,0 +1,37 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Remote Servers'|trans }}{% endblock %}
+{% block header %}{{ 'Remote Servers'|trans }}{% endblock %}
+
+{% block action %}
+    {% if servers.total > 0 %}
+        <a href="{{ path('remote-servers.create') }}"><twig:PrimaryButton centered>{{ 'Add Remote Server'|trans }}</twig:PrimaryButton></a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="mt-4">
+    {% if servers.total == 0 %}
+        <twig:NoContent withBackground :title="'You don\'t have any remote servers setup!'|trans" :description="'You can configure your first remote server by clicking the button below.'|trans">
+            <twig:block name="icon">{{ ux_icon('hugeicons:hard-drive', {class: 'inline h-16 w-16 text-primary-900 dark:text-white'}) }}</twig:block>
+            <twig:block name="action"><a href="{{ path('remote-servers.create') }}"><twig:PrimaryButton type="button" class="mt-4">{{ 'Add Remote Server'|trans }}</twig:PrimaryButton></a></twig:block>
+        </twig:NoContent>
+    {% else %}
+        <twig:Table:Wrapper :title="'Remote Servers'|trans" :description="'A list of all linked remote servers, from which your data will be backed up.'|trans">
+            <twig:block name="icon">{{ ux_icon('hugeicons:hard-drive', {class: 'h-6 w-6 text-primary-600 dark:text-primary-400'}) }}</twig:block>
+            <twig:Table:Header>
+                <div class="col-span-3">{{ 'Server Label'|trans }}</div>
+                <div class="col-span-3">{{ 'Host'|trans }}</div>
+                <div class="col-span-3">{{ 'Connection Status'|trans }}</div>
+                <div class="col-span-3">{{ 'Actions'|trans }}</div>
+            </twig:Table:Header>
+            <twig:Table:Body>
+                {% for server in servers.items %}
+                    <twig:RemoteServers:ServerRow :server="server" key="server-{{ server.id }}" />
+                {% endfor %}
+            </twig:Table:Body>
+        </twig:Table:Wrapper>
+        <div class="mt-4 flex justify-end"><twig:Pagination :page="servers" /></div>
+    {% endif %}
+</div>
+{% endblock %}

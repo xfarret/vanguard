@@ -1,0 +1,17 @@
+<div {{ attributes }}>
+    <div class="my-3 flex justify-end">
+        <a href="#" class="hover:text-underline text-sm font-medium text-red-600 ease-in-out dark:text-red-400" data-controller="modal-trigger" data-action="modal-trigger#open:prevent" data-modal-trigger-name-param="remove-remote-server-{{ server.id }}">
+            {{ ux_icon('hugeicons:delete-02', {class: '-mt-0.5 inline-block h-5 w-5'}) }}
+            {{ 'Remove Remote Server'|trans }}
+        </a>
+    </div>
+    <twig:Modal :name="'remove-remote-server-' ~ server.id" :title="'Remove Remote Server'|trans" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
+        <p class="mb-3">{{ 'Are you sure you want to remove the remote server ":label"?'|trans({':label': server.label}) }}</p>
+        <p class="my-3">{{ 'This action cannot be undone. All your backups will still exist at the backup destination.'|trans }}</p>
+        <p class="my-3">{{ ':app will attempt to remove its SSH keys from your remote server, however please double check your `~/.ssh/authorized_keys` file afterwards.'|trans({':app': app_name}) }}</p>
+        <div class="flex space-x-5">
+            <div class="w-4/6"><twig:DangerButton type="button" class="mt-4" centered data-action="live#action" data-live-action-param="delete" action="delete" loadingText="Removing...">{{ 'Confirm Removal'|trans }}</twig:DangerButton></div>
+            <div class="ml-2 w-2/6"><twig:SecondaryButton type="button" class="mt-4" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+        </div>
+    </twig:Modal>
+</div>
