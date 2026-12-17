@@ -37,7 +37,7 @@ final class UpdateBackupTaskForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->task);
 

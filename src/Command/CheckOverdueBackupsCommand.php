@@ -44,7 +44,7 @@ final readonly class CheckOverdueBackupsCommand
 
         foreach ($this->tasks->findBy(['pausedAt' => null], ['id' => 'ASC']) as $task) {
             $expected = $this->schedule->previousRunBefore($task, $before);
-            if (null === $expected || $expected < $task->getCreatedAt()) {
+            if (!$expected instanceof \DateTimeImmutable || $expected < $task->getCreatedAt()) {
                 continue;
             }
             $last = $lastSuccess[(int) $task->getId()] ?? null;

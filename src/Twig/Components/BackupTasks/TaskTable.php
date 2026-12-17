@@ -33,13 +33,13 @@ final class TaskTable
 
     public const array STATUSES = [BackupTask::STATUS_RUNNING, BackupTask::STATUS_READY];
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, onUpdated: 'resetPage', url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, onUpdated: 'resetPage', url: true)]
     public string $status = '';
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, onUpdated: 'resetPage', url: true)]
     public ?int $selectedTag = null;
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'backup-tasks'))]
@@ -114,9 +114,9 @@ final class TaskTable
             ->addSelect('CASE WHEN t.favouritedAt IS NULL THEN 1 ELSE 0 END AS HIDDEN unpinned')
             ->andWhere('t.user = :user')
             ->setParameter('user', $user)
-            ->orderBy('unpinned', 'ASC')
-            ->addOrderBy('t.favouritedAt', 'DESC')
-            ->addOrderBy('t.id', 'DESC');
+            ->orderBy('unpinned', \SortDirection::Ascending)
+            ->addOrderBy('t.favouritedAt', \SortDirection::Descending)
+            ->addOrderBy('t.id', \SortDirection::Descending);
         if (null !== $this->selectedTag) {
             $query->andWhere('EXISTS (SELECT 1 FROM '.Taggable::class.' link WHERE link.taggableType = :taggableType AND link.taggableId = t.id AND IDENTITY(link.tag) = :tag)')
                 ->setParameter('taggableType', Taggable::TYPE_BACKUP_TASK)

@@ -35,9 +35,9 @@ final class TagForm extends AbstractController
     public ?Tag $tag = null;
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
+    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
-        if (null !== $this->tag) {
+        if ($this->tag instanceof \App\Entity\Tag) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->tag);
         }
 
@@ -48,12 +48,12 @@ final class TagForm extends AbstractController
             throw new \LogicException('Le formulaire rend un tag et la page demande un utilisateur connecté.');
         }
 
-        if (null === $this->tag) {
+        if (!$this->tag instanceof \App\Entity\Tag) {
             $entityManager->persist($tag->setUser($user));
         }
         $entityManager->flush();
 
-        $message = null === $this->tag ? 'The tag :label has been added.' : 'The tag :label has been updated.';
+        $message = $this->tag instanceof \App\Entity\Tag ? 'The tag :label has been updated.' : 'The tag :label has been added.';
         $this->addFlash('success', $translator->trans($message, [':label' => $tag->getLabel()]));
 
         return $this->redirectToRoute('tags.index');

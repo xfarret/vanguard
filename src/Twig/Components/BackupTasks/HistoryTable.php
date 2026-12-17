@@ -94,8 +94,8 @@ final class HistoryTable
             ->addSelect('t', 'd')
             ->join('t.backupDestination', 'd')
             ->andWhere('l.finishedAt IS NOT NULL')
-            ->orderBy('l.createdAt', 'DESC')
-            ->addOrderBy('l.id', 'DESC');
+            ->orderBy('l.createdAt', \SortDirection::Descending)
+            ->addOrderBy('l.id', \SortDirection::Descending);
     }
 
     private function userLogs(): QueryBuilder

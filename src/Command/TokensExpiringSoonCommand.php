@@ -36,7 +36,7 @@ final readonly class TokensExpiringSoonCommand
 
         foreach ($tokens as $token) {
             $user = $this->tokens->owner($token);
-            if (null === $user || '' === $user->getEmail()) {
+            if (!$user instanceof \App\Entity\User || '' === $user->getEmail()) {
                 continue;
             }
             $this->mailer->send(EmailFactory::tokenExpiringSoon($user, $token, $this->clock->now()));

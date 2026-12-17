@@ -32,7 +32,7 @@ final readonly class LiveUpdatesExtension
     public function authorize(string|array $topics): void
     {
         $request = $this->requestStack->getMainRequest();
-        if (null === $request) {
+        if (!$request instanceof \Symfony\Component\HttpFoundation\Request) {
             return;
         }
 

@@ -28,7 +28,7 @@ final readonly class DateExtension
     public function userDate(?\DateTimeInterface $date, string $pattern): string
     {
         $user = $this->security->getUser();
-        if (null === $date || !$user instanceof User) {
+        if (!$date instanceof \DateTimeInterface || !$user instanceof User) {
             return '';
         }
 

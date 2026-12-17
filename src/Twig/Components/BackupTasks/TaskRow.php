@@ -72,7 +72,7 @@ final class TaskRow
             BackupTask::STATUS_RUNNING === $this->task->getStatus() => 'Task is running',
             $this->task->isPaused() => 'Task is disabled',
             $this->tasks->isAnotherTaskRunningOnSameServer($this->task) => 'Another task is running on the same remote server',
-            null !== $this->task->getRemoteServer()?->getMarkedForDeletionAt() => 'Remote server is marked for deletion',
+            $this->task->getRemoteServer()?->getMarkedForDeletionAt() instanceof \DateTimeImmutable => 'Remote server is marked for deletion',
             default => null,
         };
     }
@@ -122,7 +122,7 @@ final class TaskRow
             return;
         }
 
-        $pinned = null !== $this->task->getFavouritedAt();
+        $pinned = $this->task->getFavouritedAt() instanceof \DateTimeImmutable;
         $this->task->setFavouritedAt($pinned ? null : $clock->now());
         $entityManager->flush();
         $this->emit('backupTaskStatusChanged');

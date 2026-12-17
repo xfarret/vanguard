@@ -39,7 +39,7 @@ final readonly class TwoFactorAuthentications
 
     public function isEnabled(User $user): bool
     {
-        return null !== $this->find($user)?->getEnabledAt();
+        return $this->find($user)?->getEnabledAt() instanceof \DateTimeImmutable;
     }
 
     /**
@@ -49,7 +49,7 @@ final readonly class TwoFactorAuthentications
     public function validateCode(User $user, string $code): bool
     {
         $auth = $this->find($user);
-        if (null === $auth?->getEnabledAt()) {
+        if (!$auth?->getEnabledAt() instanceof \DateTimeImmutable) {
             return false;
         }
 
@@ -70,7 +70,7 @@ final readonly class TwoFactorAuthentications
     public function useRecoveryCode(User $user, string $code): bool
     {
         $auth = $this->find($user);
-        if (null === $auth?->getEnabledAt()) {
+        if (!$auth?->getEnabledAt() instanceof \DateTimeImmutable) {
             return false;
         }
 
@@ -94,14 +94,14 @@ final readonly class TwoFactorAuthentications
     {
         $auth = $this->find($user);
 
-        return null === $auth ? 0 : \count(self::decodeRecoveryCodes($auth));
+        return $auth instanceof \App\Entity\TwoFactorAuthentication ? \count(self::decodeRecoveryCodes($auth)) : 0;
     }
 
     public function unusedRecoveryCodeCount(User $user): int
     {
         $auth = $this->find($user);
 
-        return null === $auth ? 0 : \count(array_filter(self::decodeRecoveryCodes($auth), static fn (array $code): bool => null === $code['used_at']));
+        return $auth instanceof \App\Entity\TwoFactorAuthentication ? \count(array_filter(self::decodeRecoveryCodes($auth), static fn (array $code): bool => null === $code['used_at'])) : 0;
     }
 
     /**
@@ -162,7 +162,7 @@ final readonly class TwoFactorAuthentications
     public function disable(User $user): void
     {
         $auth = $this->find($user);
-        if (null !== $auth) {
+        if ($auth instanceof \App\Entity\TwoFactorAuthentication) {
             $this->entityManager->remove($auth);
             $this->entityManager->flush();
         }

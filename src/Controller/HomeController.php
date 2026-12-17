@@ -18,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class HomeController extends AbstractController
 {
     #[Route('/', name: 'home', methods: ['GET'])]
-    public function home(): Response
+    public function home(): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         return $this->redirectToRoute('overview');
     }
