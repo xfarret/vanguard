@@ -184,7 +184,7 @@ Conserver les mêmes chemins évite de casser les favoris et les liens déjà en
 | 7 commandes de maintenance planifiées (`verify-connection-to-remote-servers`, `ensure-connection-to-backup-destinations`, `dispatch-summary-emails`, `tokens-expiring-soon`, `notify-old-backup-codes`, `reset-quiet-mode`, `unsuspend-users`) + purge des jetons expirés (Sanctum `PruneExpired`) | `#[AsCronTask]` sur chaque commande portée (étapes 4 et 5) |
 | `vanguard:fetch-new-features`              | reportée (bandeau des nouveautés)                                       |
 | `vanguard:generate-ssh-key`                | porté (étape 2), même nom                                               |
-| `vanguard:validate-s3-connection`          | à porter (étape 2)                                                      |
+| `vanguard:validate-s3-connection`          | porté (étape 4), même nom                                               |
 | `vanguard:disable-two-factor`, `vanguard:disable-user-account {user}` | à porter (étape 5) : commandes d'administration en ligne de commande |
 | `vanguard:version`                         | à porter, simple (lecture de `VERSION`)                                 |
 | `vanguard:refresh`                         | **non portée** : préparation d'un déploiement Laravel (caches, migrations). Remplacée par le script de déploiement Symfony |

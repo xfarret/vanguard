@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Connection;
+
+use App\Backup\BackupRequestFactory;
+use App\BackupEngine\ConnectionChecker;
+use App\BackupEngine\Exception\BackupException;
+use App\BackupEngine\Model\ServerSettings;
+use App\Entity\BackupDestination;
+use App\Entity\RemoteServer;
+use App\Mercure\LiveUpdates;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Contrôle d'un serveur ou d'une destination : enregistre le résultat dans son statut et le
+ * diffuse sur Mercure, comme les actions Check*Connection de Laravel.
+ */
+final readonly class ConnectionChecks
+{
+    public function __construct(
+        private ConnectionChecker $checker,
+        private BackupRequestFactory $requestFactory,
+        private EntityManagerInterface $entityManager,
+        private LiveUpdates $liveUpdates,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function checkRemoteServer(RemoteServer $server): bool
+    {
+        try {
+            $this->checker->checkServer(new ServerSettings($server->getIpAddress(), (int) $server->getPort(), $server->getUsername()));
+            $online = true;
+        } catch (BackupException $exception) {
+            $this->logger->info('[Server Connection Check] Unable to connect to remote server (offline)', ['error' => $exception->getMessage(), 'server_id' => $server->getId()]);
+            $online = false;
+        }
+
+        $server->setConnectivityStatus($online ? RemoteServer::STATUS_ONLINE : RemoteServer::STATUS_OFFLINE);
+        $this->entityManager->flush();
+        $this->liveUpdates->remoteServerStatusChanged($server);
+
+        return $online;
+    }
+
+    public static function supportsBackupDestination(BackupDestination $destination): bool
+    {
+        return \in_array($destination->getType(), [BackupDestination::TYPE_S3, BackupDestination::TYPE_CUSTOM_S3, BackupDestination::TYPE_DO_SPACES, BackupDestination::TYPE_SFTP], true);
+    }
+
+    /**
+     * Une destination locale n'est pas contrôlée : false, statut inchangé.
+     */
+    public function checkBackupDestination(BackupDestination $destination): bool
+    {
+        if (!self::supportsBackupDestination($destination)) {
+            return false;
+        }
+
+        try {
+            $this->checker->checkDestination($this->requestFactory->destinationSettings($destination));
+            $reachable = true;
+        } catch (BackupException $exception) {
+            $this->logger->error('Connection check of backup destination {id} failed: {error}', ['id' => $destination->getId(), 'error' => $exception->getMessage()]);
+            $reachable = false;
+        }
+
+        $destination->setStatus($reachable ? BackupDestination::STATUS_REACHABLE : BackupDestination::STATUS_UNREACHABLE);
+        $this->entityManager->flush();
+        $this->liveUpdates->backupDestinationStatusChanged($destination);
+
+        return $reachable;
+    }
+}

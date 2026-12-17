@@ -60,10 +60,10 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Auth/RegistrationTest.php` | 2 | Sécurité | 5 | À réécrire |  |
 | [ ] | `Feature/Auth/TwoFactorTest.php` | 25 | Sécurité | 5 | À réécrire |  |
 | [ ] | `Feature/Auth/WelcomeMailTest.php` | 1 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/BackupDestinations/Actions/CheckS3ConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire |  |
+| [x] | `Feature/BackupDestinations/Actions/CheckS3ConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/BackupEngine/ConnectionCheckerIntegrationTest` (Garage), `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/BackupDestinations/Api/BackupDestinationsAPITest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupDestinations/Commands/EnsureConnectionToBackupDestinationsCommandTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire |  |
-| [ ] | `Feature/BackupDestinations/Commands/ValidateS3ConnectionCommandTest.php` | 4 | Contrôles de connexion | 2, 4 | À réécrire |  |
+| [x] | `Feature/BackupDestinations/Commands/EnsureConnectionToBackupDestinationsCommandTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
+| [x] | `Feature/BackupDestinations/Commands/ValidateS3ConnectionCommandTest.php` | 4 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/BackupDestinations/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupDestinations/Livewire/CreateBackupDestinationFormTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupDestinations/Livewire/DeleteBackupDestinationFormTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
@@ -73,7 +73,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/BackupDestinations/Pages/EditPageTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupDestinations/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [x] | `Feature/BackupDestinations/Sftp/SftpBackupFlowTest.php` | 6 | Moteur | 2 | À réécrire | `Destination/SftpDestinationTest`, `Destination/DefaultDestinationFactoryTest`, `BackupEngineTest` (rotation) |
-| [ ] | `Feature/BackupDestinations/Sftp/SftpConnectionTest.php` | 11 | Moteur | 2 | À réécrire | connexion : `Destination/DefaultDestinationFactoryTest`, `tests/Integration/BackupEngine/KeySshConnectorTest`. Reste le contrôle de joignabilité des destinations (étape 4) |
+| [x] | `Feature/BackupDestinations/Sftp/SftpConnectionTest.php` | 11 | Moteur | 2 | À réécrire | connexion : `Destination/DefaultDestinationFactoryTest`, `tests/Integration/BackupEngine/KeySshConnectorTest`. Joignabilité : `ConnectionCheckerTest`, `tests/Integration/BackupEngine/ConnectionCheckerIntegrationTest` |
 | [ ] | `Feature/BackupDestinations/Sftp/SftpFormsAndApiTest.php` | 8 | API / Interface | 6, 7 | À réécrire | à scinder |
 | [ ] | `Feature/BackupTasks/Api/BackupRunTaskAPITest.php` | 10 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/BackupTasks/Api/BackupTaskApiTest.php` | 21 | API | 6 | À réécrire | comparer avec la réponse Laravel |
@@ -140,9 +140,9 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire |  |
 | [ ] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire |  |
 | [ ] | `Feature/Profile/YearInReviewTest.php` | 3 | Interface | 7 | À réécrire | « Year in review » gardé |
-| [ ] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire |  |
+| [x] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `ConnectionCheckerTest`, `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/RemoteServers/Api/RemoteServersAPITest.php` | 20 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/RemoteServers/Commands/VerifyConnectionToRemoteServersCommandTest.php` | 2 | Contrôles de connexion | 2, 4 | À réécrire |  |
+| [x] | `Feature/RemoteServers/Commands/VerifyConnectionToRemoteServersCommandTest.php` | 2 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/RemoteServers/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/RemoteServers/Livewire/CreateRemoteServerFormTest.php` | 12 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/RemoteServers/Livewire/DeleteRemoteServerFormTest.php` | 3 | Interface | 7 | À réécrire | Live Components |

@@ -30,6 +30,8 @@ messenger:
         App\Message\RunBackupTask: backups
         App\Message\SendBackupTaskNotification: async
         App\Message\RemoveRemoteServer: async
+        App\Message\CheckRemoteServerConnection: async
+        App\Message\CheckBackupDestinationConnection: async
 
         # Route your messages to the transports
         # 'App\Message\YourMessage': async

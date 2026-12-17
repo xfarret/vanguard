@@ -42,7 +42,7 @@ final class BackupRequestFactory
             taskId: (int) $task->getId(),
             type: $isDatabase ? BackupRequest::TYPE_DATABASE : BackupRequest::TYPE_FILES,
             server: new ServerSettings($server->getIpAddress(), (int) $server->getPort(), $server->getUsername()),
-            destination: $this->destination($task->getBackupDestination()),
+            destination: $this->destinationSettings($task->getBackupDestination()),
             sourcePath: $task->getSourcePath(),
             database: $database,
             storePath: $task->getStorePath(),
@@ -55,7 +55,7 @@ final class BackupRequestFactory
         );
     }
 
-    private function destination(BackupDestination $destination): DestinationSettings
+    public function destinationSettings(BackupDestination $destination): DestinationSettings
     {
         return new DestinationSettings(
             type: $destination->getType(),

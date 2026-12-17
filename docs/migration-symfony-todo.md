@@ -243,7 +243,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 
 ### Tâches de maintenance
 
-- [ ] Chaque commande de maintenance reçoit `#[AsCronTask]` (schedule `default`) quand elle est portée, à l'étape 4 ou 5 : les 7 commandes Vanguard et la purge des jetons expirés. Liste dans [inventaire-laravel.md](inventaire-laravel.md#7-commandes-artisan). Portée : `vanguard:dispatch-summary-emails` (étape 4)
+- [ ] Chaque commande de maintenance reçoit `#[AsCronTask]` (schedule `default`) quand elle est portée, à l'étape 4 ou 5 : les 7 commandes Vanguard et la purge des jetons expirés. Liste dans [inventaire-laravel.md](inventaire-laravel.md#7-commandes-artisan). Portées à l'étape 4 : `vanguard:dispatch-summary-emails`, `vanguard:verify-connection-to-remote-servers`, `vanguard:ensure-connection-to-backup-destinations`
 
 Écarts avec Laravel, tous couverts par des tests :
 
@@ -295,6 +295,13 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 - [x] En test, le hub publie par un `MockHttpClient` (`config/packages/mercure.yaml`) : la CI n'a pas de hub
 
 Écart avec Laravel, couvert par les tests : Laravel n'enregistrait et ne diffusait le journal qu'au début et à la fin de la sauvegarde. Le moteur le signale maintenant à chaque ligne (`BackupObserver::onOutput()`), ce qui prolonge aussi les verrous de l'étape 3 à chaque ligne.
+
+### Contrôles de connexion
+
+- [x] `App\BackupEngine\ConnectionChecker` (dans le moteur) : connexion SSH à un serveur ; liste des buckets d'une destination S3 ; écriture puis suppression d'un fichier dans le dossier d'une destination SFTP. Mêmes contrôles que `CheckRemoteServerConnection`, `CheckS3Connection` et `CheckSftpConnection`
+- [x] `App\Connection\ConnectionChecks` enregistre le statut (`online`/`offline`, `reachable`/`unreachable`) et le diffuse sur Mercure. Une destination locale n'est pas contrôlée, comme dans Laravel
+- [x] `vanguard:verify-connection-to-remote-servers` et `vanguard:ensure-connection-to-backup-destinations` : toutes les six heures (`#[AsCronTask('0 */6 * * *')]`), un message par serveur ou par destination sur le transport `async`
+- [x] `vanguard:validate-s3-connection {id}` : contrôle immédiat d'une destination S3. Code de sortie 1 en cas d'échec (Laravel rendait toujours 0)
 
 ### Workers : Messenger (remplace Horizon)
 
