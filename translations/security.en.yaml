@@ -1,0 +1,4 @@
+# Messages de connexion de Laravel (lang/en/auth.php).
+'Invalid credentials.': "Oops! We couldn't find an account matching those details."
+'Too many failed login attempts, please try again in %minutes% minute.': 'Whoa there! Too many attempts. Give it another shot in %minutes% minute.'
+'Too many failed login attempts, please try again in %minutes% minutes.': 'Whoa there! Too many attempts. Give it another shot in %minutes% minutes.'

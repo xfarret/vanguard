@@ -1,0 +1,16 @@
+{% extends 'email/layout.html.twig' %}
+
+{% block content %}
+<h1>Two-Factor Authentication Disabled</h1>
+<p>Hey {{ first_name }},</p>
+<p>We're reaching out to inform you that two-factor authentication (2FA) for your account has been disabled.</p>
+<p>This change significantly impacts your account security. If you initiated this action, no further steps are required. However, we recommend keeping 2FA enabled for optimal account protection.</p>
+<p>Important: If you did not disable 2FA, your account may be compromised. Please take immediate action:</p>
+<ol>
+<li>Log in to your account</li>
+<li>Change your password</li>
+<li>Re-enable two-factor authentication</li>
+</ol>
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

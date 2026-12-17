@@ -1,0 +1,16 @@
+{% extends 'email/layout.html.twig' %}
+
+{% block content %}
+<h1>Backup Code Consumed</h1>
+<p>Hey {{ first_name }},</p>
+<p>We're writing to inform you that a backup code for your account has just been used for authentication.</p>
+<p>Current status of your backup codes:</p>
+<ul>
+<li>Remaining: {{ remaining_count }}</li>
+<li>Used: {{ used_count }}</li>
+</ul>
+<p>To ensure continued account security, consider regenerating your backup codes. You can do this by visiting your <a href="{{ absolute_url('/profile/mfa') }}">2FA account settings</a>.</p>
+<p>Important: If you did not use this backup code, please take immediate action to secure your account.</p>
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

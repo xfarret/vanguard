@@ -15,6 +15,8 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- La CLI Symfony remplace DEFAULT_URI quand « symfony serve » tourne. -->
+        <server name="DEFAULT_URI" value="http://localhost" force="true" />
     </php>
 
     <testsuites>

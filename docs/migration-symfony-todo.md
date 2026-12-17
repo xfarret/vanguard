@@ -331,12 +331,19 @@ Reste pour l'étape 5 : les commandes de maintenance liées aux comptes (`tokens
 
 ## 5. Sécurité et comptes : 6 à 10 j
 
-- [ ] Connexion par formulaire. Les mots de passe bcrypt existants sont acceptés (`password_hashers: auto`)
-- [ ] « Se souvenir de moi », réinitialisation du mot de passe
-- [ ] 2FA avec `scheb/2fa-bundle` : TOTP (secrets repris par `app:import-from-laravel`), codes de secours, appareils de confiance (revalidation acceptée), `EnforceTwoFactor`
+- [x] Connexion par formulaire (`form_login`). Les hachés bcrypt de Laravel sont acceptés (`password_hashers: auto`). 5 essais par minute pour une adresse et une IP (`login_throttling`). Date et IP de la dernière connexion enregistrées (`App\Security\LoginListener`)
+- [x] « Se souvenir de moi » (`remember_me`), inscription (`USER_REGISTRATION_ENABLED`, mail de bienvenue), réinitialisation du mot de passe avec `symfonycasts/reset-password-bundle` (table `reset_password_requests`, lien valable 60 minutes, une demande par minute). Écart : la page ne dit plus si l'adresse a un compte
+- [x] 2FA avec `scheb/2fa-bundle`, sur la table de laragear sans conversion :
+  - code de l'application : fournisseur maison `App\Security\TwoFactor\TotpProvider` (même calcul que laragear, vecteurs de la RFC 6238 vérifiés), un code accepté ne sert qu'une fois (verrou Redis jusqu'à son expiration)
+  - codes de secours dans le même champ (`RecoveryCodeManager`), consommés sous verrou de ligne
+  - appareil de confiance de scheb (cookie de 30 jours) avec les règles de `EnforceTwoFactor` : code redemandé si l'IP change de réseau (deux premiers octets) ou si le dernier code a plus de 60 jours
+  - 5 codes faux par minute et par utilisateur (`TwoFactorThrottle`), mails et alertes quand les codes de secours s'épuisent
+  - le code est aussi demandé après une reconnexion par « Se souvenir de moi »
+  - écarts : le code est demandé à la connexion, pas à chaque requête comme le faisait `EnforceTwoFactor`. Les cookies `two_factor_verified` de Laravel ne sont pas repris : chaque utilisateur ressaisit un code après la bascule (revalidation acceptée). `APP_SECRET` doit faire 32 caractères au moins, car il signe le cookie d'appareil de confiance
 - [ ] Mails 2FA : `EnabledMail`, `DisabledMail`, `AdminDisabledTwoFactorMail`, `BackupCodeConsumedMail`, `LowBackupCodesNoticeMail`, `NoBackupCodesRemainingNoticeMail`, `RegeneratedBackupCodesMail`, `ViewedBackupCodesMail`, `LongstandingTwoFactorFollowUpMail`
-- [ ] OAuth avec `knpuniversity/oauth2-client-bundle` : GitHub, GitLab, Bitbucket, liés par `UserConnection`. URL de callback à déclarer chez chaque fournisseur avant la bascule
-- [ ] État du compte (`CheckAccountState`), suspensions, levée des suspensions
+- [x] OAuth avec `knpuniversity/oauth2-client-bundle` : GitHub, GitLab, Bitbucket, liés par `UserConnection`, avec les scopes de Socialite. Mêmes URL de rappel que Laravel (`/auth/{github,gitlab,bitbucket}/callback`) : rien à redéclarer chez les fournisseurs si le domaine ne change pas. Écart : un compte déjà lié à un autre utilisateur n'est plus lié au compte connecté, et ne le connecte plus à la place
+- [x] État du compte : `App\Security\UserChecker` refuse un compte suspendu à la connexion, et à chaque requête (`user_checker_on_refresh`)
+- [ ] Levée des suspensions et commandes d'administration (voir la suite de l'étape)
 - [ ] Voters reprenant les 6 policies : `BackupDestination`, `BackupTask`, `NotificationStream`, `RemoteServer`, `Script`, `Tag`
 - [ ] Langue et fuseau de l'utilisateur (`UserLanguage`), traductions reprises de `lang/`
 - [ ] Journal d'audit (table `simple-laravel-audit`), sessions actives

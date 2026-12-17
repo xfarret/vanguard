@@ -1,0 +1,15 @@
+{% extends 'security/layout.html.twig' %}
+
+{% block heading %}{{ 'Create an account'|trans }}{% endblock %}
+{% block description %}{{ form ? 'Give us some information about yourself!'|trans : '' }}{% endblock %}
+
+{% block content %}
+{% if form %}
+    {{ include('security/_form.html.twig', {submit_label: 'Create Account'}) }}
+{% else %}
+    <p class="text-sm text-gray-600 dark:text-gray-400">{{ 'Unfortunately, the admin has disabled the registration for new users on this web service.'|trans }}</p>
+{% endif %}
+<p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
+    <a href="{{ path('login') }}" class="underline hover:text-gray-900">{{ 'Already registered?'|trans }}</a>
+</p>
+{% endblock %}

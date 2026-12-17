@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema.json
+scheb_two_factor:
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+        # Laravel demandait aussi le code après une connexion par « Se souvenir de moi ».
+        - Symfony\Component\Security\Core\Authentication\Token\RememberMeToken
+    backup_codes:
+        enabled: true
+        manager: App\Security\TwoFactor\RecoveryCodeManager
+    # Le cookie two_factor_verified de Laravel durait 30 jours.
+    trusted_device:
+        enabled: true
+        manager: App\Security\TwoFactor\TrustedDeviceManager
+        lifetime: 2592000
+        cookie_same_site: strict

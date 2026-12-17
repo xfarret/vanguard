@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ block('heading') }} - {{ app_name }}{% endblock %}
+
+{% block body %}
+<div class="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 py-12 dark:bg-gray-900">
+    <div class="w-full max-w-md">
+        <img src="{{ asset('mail_logo.png') }}" alt="{{ app_name }}" class="mx-auto h-12 w-auto">
+        <h1 class="mt-6 text-center text-2xl font-semibold text-gray-900 dark:text-white">{% block heading %}{% endblock %}</h1>
+        <p class="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">{% block description %}{% endblock %}</p>
+
+        <div class="mt-8 rounded-lg bg-white px-6 py-8 shadow dark:bg-gray-800">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="mb-4 rounded-md p-3 text-sm {{ type == 'error' ? 'bg-red-50 text-red-700' : (type == 'warning' ? 'bg-yellow-50 text-yellow-800' : 'bg-green-50 text-green-700') }}" role="alert">{{ message|trans }}</div>
+                {% endfor %}
+            {% endfor %}
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Entity\BackupTaskLog;
+use App\Entity\PersonalAccessToken;
 use App\Entity\RemoteServer;
 use App\Entity\User;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -78,6 +79,109 @@ final class EmailFactory
                 'start' => $start->format('Y-m-d'),
                 'end' => $end->format('Y-m-d'),
             ]);
+    }
+
+    public static function welcome(User $user, string $appName): TemplatedEmail
+    {
+        return self::forUser($user, \sprintf('Welcome to %s!', $appName), 'account/welcome');
+    }
+
+    public static function quietModeExpired(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'Welcome back! Your Quiet Mode period has ended', 'account/quiet_mode_expired');
+    }
+
+    public static function deletionConfirmation(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'Confirmation of account deletion', 'account/deletion_confirmation');
+    }
+
+    public static function deviceLogin(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'Security Alert: New Device Login Detected', 'account/device_login');
+    }
+
+    public static function suspensionLifted(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'Your suspension has been lifted', 'account/suspension_lifted');
+    }
+
+    public static function tokenExpiringSoon(User $user, PersonalAccessToken $token, \DateTimeImmutable $now): TemplatedEmail
+    {
+        $expiresAt = $token->getExpiresAt();
+
+        return self::forUser($user, \sprintf("Action Required: Your API Token '%s' is Expiring Soon", $token->getName()), 'account/token_expiring_soon')
+            ->context([
+                'first_name' => $user->getFirstName(),
+                'token_name' => $token->getName(),
+                'created_at' => self::tokenDate($token->getCreatedAt(), 'N/A'),
+                'last_used_at' => self::tokenDate($token->getLastUsedAt(), 'Never used'),
+                'expires_at' => self::tokenDate($expiresAt, 'N/A'),
+                // Laravel affichait le nombre de jours avec ses décimales (Carbon 3).
+                'days_until_expiration' => null === $expiresAt ? 0 : max(0, intdiv($expiresAt->getTimestamp() - $now->getTimestamp(), 86400)),
+            ]);
+    }
+
+    public static function twoFactorEnabled(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'You have enabled two-factor authentication', 'two_factor/enabled');
+    }
+
+    public static function twoFactorDisabled(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'Your two factor authentication has been disabled', 'two_factor/disabled');
+    }
+
+    public static function twoFactorDisabledByAdmin(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'An admin has disabled your two-factor authentication', 'two_factor/admin_disabled');
+    }
+
+    /**
+     * Comme Laravel, « Remaining » compte tous les codes, utilisés compris.
+     */
+    public static function backupCodeConsumed(User $user, int $totalCount, int $usedCount): TemplatedEmail
+    {
+        return self::forUser($user, 'You have consumed a backup code', 'two_factor/backup_code_consumed')
+            ->context(['first_name' => $user->getFirstName(), 'remaining_count' => $totalCount, 'used_count' => $usedCount]);
+    }
+
+    public static function lowBackupCodes(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'You are running low on backup codes!', 'two_factor/low_backup_codes');
+    }
+
+    public static function noBackupCodesRemaining(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'You have no more backup codes!', 'two_factor/no_backup_codes');
+    }
+
+    public static function backupCodesRegenerated(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'You have regenerated your backup codes', 'two_factor/regenerated_backup_codes');
+    }
+
+    public static function backupCodesViewed(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'You have just viewed your backup codes', 'two_factor/viewed_backup_codes');
+    }
+
+    public static function longstandingBackupCodes(User $user): TemplatedEmail
+    {
+        return self::forUser($user, 'Are your backup codes safe?', 'two_factor/longstanding_follow_up');
+    }
+
+    private static function forUser(User $user, string $subject, string $template): TemplatedEmail
+    {
+        return self::toUser($user)
+            ->subject($subject)
+            ->htmlTemplate('email/user/'.$template.'.html.twig')
+            ->context(['first_name' => $user->getFirstName()]);
+    }
+
+    private static function tokenDate(?\DateTimeImmutable $date, string $default): string
+    {
+        return null === $date ? $default : $date->format('F j, Y \\a\\t g:i A');
     }
 
     private static function toUser(User $user): TemplatedEmail

@@ -1,0 +1,19 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/components.html.twig' as mail %}
+
+{% block content %}
+<h1>Annual Backup Codes Review</h1>
+<p>Hey {{ first_name }},</p>
+<p>It's been a year since you last generated your account backup codes. To ensure the continued security of your account, we recommend reviewing and potentially updating these codes.</p>
+<p>Key points to consider:</p>
+<ol>
+<li>Verify that you still have access to your backup codes.</li>
+<li>Check if you've used any codes in the past year.</li>
+<li>Ensure your codes are stored in a secure location.</li>
+</ol>
+<p>If you can't locate your codes or have used some, it's time to generate a new set.</p>
+{{ mail.button(absolute_url('/profile/mfa'), 'Generate New Backup Codes') }}
+<p>Remember, backup codes are crucial for account recovery if you lose access to your primary two-factor authentication method. Keeping them up-to-date and secure is an important part of maintaining your account's safety.</p>
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

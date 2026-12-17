@@ -1,0 +1,18 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/components.html.twig' as mail %}
+
+{% block content %}
+<h1>Your API Token is Expiring Soon</h1>
+<p>Hey {{ first_name }},</p>
+<p>Your API token named "{{ token_name }}" is set to expire soon. Here are the details:</p>
+<ul>
+<li><strong>Created on:</strong> {{ created_at }}</li>
+<li><strong>Last used:</strong> {{ last_used_at }}</li>
+<li><strong>Expires on:</strong> {{ expires_at }} (in {{ days_until_expiration }} days)</li>
+</ul>
+<p>Please take action to renew or replace this token to ensure uninterrupted access to our API.</p>
+{{ mail.button(absolute_url('/profile/api'), 'Manage Your Tokens') }}
+<p>If you no longer need this token, you can safely ignore this message.</p>
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

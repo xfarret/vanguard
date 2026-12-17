@@ -144,9 +144,8 @@ Le trait `AuditableModel` (`motomedialab/simple-laravel-audit`) est utilisé par
 | Méthode | Chemin                                               | Rôle                                                   | Étape |
 | ------- | ---------------------------------------------------- | ------------------------------------------------------ | ----: |
 | GET     | `/`                                                  | redirection (tableau de bord ou connexion)             | 7     |
-| GET     | `/login`, `/register`, `/forgot-password`, `/reset-password/{token}`, `/confirm-password` | authentification | 5 |
+| GET     | `/login`, `/register`, `/forgot-password`, `/reset-password/{token}` | authentification | 5 |
 | GET     | `/two-factor-challenge`                              | saisie du code 2FA                                     | 5     |
-| GET     | `/verify-email`, `/verify-email/{id}/{hash}`         | vérification de l'e-mail (lien signé, 6 essais / min)  | 5     |
 | GET     | `/auth/{github,gitlab,bitbucket}` et `/callback`     | connexion OAuth. **URL de callback à conserver** ou à redéclarer chez chaque fournisseur | 5 |
 | POST    | `/webhooks/backup-tasks/{backupTask}/run?token=…`    | lancement d'une sauvegarde par webhook. **Chemin à conserver** : il est configuré chez des tiers (CI, scripts) | 6 |
 | GET     | `/overview`                                          | tableau de bord                                        | 7     |
@@ -174,6 +173,8 @@ Conserver les mêmes chemins évite de casser les favoris et les liens déjà en
 | `/livewire/*`                            | propre à Livewire (Live Components a ses propres routes)               |
 | `/sanctum/csrf-cookie`                   | propre à Sanctum (API en jetons, sans cookie)                          |
 | `/_debugbar/*`                           | développement uniquement (Symfony Profiler)                            |
+| `/verify-email`, `/verify-email/{id}/{hash}` | la vérification de l'e-mail n'était exigée nulle part (`User` n'implémente pas `MustVerifyEmail`) |
+| `/confirm-password`                      | aucune route n'utilisait le middleware `password.confirm`              |
 
 ## 7. Commandes Artisan
 

@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    limiters:
+        # Codes 2FA faux (App\Security\TwoFactor\TwoFactorThrottle)
+        two_factor:
+            policy: fixed_window
+            limit: 5
+            interval: '1 minute'

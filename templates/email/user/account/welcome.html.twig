@@ -1,0 +1,14 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/components.html.twig' as mail %}
+
+{% block content %}
+<h1>Welcome to {{ app_name }}!</h1>
+<p>Hey, {{ first_name }}!</p>
+<p>Thank you so much for creating an account on {{ app_name }}. We are thrilled to have you on board!</p>
+<p>{{ app_name }} was born out of a desire to create a simple, no-cost solution for backing up files and databases from servers. We hope you find it just as useful and convenient.</p>
+<p>If you ever have any questions or feedback, please don’t hesitate to reach out. We’d love to hear from you.</p>
+<p>To get started, click the button below to link your first remote server to {{ app_name }}.</p>
+{{ mail.button(absolute_url('/remote-servers/create'), 'Add Remote Server') }}
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

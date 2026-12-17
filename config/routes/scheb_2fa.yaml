@@ -1,0 +1,3 @@
+# Le formulaire est servi par App\Controller\TwoFactorController.
+2fa_login_check:
+    path: /two-factor-challenge/check

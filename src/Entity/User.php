@@ -9,12 +9,14 @@ use App\Doctrine\Type\InetType;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: 'users')]
 #[ORM\UniqueConstraint(name: 'users_email_unique', columns: ['email'])]
 #[ORM\HasLifecycleCallbacks]
-class User implements Auditable
+class User implements Auditable, UserInterface, PasswordAuthenticatedUserInterface
 {
     /** Valeur des colonnes polymorphes Laravel (tokenable_type, authenticatable_type…). */
     public const string MORPH_CLASS = 'App\\Models\\User';
@@ -328,6 +330,26 @@ class User implements Auditable
     public function refreshUpdatedAt(): void
     {
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * Le rôle administrateur dépend de ADMIN_EMAIL_ADDRESSES : App\Security\AdminVoter l'accorde.
+     */
+    public function getRoles(): array
+    {
+        return ['ROLE_USER'];
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    public function getUserIdentifier(): string
+    {
+        if ('' === $this->email) {
+            throw new \LogicException('A user without an email address cannot be authenticated.');
+        }
+
+        return $this->email;
     }
 
     public function getFirstName(): string

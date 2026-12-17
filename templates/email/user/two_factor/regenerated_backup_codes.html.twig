@@ -1,0 +1,25 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/components.html.twig' as mail %}
+
+{% block content %}
+<h1>Backup Codes Successfully Regenerated</h1>
+<p>Hey {{ first_name }},</p>
+<p>We're confirming that you have successfully regenerated your account backup codes. This is an important step in maintaining the security of your account.</p>
+<p>Key Points:</p>
+<ol>
+<li>Your old backup codes are now invalid and have been replaced with the new set.</li>
+<li>You have a total of 10 new backup codes available.</li>
+</ol>
+<p>Important Next Steps:</p>
+<ol>
+<li>Store your new backup codes securely. Consider using a password manager or a secure physical location.</li>
+<li>Ensure you can access these codes even if you lose your primary device.</li>
+<li>Never share these codes with anyone.</li>
+<li>If you printed your old codes, securely destroy that printout.</li>
+</ol>
+<p>Remember: Each backup code can only be used once. After using a code, cross it off your list or delete it from your secure storage.</p>
+{% set panel %}<p>If you did not regenerate these backup codes yourself, your account may be compromised. Please take immediate action:</p><ol><li>Change your password immediately</li><li>Review your recent account activity</li></ol>{% endset %}
+{{ mail.panel(panel) }}
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

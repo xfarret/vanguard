@@ -1,0 +1,29 @@
+{% extends 'security/layout.html.twig' %}
+
+{% block heading %}{{ 'Welcome back, %name%!'|trans({'%name%': app.user.firstName}) }}{% endblock %}
+{% block description %}{{ 'Please enter your two-factor authentication code.'|trans }} {{ "If you can't access your two-factor device, use a recovery code."|trans }}{% endblock %}
+
+{% block content %}
+<form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" class="space-y-6">
+    {% if authenticationError %}
+        <div class="rounded-md bg-red-50 p-3 text-sm text-red-700" role="alert">
+            {{- authenticationError == 'code_invalid' ? 'The provided two-factor code or recovery code was invalid.'|trans : authenticationError|trans(authenticationErrorData, 'security') -}}
+        </div>
+    {% endif %}
+    {{ include('security/_field.html.twig', {name: authCodeParameterName, label: 'Authentication code or recovery code', autocomplete: 'one-time-code', autofocus: true}) }}
+    {% if isCsrfProtectionEnabled %}
+        <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+    {% endif %}
+    {#- Laravel faisait toujours confiance à l'appareil après un code accepté. -#}
+    {% if displayTrustedOption %}
+        <input type="hidden" name="{{ trustedParameterName }}" value="1">
+    {% endif %}
+    <button type="submit" class="w-full rounded-md bg-primary-900 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">{{ 'Verify and Proceed'|trans }}</button>
+</form>
+
+<p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
+    {{ 'Having trouble accessing your account? Please refer to our'|trans }}
+    <a href="https://docs.vanguardbackup.com/two-factor-auth#emergency-measures" target="_blank" rel="noopener noreferrer" class="underline">{{ 'documentation'|trans }}</a>.
+    <a href="{{ logoutPath }}" class="ms-2 underline">{{ 'Log Out'|trans }}</a>
+</p>
+{% endblock %}

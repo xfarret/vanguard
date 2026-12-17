@@ -1,0 +1,13 @@
+{#- Formulaire Symfony rendu avec les classes des pages d'authentification. -#}
+{% form_theme form 'tailwind_2_layout.html.twig' %}
+{{ form_start(form, {attr: {class: 'space-y-6', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+    {% for child in form|filter(child => not child.rendered) %}
+        {% if child.vars.block_prefixes|filter(prefix => prefix == 'repeated')|length %}
+            {% for sub in child %}{{ form_row(sub, {attr: {class: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm'}}) }}{% endfor %}
+        {% else %}
+            {{ form_row(child, {attr: {class: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm'}}) }}
+        {% endif %}
+    {% endfor %}
+    <button type="submit" class="w-full rounded-md bg-primary-900 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">{{ submit_label|trans }}</button>
+{{ form_end(form) }}

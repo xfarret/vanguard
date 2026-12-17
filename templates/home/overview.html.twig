@@ -1,0 +1,9 @@
+{% extends 'security/layout.html.twig' %}
+
+{% block heading %}{{ app.user.name }}{% endblock %}
+{% block description %}{{ app.user.email }}{% endblock %}
+
+{% block content %}
+<p class="text-sm text-gray-600 dark:text-gray-400">Le tableau de bord sera porté à l'étape 7.</p>
+<a href="{{ logout_path() }}" class="mt-6 block w-full rounded-md bg-primary-900 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-primary-800">{{ 'Log Out'|trans }}</a>
+{% endblock %}

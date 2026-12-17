@@ -1,0 +1,13 @@
+{% extends 'email/layout.html.twig' %}
+
+{% block content %}
+<h1>Hello {{ first_name }},</h1>
+<p>Your Quiet Mode period has ended. Here's what this means:</p>
+<ul>
+<li>You'll now receive notifications for any new backup tasks.</li>
+<li>You can review any backups that occurred during your Quiet Mode period.</li>
+</ul>
+<p>Remember, you can always reactivate Quiet Mode if you need to pause notifications again.</p>
+<p>Thanks,<br>
+{{ app_name }}</p>
+{% endblock %}

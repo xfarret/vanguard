@@ -15,10 +15,10 @@ La dernière colonne nomme les tests Symfony qui reprennent le fichier. Un nom s
 
 | Statut | Fichiers | Tests | Signification |
 | --- | ---: | ---: | --- |
-| À réécrire | 137 | 1161 | comportement à couvrir dans Symfony |
+| À réécrire | 135 | 1155 | comportement à couvrir dans Symfony |
 | Remplacé | 3 | 16 | comportement remplacé par un autre mécanisme : écrire les tests du nouveau mécanisme |
 | Reporté | 3 | 26 | fonction reportée après la bascule |
-| Non porté | 2 | 18 | fonction abandonnée : rien à écrire |
+| Non porté | 4 | 24 | fonction abandonnée : rien à écrire |
 
 Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes est compté dans la combinaison) :
 
@@ -35,7 +35,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | 3 | 1 | 6 |
 | 4 | 5 | 15 |
 | 4, 5 | 6 | 30 |
-| 5 | 11 | 57 |
+| 5 | 9 | 51 |
 | 5, 7 | 4 | 50 |
 | 6 | 15 | 149 |
 | 6, 7 | 1 | 8 |
@@ -52,14 +52,14 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Admin/User/UnsuspendUserTest.php` | 2 | Interface (admin) | 7 | À réécrire |  |
 | [ ] | `Feature/Admin/User/UserPageRenderTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
 | [ ] | `Feature/Auth/AuthenticateDeviceTest.php` | 7 | API | 6 | À réécrire | POST sanctum/token |
-| [ ] | `Feature/Auth/AuthenticationTest.php` | 5 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Auth/EmailVerificationTest.php` | 3 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Auth/PasswordConfirmationTest.php` | 3 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Auth/PasswordResetTest.php` | 4 | Sécurité | 5 | À réécrire |  |
+| [x] | `Feature/Auth/AuthenticationTest.php` | 5 | Sécurité | 5 | À réécrire | `tests/Controller/Security/AuthenticationTest` (« navigation menu » : étape 7) |
+| [x] | `Feature/Auth/EmailVerificationTest.php` | 3 | Sécurité | 5 | Non porté | la vérification de l'e-mail n'était exigée nulle part (`User` n'implémente pas `MustVerifyEmail`) |
+| [x] | `Feature/Auth/PasswordConfirmationTest.php` | 3 | Sécurité | 5 | Non porté | aucune route n'utilisait le middleware `password.confirm` |
+| [x] | `Feature/Auth/PasswordResetTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/PasswordResetTest` |
 | [ ] | `Feature/Auth/PasswordUpdateTest.php` | 2 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Auth/RegistrationTest.php` | 2 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Auth/TwoFactorTest.php` | 25 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Auth/WelcomeMailTest.php` | 1 | Sécurité | 5 | À réécrire |  |
+| [x] | `Feature/Auth/RegistrationTest.php` | 2 | Sécurité | 5 | À réécrire | `tests/Controller/Security/RegistrationTest` |
+| [x] | `Feature/Auth/TwoFactorTest.php` | 25 | Sécurité | 5 | À réécrire | `tests/Controller/Security/TwoFactorTest`, `tests/Unit/Security/TwoFactor/TotpTest`. Activation, désactivation et codes régénérés depuis le profil : étape 7 |
+| [x] | `Feature/Auth/WelcomeMailTest.php` | 1 | Sécurité | 5 | À réécrire | `tests/Controller/Security/RegistrationTest` |
 | [x] | `Feature/BackupDestinations/Actions/CheckS3ConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/BackupEngine/ConnectionCheckerIntegrationTest` (Garage), `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/BackupDestinations/Api/BackupDestinationsAPITest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [x] | `Feature/BackupDestinations/Commands/EnsureConnectionToBackupDestinationsCommandTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
@@ -100,9 +100,9 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/BackupTasks/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [x] | `Feature/BackupTasks/Timeout/BackupJobTimeoutTest.php` | 3 | Moteur | 2, 3 | À réécrire | timeout des Process. Configuration : `EngineSettingsTest`, `Remote/RemoteCommandsTest`. Tâche bloquée : `Integration/MessageHandler/RunDueBackupTasksHandlerTest` |
 | [ ] | `Feature/BackupTasks/Webhooks/BackupTaskWebhookTest.php` | 7 | Planification | 6 | À réécrire | webhook de lancement : envoi de `RunBackupTask` |
-| [ ] | `Feature/Connections/BitbucketTest.php` | 4 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Connections/GitHubTest.php` | 4 | Sécurité | 5 | À réécrire |  |
-| [ ] | `Feature/Connections/GitLabTest.php` | 4 | Sécurité | 5 | À réécrire |  |
+| [x] | `Feature/Connections/BitbucketTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
+| [x] | `Feature/Connections/GitHubTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
+| [x] | `Feature/Connections/GitLabTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
 | [ ] | `Feature/Console/Commands/CheckVersionTest.php` | 5 | Console | 0 | À réécrire |  |
 | [ ] | `Feature/Console/Commands/DisableTwoFactorAuthTest.php` | 4 | Console / maintenance | 4, 5 | À réécrire |  |
 | [ ] | `Feature/Console/Commands/FetchNewFeaturesTest.php` | 11 | Nouveautés | après | Reporté | bandeau des nouveautés |
