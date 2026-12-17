@@ -7,7 +7,7 @@ namespace App\Api\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\BackupTaskLog;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\BackupTaskLogManager;
 
 /**
  * Suppression d'un journal, la seule écriture sur cette ressource.
@@ -17,14 +17,13 @@ use Doctrine\ORM\EntityManagerInterface;
 final readonly class BackupTaskLogProcessor implements ProcessorInterface
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private BackupTaskLogManager $backupTaskLogManager,
     ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): null
     {
-        $this->entityManager->remove($data);
-        $this->entityManager->flush();
+        $this->backupTaskLogManager->remove($data);
 
         return null;
     }

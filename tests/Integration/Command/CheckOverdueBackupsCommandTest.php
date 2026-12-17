@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Command;
 
+use App\Backup\BackupTaskRunner;
 use App\Backup\BackupTaskSchedule;
 use App\BackupEngine\EngineSettings;
 use App\Command\CheckOverdueBackupsCommand;
 use App\Entity\BackupTask;
-use App\Repository\BackupTaskLogRepository;
-use App\Repository\BackupTaskRepository;
+use App\Manager\BackupTaskLogManager;
+use App\Manager\BackupTaskManager;
+use App\Manager\UserSuspensionManager;
+use App\Service\BackupRunService;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\BackupTaskLogFactory;
 use Psr\Log\AbstractLogger;
@@ -19,6 +22,8 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -114,14 +119,18 @@ final class CheckOverdueBackupsCommandTest extends KernelTestCase
                 $this->test->record(strtr((string) $message, $replace));
             }
         };
-        $command = new CheckOverdueBackupsCommand(
-            $container->get(BackupTaskRepository::class),
-            $container->get(BackupTaskLogRepository::class),
+        $command = new CheckOverdueBackupsCommand(new BackupRunService(
+            $container->get(BackupTaskManager::class),
+            $container->get(BackupTaskLogManager::class),
+            $container->get(UserSuspensionManager::class),
+            $container->get(BackupTaskRunner::class),
             $container->get(BackupTaskSchedule::class),
+            $container->get(LockFactory::class),
             new EngineSettings(longCommandTimeout: 1800),
+            $container->get(MessageBusInterface::class),
             $container->get(ClockInterface::class),
             $logger,
-        );
+        ));
 
         self::assertSame(0, $command(new SymfonyStyle(new ArrayInput([]), new BufferedOutput())));
     }

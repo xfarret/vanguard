@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Backup;
 
+use App\Manager\BackupTaskManager;
+use App\Manager\BackupTaskLogManager;
+use App\Manager\BackupTaskDataManager;
 use App\Backup\BackupRequestFactory;
 use App\Backup\BackupTaskRunner;
 use App\BackupEngine\BackupEngine;
@@ -163,7 +166,7 @@ final class BackupTaskRunnerTest extends KernelTestCase
         };
         $engine = new BackupEngine($connector, new FakeDestination(), new RemoteCommands(new NullLogger(), $settings), $this->clock, new NullLogger(), $settings);
 
-        return new BackupTaskRunner($engine, new BackupRequestFactory(), $this->entityManager(), $this->clock, self::getContainer()->get(BackupTaskNotifier::class), new LiveUpdates($this->hub, new NullLogger()));
+        return new BackupTaskRunner($engine, new BackupRequestFactory(), self::getContainer()->get(BackupTaskManager::class), self::getContainer()->get(BackupTaskLogManager::class), self::getContainer()->get(BackupTaskDataManager::class), $this->clock, self::getContainer()->get(BackupTaskNotifier::class), new LiveUpdates($this->hub, new NullLogger()));
     }
 
     /**

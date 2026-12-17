@@ -14,7 +14,8 @@ use App\Api\Input\BackupDestinationInput;
 use App\Api\Pagination\Paginator;
 use App\Api\Resource\BackupDestinationResource;
 use App\Entity\BackupDestination;
-use App\Repository\BackupDestinationRepository;
+use App\Manager\BackupDestinationManager;
+use App\Ui\Page;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,23 +26,20 @@ final readonly class BackupDestinationProvider implements ProviderInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private BackupDestinationRepository $destinations,
+        private BackupDestinationManager $backupDestinationManager,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): ?object
     {
         if ($operation instanceof CollectionOperationInterface) {
-            $query = $this->destinations->createQueryBuilder('d')
-                ->andWhere('d.user = :user')
-                ->setParameter('user', $this->lookup->user())
-                ->orderBy('d.id');
+            $user = $this->lookup->user();
             \assert($context['request'] instanceof Request);
 
-            return Paginator::fromQuery($query, $context['request'], BackupDestinationResource::fromEntity(...));
+            return Paginator::fromRequest($context['request'], fn (int $page, int $perPage): Page => $this->backupDestinationManager->paginateByIdForUser($user, $page, $perPage), BackupDestination::class, BackupDestinationResource::fromEntity(...));
         }
 
-        $destination = $this->lookup->find(BackupDestination::class, $uriVariables['id'] ?? null);
+        $destination = $this->lookup->find($this->backupDestinationManager, $uriVariables['id'] ?? null);
         if (null === $destination) {
             return null;
         }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Connection;
 
+use App\Manager\BackupDestinationManager;
+use App\Manager\RemoteServerManager;
 use App\Backup\BackupRequestFactory;
 use App\BackupEngine\ConnectionChecker;
 use App\BackupEngine\Exception\BackupException;
@@ -11,7 +13,6 @@ use App\BackupEngine\Model\ServerSettings;
 use App\Entity\BackupDestination;
 use App\Entity\RemoteServer;
 use App\Mercure\LiveUpdates;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -23,7 +24,8 @@ final readonly class ConnectionChecks
     public function __construct(
         private ConnectionChecker $checker,
         private BackupRequestFactory $requestFactory,
-        private EntityManagerInterface $entityManager,
+        private RemoteServerManager $remoteServerManager,
+        private BackupDestinationManager $backupDestinationManager,
         private LiveUpdates $liveUpdates,
         private LoggerInterface $logger,
     ) {
@@ -40,7 +42,7 @@ final readonly class ConnectionChecks
         }
 
         $server->setConnectivityStatus($online ? RemoteServer::STATUS_ONLINE : RemoteServer::STATUS_OFFLINE);
-        $this->entityManager->flush();
+        $this->remoteServerManager->flush();
         $this->liveUpdates->remoteServerStatusChanged($server);
 
         return $online;
@@ -69,7 +71,7 @@ final readonly class ConnectionChecks
         }
 
         $destination->setStatus($reachable ? BackupDestination::STATUS_REACHABLE : BackupDestination::STATUS_UNREACHABLE);
-        $this->entityManager->flush();
+        $this->backupDestinationManager->flush();
         $this->liveUpdates->backupDestinationStatusChanged($destination);
 
         return $reachable;

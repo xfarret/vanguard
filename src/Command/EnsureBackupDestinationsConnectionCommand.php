@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Connection\ConnectionChecks;
+use App\Service\BackupDestinationService;
+use App\Manager\BackupDestinationManager;
 use App\Message\CheckBackupDestinationConnection;
-use App\Repository\BackupDestinationRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -22,7 +22,8 @@ use Symfony\Component\Scheduler\Attribute\AsCronTask;
 final readonly class EnsureBackupDestinationsConnectionCommand
 {
     public function __construct(
-        private BackupDestinationRepository $destinations,
+        private BackupDestinationManager $backupDestinationManager,
+        private BackupDestinationService $backupDestinationService,
         private MessageBusInterface $bus,
     ) {
     }
@@ -31,7 +32,7 @@ final readonly class EnsureBackupDestinationsConnectionCommand
     {
         $io->info('Checking connection to eligible backup destinations...');
 
-        $destinations = $this->destinations->findBy([], ['id' => 'ASC']);
+        $destinations = $this->backupDestinationManager->findAll();
         if ([] === $destinations) {
             $io->info('No backup destinations found.');
 
@@ -40,7 +41,7 @@ final readonly class EnsureBackupDestinationsConnectionCommand
 
         $dispatched = 0;
         foreach ($destinations as $destination) {
-            if (!ConnectionChecks::supportsBackupDestination($destination)) {
+            if (!$this->backupDestinationService->canCheckConnection($destination)) {
                 continue;
             }
             $io->writeln('Dispatching job for backup destination ID: '.$destination->getId());

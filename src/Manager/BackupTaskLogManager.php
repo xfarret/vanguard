@@ -20,12 +20,7 @@ final readonly class BackupTaskLogManager extends AbstractManager
         EntityManagerInterface $entityManager,
         private BackupTaskLogRepository $repository,
     ) {
-        parent::__construct($entityManager);
-    }
-
-    public function find(int $id): ?BackupTaskLog
-    {
-        return $this->repository->find($id);
+        parent::__construct($entityManager, BackupTaskLog::class);
     }
 
     public function findLatestForTask(BackupTask $task): ?BackupTaskLog
@@ -65,5 +60,28 @@ final readonly class BackupTaskLogManager extends AbstractManager
     public function removeAllForUser(User $user): void
     {
         $this->repository->deleteAllForUser($user);
+    }
+
+    /**
+     * Page d'une collection de l'API : les journaux des tâches de l'utilisateur, par identifiant.
+     *
+     * @return Page<mixed>
+     */
+    public function paginateByIdForUser(User $user, int $page, int $perPage): Page
+    {
+        return $this->repository->paginateByIdForUser($user, $page, $perPage);
+    }
+
+    public function countFinishedForUser(User $user): int
+    {
+        return $this->repository->countFinishedForUser($user);
+    }
+
+    /**
+     * @return array<int, \DateTimeImmutable> identifiant de la tâche => dernière réussite
+     */
+    public function lastSuccessByTask(): array
+    {
+        return $this->repository->lastSuccessByTask();
     }
 }

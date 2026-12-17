@@ -9,7 +9,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Put;
 use App\Api\ApiProblem;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\AbstractManager;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,21 +20,22 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class ResourceLookup
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
         private Security $security,
     ) {
     }
 
     /**
+     * L'identifiant vient de l'URL : une valeur non numérique ne trouve rien.
+     *
      * @template T of object
      *
-     * @param class-string<T> $class
+     * @param AbstractManager<T> $manager
      *
      * @return T|null
      */
-    public function find(string $class, mixed $id): ?object
+    public function find(AbstractManager $manager, mixed $id): ?object
     {
-        return is_numeric($id) ? $this->entityManager->find($class, (int) $id) : null;
+        return is_numeric($id) ? $manager->find((int) $id) : null;
     }
 
     /**

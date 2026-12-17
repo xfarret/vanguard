@@ -10,7 +10,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Api\Input\BackupDestinationInput;
 use App\Api\Resource\BackupDestinationResource;
 use App\Entity\BackupDestination;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\BackupDestinationManager;
 
 /**
  * @implements ProcessorInterface<BackupDestinationInput|BackupDestination, BackupDestinationResource|null>
@@ -19,7 +19,7 @@ final readonly class BackupDestinationProcessor implements ProcessorInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private EntityManagerInterface $entityManager,
+        private BackupDestinationManager $backupDestinationManager,
     ) {
     }
 
@@ -27,16 +27,14 @@ final readonly class BackupDestinationProcessor implements ProcessorInterface
     {
         if ($operation instanceof Delete) {
             \assert($data instanceof BackupDestination);
-            $this->entityManager->remove($data);
-            $this->entityManager->flush();
+            $this->backupDestinationManager->remove($data);
 
             return null;
         }
 
         \assert($data instanceof BackupDestinationInput);
         $destination = $data->applyTo($data->entity() ?? new BackupDestination()->setUser($this->lookup->user()));
-        $this->entityManager->persist($destination);
-        $this->entityManager->flush();
+        $this->backupDestinationManager->save($destination);
 
         return BackupDestinationResource::fromEntity($destination);
     }

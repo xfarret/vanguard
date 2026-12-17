@@ -14,7 +14,8 @@ use App\Api\Input\RemoteServerInput;
 use App\Api\Pagination\Paginator;
 use App\Api\Resource\RemoteServerResource;
 use App\Entity\RemoteServer;
-use App\Repository\RemoteServerRepository;
+use App\Manager\RemoteServerManager;
+use App\Ui\Page;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,23 +26,20 @@ final readonly class RemoteServerProvider implements ProviderInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private RemoteServerRepository $servers,
+        private RemoteServerManager $remoteServerManager,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): ?object
     {
         if ($operation instanceof CollectionOperationInterface) {
-            $query = $this->servers->createQueryBuilder('s')
-                ->andWhere('s.user = :user')
-                ->setParameter('user', $this->lookup->user())
-                ->orderBy('s.id');
+            $user = $this->lookup->user();
             \assert($context['request'] instanceof Request);
 
-            return Paginator::fromQuery($query, $context['request'], RemoteServerResource::fromEntity(...));
+            return Paginator::fromRequest($context['request'], fn (int $page, int $perPage): Page => $this->remoteServerManager->paginateByIdForUser($user, $page, $perPage), RemoteServer::class, RemoteServerResource::fromEntity(...));
         }
 
-        $server = $this->lookup->find(RemoteServer::class, $uriVariables['id'] ?? null);
+        $server = $this->lookup->find($this->remoteServerManager, $uriVariables['id'] ?? null);
         if (null === $server) {
             return null;
         }

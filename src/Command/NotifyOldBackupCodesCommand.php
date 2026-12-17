@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Mail\EmailFactory;
-use App\Repository\UserRepository;
+use App\Service\UserService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Scheduler\Attribute\AsCronTask;
 
 #[AsCommand(name: 'vanguard:notify-old-backup-codes', description: 'Notify users with outdated two-factor backup codes via email.')]
@@ -16,20 +14,16 @@ use Symfony\Component\Scheduler\Attribute\AsCronTask;
 final readonly class NotifyOldBackupCodesCommand
 {
     public function __construct(
-        private UserRepository $users,
-        private MailerInterface $mailer,
+        private UserService $userService,
         private LoggerInterface $logger,
     ) {
     }
 
     public function __invoke(): int
     {
-        $users = $this->users->findWithOutdatedBackupCodes();
-        foreach ($users as $user) {
-            $this->mailer->send(EmailFactory::longstandingBackupCodes($user));
-        }
-        if ([] !== $users) {
-            $this->logger->info(\sprintf('Sent %d users emails about their outdated backup codes.', \count($users)));
+        $count = $this->userService->sendOutdatedBackupCodesReminders();
+        if ($count > 0) {
+            $this->logger->info(\sprintf('Sent %d users emails about their outdated backup codes.', $count));
         }
 
         return 0;

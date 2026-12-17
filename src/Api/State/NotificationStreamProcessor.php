@@ -10,7 +10,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Api\Input\NotificationStreamInput;
 use App\Api\Resource\NotificationStreamResource;
 use App\Entity\NotificationStream;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\NotificationStreamManager;
 
 /**
  * @implements ProcessorInterface<NotificationStreamInput|NotificationStream, NotificationStreamResource|null>
@@ -19,7 +19,7 @@ final readonly class NotificationStreamProcessor implements ProcessorInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private EntityManagerInterface $entityManager,
+        private NotificationStreamManager $notificationStreamManager,
     ) {
     }
 
@@ -27,8 +27,7 @@ final readonly class NotificationStreamProcessor implements ProcessorInterface
     {
         if ($operation instanceof Delete) {
             \assert($data instanceof NotificationStream);
-            $this->entityManager->remove($data);
-            $this->entityManager->flush();
+            $this->notificationStreamManager->remove($data);
 
             return null;
         }
@@ -36,8 +35,7 @@ final readonly class NotificationStreamProcessor implements ProcessorInterface
         \assert($data instanceof NotificationStreamInput);
         $stream = $context['read_data'] ?? null;
         $stream = $data->applyTo($stream instanceof NotificationStream ? $stream : new NotificationStream()->setUser($this->lookup->user()));
-        $this->entityManager->persist($stream);
-        $this->entityManager->flush();
+        $this->notificationStreamManager->save($stream);
 
         return NotificationStreamResource::fromEntity($stream);
     }

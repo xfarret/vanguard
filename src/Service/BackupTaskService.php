@@ -64,7 +64,7 @@ readonly class BackupTaskService
     /**
      * Lancement à la demande (bouton, API, webhook) : markAsRunning() puis run() dans
      * Laravel. La tâche passe « en cours » avant l'envoi du message : avec la date du
-     * dernier signe de vie, RunDueBackupTasksHandler la remet à « prête » si le worker ne la
+     * dernier signe de vie, BackupRunService la remet à « prête » si le worker ne la
      * lance pas.
      */
     public function start(BackupTask $task): void

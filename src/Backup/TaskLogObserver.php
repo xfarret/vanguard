@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Backup;
 
+use App\Manager\BackupTaskManager;
 use App\BackupEngine\BackupObserver;
 use App\BackupEngine\Model\ScriptSettings;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskLog;
 use App\Entity\RemoteServer;
 use App\Mercure\LiveUpdates;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -22,7 +22,7 @@ final readonly class TaskLogObserver implements BackupObserver
     public function __construct(
         private BackupTask $task,
         private BackupTaskLog $log,
-        private EntityManagerInterface $entityManager,
+        private BackupTaskManager $backupTaskManager,
         private ClockInterface $clock,
         private LiveUpdates $liveUpdates,
         private ?\Closure $heartbeat = null,
@@ -33,7 +33,7 @@ final readonly class TaskLogObserver implements BackupObserver
     {
         $this->liveUpdates->backupTaskLogOutput($this->log, $output);
         $this->log->setOutput($output);
-        $this->entityManager->flush();
+        $this->backupTaskManager->flush();
         $this->beat();
     }
 
@@ -42,7 +42,7 @@ final readonly class TaskLogObserver implements BackupObserver
         $server = $this->task->getRemoteServer();
         if ($server instanceof \App\Entity\RemoteServer && RemoteServer::STATUS_ONLINE !== $server->getConnectivityStatus()) {
             $server->setConnectivityStatus(RemoteServer::STATUS_ONLINE);
-            $this->entityManager->flush();
+            $this->backupTaskManager->flush();
         }
     }
 
@@ -54,13 +54,13 @@ final readonly class TaskLogObserver implements BackupObserver
                 $entity->setSuccessfulAt($successful ? $this->clock->now() : null);
             }
         }
-        $this->entityManager->flush();
+        $this->backupTaskManager->flush();
     }
 
     public function onProgress(): void
     {
         $this->task->setLastScriptUpdateAt($this->clock->now());
-        $this->entityManager->flush();
+        $this->backupTaskManager->flush();
         $this->beat();
     }
 

@@ -14,9 +14,21 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 abstract readonly class AbstractManager
 {
+    /**
+     * @param class-string<T> $entityClass
+     */
     public function __construct(
         protected EntityManagerInterface $entityManager,
+        private string $entityClass,
     ) {
+    }
+
+    /**
+     * @return T|null
+     */
+    public function find(int $id): ?object
+    {
+        return $this->entityManager->find($this->entityClass, $id);
     }
 
     /**

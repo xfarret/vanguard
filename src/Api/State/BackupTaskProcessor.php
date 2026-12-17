@@ -10,11 +10,10 @@ use ApiPlatform\State\ProcessorInterface;
 use ApiPlatform\Validator\Exception\ValidationException;
 use App\Api\Input\BackupTaskInput;
 use App\Api\Resource\BackupTaskResource;
-use App\Entity\BackupDestination;
 use App\Entity\BackupTask;
-use App\Entity\RemoteServer;
-use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\BackupDestinationManager;
+use App\Manager\BackupTaskManager;
+use App\Manager\RemoteServerManager;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 
@@ -25,7 +24,9 @@ final readonly class BackupTaskProcessor implements ProcessorInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private EntityManagerInterface $entityManager,
+        private BackupTaskManager $backupTaskManager,
+        private RemoteServerManager $remoteServerManager,
+        private BackupDestinationManager $backupDestinationManager,
     ) {
     }
 
@@ -33,16 +34,15 @@ final readonly class BackupTaskProcessor implements ProcessorInterface
     {
         if ($operation instanceof Delete) {
             \assert($data instanceof BackupTask);
-            $this->entityManager->remove($data);
-            $this->entityManager->flush();
+            $this->backupTaskManager->remove($data);
 
             return null;
         }
 
         \assert($data instanceof BackupTaskInput);
         $user = $this->lookup->user();
-        $server = $this->owned(RemoteServer::class, $data->remoteServerId, $user);
-        $destination = $this->owned(BackupDestination::class, $data->backupDestinationId, $user);
+        $server = null === $data->remoteServerId ? null : $this->remoteServerManager->findOneForUser($data->remoteServerId, $user);
+        $destination = null === $data->backupDestinationId ? null : $this->backupDestinationManager->findOneForUser($data->backupDestinationId, $user);
         $violations = new ConstraintViolationList();
         if (null === $server) {
             $violations->add(new ConstraintViolation('The selected remote server is invalid.', null, [], $data, 'remoteServerId', $data->remoteServerId));
@@ -56,23 +56,8 @@ final readonly class BackupTaskProcessor implements ProcessorInterface
 
         $task = $data->entity() ?? new BackupTask()->setUser($user)->setStatus(BackupTask::STATUS_READY);
         $data->applyTo($task, $server, $destination)->initializeWeeklyDay();
-        $this->entityManager->persist($task);
-        $this->entityManager->flush();
+        $this->backupTaskManager->save($task);
 
         return BackupTaskResource::fromEntity($task, $user);
-    }
-
-    /**
-     * @template T of RemoteServer|BackupDestination
-     *
-     * @param class-string<T> $class
-     *
-     * @return T|null
-     */
-    private function owned(string $class, ?int $id, User $user): ?object
-    {
-        $entity = $this->lookup->find($class, $id);
-
-        return null !== $entity && $entity->getUser() === $user ? $entity : null;
     }
 }

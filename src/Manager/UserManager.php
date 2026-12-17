@@ -17,11 +17,35 @@ final readonly class UserManager extends AbstractManager
         EntityManagerInterface $entityManager,
         private UserRepository $repository,
     ) {
-        parent::__construct($entityManager);
+        parent::__construct($entityManager, User::class);
     }
 
     public function findOneByEmail(string $email): ?User
     {
         return $this->repository->findOneBy(['email' => $email]);
+    }
+
+    /**
+     * @return list<User>
+     */
+    public function findOptedInToReceiveSummaryEmails(): array
+    {
+        return $this->repository->findOptedInToReceiveSummaryEmails();
+    }
+
+    /**
+     * @return list<User>
+     */
+    public function findWithOutdatedBackupCodes(): array
+    {
+        return $this->repository->findWithOutdatedBackupCodes();
+    }
+
+    /**
+     * @return list<User>
+     */
+    public function findWithQuietModeEndingByToday(): array
+    {
+        return $this->repository->findWithQuietModeEndingByToday();
     }
 }

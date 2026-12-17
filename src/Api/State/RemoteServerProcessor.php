@@ -10,7 +10,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Api\Input\RemoteServerInput;
 use App\Api\Resource\RemoteServerResource;
 use App\Entity\RemoteServer;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\RemoteServerManager;
 
 /**
  * @implements ProcessorInterface<RemoteServerInput|RemoteServer, RemoteServerResource|null>
@@ -19,7 +19,7 @@ final readonly class RemoteServerProcessor implements ProcessorInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private EntityManagerInterface $entityManager,
+        private RemoteServerManager $remoteServerManager,
     ) {
     }
 
@@ -27,8 +27,7 @@ final readonly class RemoteServerProcessor implements ProcessorInterface
     {
         if ($operation instanceof Delete) {
             \assert($data instanceof RemoteServer);
-            $this->entityManager->remove($data);
-            $this->entityManager->flush();
+            $this->remoteServerManager->remove($data);
 
             return null;
         }
@@ -38,8 +37,7 @@ final readonly class RemoteServerProcessor implements ProcessorInterface
             ->setUser($this->lookup->user())
             ->setConnectivityStatus(RemoteServer::STATUS_UNKNOWN);
         $data->applyTo($server);
-        $this->entityManager->persist($server);
-        $this->entityManager->flush();
+        $this->remoteServerManager->save($server);
 
         return RemoteServerResource::fromEntity($server);
     }

@@ -18,7 +18,7 @@ final readonly class BackupTaskDataManager extends AbstractManager
         EntityManagerInterface $entityManager,
         private BackupTaskDataRepository $repository,
     ) {
-        parent::__construct($entityManager);
+        parent::__construct($entityManager, BackupTaskData::class);
     }
 
     /**

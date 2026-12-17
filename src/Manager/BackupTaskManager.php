@@ -19,17 +19,14 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class BackupTaskManager extends AbstractManager
 {
+    use OwnedByUserManagerTrait;
+
     public function __construct(
         EntityManagerInterface $entityManager,
         private BackupTaskRepository $repository,
         private TaggableRepository $taggables,
     ) {
-        parent::__construct($entityManager);
-    }
-
-    public function find(int $id): ?BackupTask
-    {
-        return $this->repository->find($id);
+        parent::__construct($entityManager, BackupTask::class);
     }
 
     public function findOneForUser(int $id, User $user): ?BackupTask
@@ -111,5 +108,34 @@ final readonly class BackupTaskManager extends AbstractManager
     public function syncTags(BackupTask $task, iterable $tags): void
     {
         $this->taggables->sync($task, $tags);
+    }
+
+    public function countReadyForUser(User $user): int
+    {
+        return $this->repository->count(['user' => $user, 'status' => BackupTask::STATUS_READY]);
+    }
+
+    /**
+     * @return list<BackupTask> tâches qui ne sont pas en pause, de tous les utilisateurs
+     */
+    public function findNotPaused(): array
+    {
+        return $this->repository->findBy(['pausedAt' => null], ['id' => 'ASC']);
+    }
+
+    /**
+     * @return list<BackupTask>
+     */
+    public function findSchedulable(): array
+    {
+        return $this->repository->findSchedulable();
+    }
+
+    /**
+     * @return list<BackupTask>
+     */
+    public function findRunningWithoutUpdateSince(\DateTimeImmutable $before): array
+    {
+        return $this->repository->findRunningWithoutUpdateSince($before);
     }
 }

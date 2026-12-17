@@ -15,11 +15,13 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class BackupDestinationManager extends AbstractManager
 {
+    use OwnedByUserManagerTrait;
+
     public function __construct(
         EntityManagerInterface $entityManager,
         private BackupDestinationRepository $repository,
     ) {
-        parent::__construct($entityManager);
+        parent::__construct($entityManager, BackupDestination::class);
     }
 
     /**
@@ -38,5 +40,18 @@ final readonly class BackupDestinationManager extends AbstractManager
     public function findFirstForUser(User $user): ?BackupDestination
     {
         return $this->repository->findOneBy(['user' => $user], ['id' => 'ASC']);
+    }
+
+    public function findOneForUser(int $id, User $user): ?BackupDestination
+    {
+        return $this->repository->findOneBy(['id' => $id, 'user' => $user]);
+    }
+
+    /**
+     * @return list<BackupDestination> de tous les utilisateurs, par identifiant
+     */
+    public function findAll(): array
+    {
+        return $this->repository->findBy([], ['id' => 'ASC']);
     }
 }

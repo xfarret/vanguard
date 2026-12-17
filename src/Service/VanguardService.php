@@ -37,15 +37,22 @@ readonly class VanguardService
         return $this->passphrase;
     }
 
+    public function getPublicKey(): ?string
+    {
+        $publicKeyPath = $this->privateKeyPath.'.pub';
+        $key = is_file($publicKeyPath) ? file_get_contents($publicKeyPath) : false;
+
+        return false === $key ? null : $key;
+    }
+
     /**
      * Commande à lancer sur un serveur pour y autoriser la clé de Vanguard.
      */
     public function getAuthorizeKeyCommand(): ?string
     {
-        $publicKeyPath = $this->privateKeyPath.'.pub';
-        $key = is_file($publicKeyPath) ? file_get_contents($publicKeyPath) : false;
+        $key = $this->getPublicKey();
 
-        return false === $key ? null : \sprintf("mkdir -p ~/.ssh && echo '%s' >> ~/.ssh/authorized_keys", trim($key));
+        return null === $key ? null : \sprintf("mkdir -p ~/.ssh && echo '%s' >> ~/.ssh/authorized_keys", trim($key));
     }
 
     /**

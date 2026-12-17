@@ -16,12 +16,14 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class NotificationStreamManager extends AbstractManager
 {
+    use OwnedByUserManagerTrait;
+
     public function __construct(
         EntityManagerInterface $entityManager,
         private NotificationStreamRepository $repository,
         private BackupTaskNotificationStreamRepository $links,
     ) {
-        parent::__construct($entityManager);
+        parent::__construct($entityManager, NotificationStream::class);
     }
 
     /**

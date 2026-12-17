@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Manager\BackupDestinationManager;
 use App\Connection\ConnectionChecks;
 use App\Entity\BackupDestination;
-use App\Repository\BackupDestinationRepository;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -15,7 +15,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final readonly class ValidateS3ConnectionCommand
 {
     public function __construct(
-        private BackupDestinationRepository $destinations,
+        private BackupDestinationManager $backupDestinationManager,
         private ConnectionChecks $checks,
     ) {
     }
@@ -25,7 +25,7 @@ final readonly class ValidateS3ConnectionCommand
      */
     public function __invoke(SymfonyStyle $io, #[Argument('Backup destination ID')] int $id): int
     {
-        $destination = $this->destinations->find($id);
+        $destination = $this->backupDestinationManager->find($id);
         if (null === $destination) {
             $io->error('The backup destination does not exist.');
 

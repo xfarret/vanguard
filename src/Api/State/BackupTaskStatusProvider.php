@@ -8,7 +8,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\Api\ApiProblem;
 use App\Api\Resource\BackupTaskStatusResource;
-use App\Entity\BackupTask;
+use App\Manager\BackupTaskManager;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -18,12 +18,13 @@ final readonly class BackupTaskStatusProvider implements ProviderInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
+        private BackupTaskManager $backupTaskManager,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): ?BackupTaskStatusResource
     {
-        $task = $this->lookup->find(BackupTask::class, $uriVariables['id'] ?? null);
+        $task = $this->lookup->find($this->backupTaskManager, $uriVariables['id'] ?? null);
         if (null === $task) {
             return null;
         }

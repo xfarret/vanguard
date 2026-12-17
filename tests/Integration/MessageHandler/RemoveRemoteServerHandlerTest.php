@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\MessageHandler;
 
+use App\BackupEngine\ConnectionChecker;
 use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Remote\RemoteCommands;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
 use App\Message\RemoveRemoteServer;
 use App\MessageHandler\RemoveRemoteServerHandler;
+use App\Manager\RemoteServerManager;
 use App\Repository\RemoteServerRepository;
+use App\Service\RemoteServerService;
+use App\Service\VanguardService;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\RemoteServerFactory;
 use App\Tests\Factory\UserFactory;
@@ -18,7 +22,9 @@ use App\Tests\Unit\BackupEngine\Fake\FakeSftpClient;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -33,7 +39,10 @@ final class RemoveRemoteServerHandlerTest extends KernelTestCase
 
     private const string PUBLIC_KEY = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB+abc/def== vanguard';
 
-    private string $publicKeyPath;
+    /**
+     * Chemin de la clé privée : la clé publique est à côté, avec l'extension .pub.
+     */
+    private string $keyPath;
 
     private FakeSftpClient $sftp;
 
@@ -41,14 +50,15 @@ final class RemoveRemoteServerHandlerTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        $this->publicKeyPath = (string) tempnam(sys_get_temp_dir(), 'vanguard-key');
-        file_put_contents($this->publicKeyPath, self::PUBLIC_KEY."\n");
+        $this->keyPath = (string) tempnam(sys_get_temp_dir(), 'vanguard-key');
+        file_put_contents($this->keyPath.'.pub', self::PUBLIC_KEY."\n");
         $this->sftp = new FakeSftpClient();
     }
 
     protected function tearDown(): void
     {
-        @unlink($this->publicKeyPath);
+        @unlink($this->keyPath);
+        @unlink($this->keyPath.'.pub');
         parent::tearDown();
     }
 
@@ -129,15 +139,19 @@ final class RemoveRemoteServerHandlerTest extends KernelTestCase
         };
         $container = self::getContainer();
 
-        return new RemoveRemoteServerHandler(
-            $container->get(RemoteServerRepository::class),
+        $remoteServerManager = $container->get(RemoteServerManager::class);
+
+        return new RemoveRemoteServerHandler($remoteServerManager, new RemoteServerService(
+            $remoteServerManager,
+            $container->get(ConnectionChecker::class),
+            new VanguardService($this->keyPath, '', '', '', false, new MockClock()),
             $connector,
             new RemoteCommands(new NullLogger()),
             $container->get(MailerInterface::class),
-            $container->get(EntityManagerInterface::class),
+            $container->get(MessageBusInterface::class),
+            new MockClock(),
             new NullLogger(),
-            $this->publicKeyPath,
-        );
+        ));
     }
 
     private function sentEmail(): Email

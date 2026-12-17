@@ -15,6 +15,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class NotificationStreamRepository extends ServiceEntityRepository
 {
+    use OwnedByUserTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, NotificationStream::class);

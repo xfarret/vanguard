@@ -15,11 +15,13 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class TagManager extends AbstractManager
 {
+    use OwnedByUserManagerTrait;
+
     public function __construct(
         EntityManagerInterface $entityManager,
         private TagRepository $repository,
     ) {
-        parent::__construct($entityManager);
+        parent::__construct($entityManager, Tag::class);
     }
 
     /**

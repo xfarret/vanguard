@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Manager\RemoteServerManager;
 use App\Message\CheckRemoteServerConnection;
-use App\Repository\RemoteServerRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -19,14 +19,14 @@ use Symfony\Component\Scheduler\Attribute\AsCronTask;
 final readonly class VerifyRemoteServersConnectionCommand
 {
     public function __construct(
-        private RemoteServerRepository $servers,
+        private RemoteServerManager $remoteServerManager,
         private MessageBusInterface $bus,
     ) {
     }
 
     public function __invoke(SymfonyStyle $io): int
     {
-        $servers = $this->servers->findBy([], ['id' => 'ASC']);
+        $servers = $this->remoteServerManager->findAll();
         if ([] === $servers) {
             $io->info('No remote servers found. Exiting...');
 

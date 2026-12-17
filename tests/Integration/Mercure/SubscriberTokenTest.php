@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Mercure;
 
+use App\Manager\RemoteServerManager;
+use App\Manager\BackupTaskManager;
+use App\Manager\BackupDestinationManager;
 use App\Mercure\SubscriberToken;
 use App\Tests\Factory\BackupDestinationFactory;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\RemoteServerFactory;
 use App\Tests\Factory\UserFactory;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Mercure\HubInterface;
 use Zenstruck\Foundry\Test\Factories;
@@ -63,6 +65,6 @@ final class SubscriberTokenTest extends KernelTestCase
     {
         $container = self::getContainer();
 
-        return new SubscriberToken($container->get(HubInterface::class), $container->get(EntityManagerInterface::class));
+        return new SubscriberToken($container->get(HubInterface::class), $container->get(BackupTaskManager::class), $container->get(RemoteServerManager::class), $container->get(BackupDestinationManager::class));
     }
 }

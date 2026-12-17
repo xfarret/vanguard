@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Manager\UserManager;
 use App\Mail\EmailFactory;
-use App\Repository\UserRepository;
 use App\Security\TwoFactor\TwoFactorAuthentications;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -16,7 +16,7 @@ use Symfony\Component\Mailer\MailerInterface;
 final readonly class DisableTwoFactorCommand
 {
     public function __construct(
-        private UserRepository $users,
+        private UserManager $userManager,
         private TwoFactorAuthentications $twoFactorAuthentications,
         private MailerInterface $mailer,
     ) {
@@ -27,7 +27,7 @@ final readonly class DisableTwoFactorCommand
      */
     public function __invoke(SymfonyStyle $io, #[Argument('The email address of the user.')] string $email): int
     {
-        $user = $this->users->findOneBy(['email' => $email]);
+        $user = $this->userManager->findOneByEmail($email);
         if (null === $user) {
             $io->error(\sprintf("A user cannot be found with the email address '%s'", $email));
 

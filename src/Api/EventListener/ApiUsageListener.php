@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Api\EventListener;
 
 use App\Entity\User;
-use App\Repository\ApiUsageRepository;
+use App\Manager\ApiUsageManager;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -21,7 +21,7 @@ final readonly class ApiUsageListener
 {
     public function __construct(
         private Security $security,
-        private ApiUsageRepository $usages,
+        private ApiUsageManager $apiUsageManager,
         private LoggerInterface $logger,
     ) {
     }
@@ -39,7 +39,7 @@ final readonly class ApiUsageListener
 
         $start = (float) $request->server->get('REQUEST_TIME_FLOAT', microtime(true));
         try {
-            $this->usages->record($user, ltrim($request->getPathInfo(), '/'), $request->getMethod(), $event->getResponse()->getStatusCode(), (int) ((microtime(true) - $start) * 1000));
+            $this->apiUsageManager->record($user, ltrim($request->getPathInfo(), '/'), $request->getMethod(), $event->getResponse()->getStatusCode(), (int) ((microtime(true) - $start) * 1000));
         } catch (\Throwable $e) {
             $this->logger->error('Failed to log API usage: '.$e->getMessage(), ['exception' => $e, 'request' => $request->getPathInfo()]);
         }

@@ -17,6 +17,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class BackupTaskRepository extends ServiceEntityRepository
 {
+    use OwnedByUserTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, BackupTask::class);

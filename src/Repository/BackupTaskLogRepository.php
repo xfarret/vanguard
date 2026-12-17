@@ -153,6 +153,19 @@ class BackupTaskLogRepository extends ServiceEntityRepository
         ], $rows);
     }
 
+    /**
+     * @return Page<mixed>
+     */
+    public function paginateByIdForUser(User $user, int $page, int $perPage): Page
+    {
+        return Page::fromQuery($this->forUser($user)->orderBy('l.id'), $page, $perPage);
+    }
+
+    public function countFinishedForUser(User $user): int
+    {
+        return (int) $this->forUser($user)->select('COUNT(l.id)')->andWhere('l.finishedAt IS NOT NULL')->getQuery()->getSingleScalarResult();
+    }
+
     private function forUser(User $user): QueryBuilder
     {
         return $this->createQueryBuilder('l')

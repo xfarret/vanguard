@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Message\RunBackupTask;
-use App\MessageHandler\RunBackupTaskHandler;
-use App\Repository\BackupTaskRepository;
+use App\Manager\BackupTaskManager;
+use App\Service\BackupRunService;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -20,22 +19,22 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final readonly class RunBackupTaskCommand
 {
     public function __construct(
-        private BackupTaskRepository $tasks,
-        private RunBackupTaskHandler $handler,
+        private BackupTaskManager $backupTaskManager,
+        private BackupRunService $backupRunService,
     ) {
     }
 
     public function __invoke(SymfonyStyle $io, #[Argument('Identifiant de la tâche')] int $id): int
     {
-        $task = $this->tasks->find($id);
+        $task = $this->backupTaskManager->find($id);
         if (null === $task) {
             $io->error(\sprintf('La tâche %d n\'existe pas.', $id));
 
             return Command::FAILURE;
         }
 
-        $result = ($this->handler)(new RunBackupTask($id));
-        if (!$result instanceof \App\BackupEngine\Model\BackupResult) {
+        $result = $this->backupRunService->run($task);
+        if (null === $result) {
             $io->error('La sauvegarde n\'a pas été lancée : compte suspendu, tâche en pause ou autre sauvegarde en cours sur le serveur (détail avec -v).');
 
             return Command::FAILURE;

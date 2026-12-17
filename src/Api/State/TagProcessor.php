@@ -10,7 +10,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Api\Input\TagInput;
 use App\Api\Resource\TagResource;
 use App\Entity\Tag;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Manager\TagManager;
 
 /**
  * @implements ProcessorInterface<TagInput|Tag, TagResource|null>
@@ -19,7 +19,7 @@ final readonly class TagProcessor implements ProcessorInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private EntityManagerInterface $entityManager,
+        private TagManager $tagManager,
     ) {
     }
 
@@ -27,16 +27,14 @@ final readonly class TagProcessor implements ProcessorInterface
     {
         if ($operation instanceof Delete) {
             \assert($data instanceof Tag);
-            $this->entityManager->remove($data);
-            $this->entityManager->flush();
+            $this->tagManager->remove($data);
 
             return null;
         }
 
         \assert($data instanceof TagInput);
         $tag = $data->applyTo($data->entity() ?? new Tag()->setUser($this->lookup->user()));
-        $this->entityManager->persist($tag);
-        $this->entityManager->flush();
+        $this->tagManager->save($tag);
 
         return TagResource::fromEntity($tag);
     }

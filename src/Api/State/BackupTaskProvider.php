@@ -14,7 +14,8 @@ use App\Api\Input\BackupTaskInput;
 use App\Api\Pagination\Paginator;
 use App\Api\Resource\BackupTaskResource;
 use App\Entity\BackupTask;
-use App\Repository\BackupTaskRepository;
+use App\Manager\BackupTaskManager;
+use App\Ui\Page;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,7 +26,7 @@ final readonly class BackupTaskProvider implements ProviderInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private BackupTaskRepository $tasks,
+        private BackupTaskManager $backupTaskManager,
     ) {
     }
 
@@ -33,16 +34,12 @@ final readonly class BackupTaskProvider implements ProviderInterface
     {
         $user = $this->lookup->user();
         if ($operation instanceof CollectionOperationInterface) {
-            $query = $this->tasks->createQueryBuilder('t')
-                ->andWhere('t.user = :user')
-                ->setParameter('user', $user)
-                ->orderBy('t.id');
             \assert($context['request'] instanceof Request);
 
-            return Paginator::fromQuery($query, $context['request'], static fn (BackupTask $task): BackupTaskResource => BackupTaskResource::fromEntity($task, $user));
+            return Paginator::fromRequest($context['request'], fn (int $page, int $perPage): Page => $this->backupTaskManager->paginateByIdForUser($user, $page, $perPage), BackupTask::class, static fn (BackupTask $task): BackupTaskResource => BackupTaskResource::fromEntity($task, $user));
         }
 
-        $task = $this->lookup->find(BackupTask::class, $uriVariables['id'] ?? null);
+        $task = $this->lookup->find($this->backupTaskManager, $uriVariables['id'] ?? null);
         if (null === $task) {
             return null;
         }

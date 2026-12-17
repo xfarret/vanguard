@@ -7,7 +7,7 @@ namespace App\Tests\Integration\MessageHandler;
 use App\Entity\BackupTask;
 use App\Message\RunBackupTask;
 use App\Message\RunDueBackupTasks;
-use App\MessageHandler\RunBackupTaskHandler;
+use App\Service\BackupRunService;
 use App\Tests\Factory\BackupTaskFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -78,7 +78,7 @@ final class RunDueBackupTasksHandlerTest extends KernelTestCase
         $recent = BackupTaskFactory::createOne(['status' => BackupTask::STATUS_RUNNING, 'lastScriptUpdateAt' => new \DateTimeImmutable('2026-12-16 01:55:01')]);
         $locked = BackupTaskFactory::createOne(['status' => BackupTask::STATUS_RUNNING, 'lastScriptUpdateAt' => new \DateTimeImmutable('2026-12-16 01:00:00')]);
         $neverUpdated = BackupTaskFactory::createOne(['status' => BackupTask::STATUS_RUNNING]);
-        $lock = self::getContainer()->get(LockFactory::class)->createLock(RunBackupTaskHandler::taskLockName($locked));
+        $lock = self::getContainer()->get(LockFactory::class)->createLock(BackupRunService::taskLockName($locked));
         self::assertTrue($lock->acquire());
 
         try {

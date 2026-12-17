@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\MessageHandler;
 
+use App\Manager\RemoteServerManager;
+use App\Manager\BackupDestinationManager;
 use App\Connection\ConnectionChecks;
 use App\Message\CheckBackupDestinationConnection;
 use App\Message\CheckRemoteServerConnection;
-use App\Repository\BackupDestinationRepository;
-use App\Repository\RemoteServerRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -19,15 +19,15 @@ final readonly class ConnectionCheckHandler
 {
     public function __construct(
         private ConnectionChecks $checks,
-        private RemoteServerRepository $servers,
-        private BackupDestinationRepository $destinations,
+        private RemoteServerManager $remoteServerManager,
+        private BackupDestinationManager $backupDestinationManager,
     ) {
     }
 
     #[AsMessageHandler]
     public function remoteServer(CheckRemoteServerConnection $message): void
     {
-        $server = $this->servers->find($message->remoteServerId);
+        $server = $this->remoteServerManager->find($message->remoteServerId);
         if (null !== $server) {
             $this->checks->checkRemoteServer($server);
         }
@@ -36,7 +36,7 @@ final readonly class ConnectionCheckHandler
     #[AsMessageHandler]
     public function backupDestination(CheckBackupDestinationConnection $message): void
     {
-        $destination = $this->destinations->find($message->backupDestinationId);
+        $destination = $this->backupDestinationManager->find($message->backupDestinationId);
         if (null !== $destination) {
             $this->checks->checkBackupDestination($destination);
         }

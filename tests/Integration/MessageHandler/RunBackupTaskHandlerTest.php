@@ -11,6 +11,7 @@ use App\BackupEngine\Ssh\SshConnector;
 use App\Entity\BackupTaskLog;
 use App\Message\RunBackupTask;
 use App\MessageHandler\RunBackupTaskHandler;
+use App\Service\BackupRunService;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\UserSuspensionFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -91,7 +92,7 @@ final class RunBackupTaskHandlerTest extends KernelTestCase
     public function testItSkipsATaskAlreadyRunning(): void
     {
         $task = BackupTaskFactory::createOne();
-        $lock = $this->lockFactory()->createLock(RunBackupTaskHandler::taskLockName($task));
+        $lock = $this->lockFactory()->createLock(BackupRunService::taskLockName($task));
         self::assertTrue($lock->acquire());
 
         try {
@@ -116,7 +117,7 @@ final class RunBackupTaskHandlerTest extends KernelTestCase
             $lock->release();
         }
         self::assertSame([], $this->logs($task->getId()));
-        self::assertTrue($this->lockFactory()->createLock(RunBackupTaskHandler::taskLockName($task))->acquire(), 'Le verrou de la tâche est libéré.');
+        self::assertTrue($this->lockFactory()->createLock(BackupRunService::taskLockName($task))->acquire(), 'Le verrou de la tâche est libéré.');
     }
 
     private function handle(?int $id): ?\App\BackupEngine\Model\BackupResult

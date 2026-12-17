@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Backup;
 
+use App\Manager\BackupTaskManager;
+use App\Manager\BackupTaskLogManager;
+use App\Manager\BackupTaskDataManager;
 use App\BackupEngine\BackupEngine;
 use App\BackupEngine\Model\BackupResult;
 use App\Entity\BackupTask;
@@ -11,7 +14,6 @@ use App\Entity\BackupTaskData;
 use App\Entity\BackupTaskLog;
 use App\Mercure\LiveUpdates;
 use App\Notification\BackupTaskNotifier;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -24,7 +26,9 @@ final readonly class BackupTaskRunner
     public function __construct(
         private BackupEngine $engine,
         private BackupRequestFactory $requestFactory,
-        private EntityManagerInterface $entityManager,
+        private BackupTaskManager $backupTaskManager,
+        private BackupTaskLogManager $backupTaskLogManager,
+        private BackupTaskDataManager $backupTaskDataManager,
         private ClockInterface $clock,
         private BackupTaskNotifier $notifier,
         private LiveUpdates $liveUpdates,
@@ -33,7 +37,7 @@ final readonly class BackupTaskRunner
 
     /**
      * @param \Closure(): void|null $heartbeat appelé à chaque signe de vie de la sauvegarde
-     *                                       (prolonge les verrous de RunBackupTaskHandler)
+     *                                       (prolonge les verrous de BackupRunService)
      */
     public function run(BackupTask $task, ?\Closure $heartbeat = null): BackupResult
     {
@@ -42,16 +46,15 @@ final readonly class BackupTaskRunner
         $log->setBackupTask($task);
         $log->setOutput('');
         $task->setStatus(BackupTask::STATUS_RUNNING);
-        $this->entityManager->persist($log);
-        $this->entityManager->flush();
+        $this->backupTaskLogManager->save($log);
         $this->liveUpdates->backupTaskLogCreated($log);
         $this->liveUpdates->backupTaskStatusChanged($task);
 
         try {
-            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->entityManager, $this->clock, $this->liveUpdates, $heartbeat));
+            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->backupTaskManager, $this->clock, $this->liveUpdates, $heartbeat));
         } finally {
             $task->setStatus(BackupTask::STATUS_READY);
-            $this->entityManager->flush();
+            $this->backupTaskManager->flush();
             $this->liveUpdates->backupTaskStatusChanged($task);
         }
 
@@ -66,8 +69,7 @@ final readonly class BackupTaskRunner
         $data->setBackupTask($task);
         $data->setDuration((string) $result->duration);
         $data->setSize($result->size);
-        $this->entityManager->persist($data);
-        $this->entityManager->flush();
+        $this->backupTaskDataManager->save($data);
 
         $this->notifier->backupFinished($log, $result);
 

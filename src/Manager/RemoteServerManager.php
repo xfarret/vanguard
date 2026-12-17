@@ -15,11 +15,13 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class RemoteServerManager extends AbstractManager
 {
+    use OwnedByUserManagerTrait;
+
     public function __construct(
         EntityManagerInterface $entityManager,
         private RemoteServerRepository $repository,
     ) {
-        parent::__construct($entityManager);
+        parent::__construct($entityManager, RemoteServer::class);
     }
 
     /**
@@ -41,5 +43,18 @@ final readonly class RemoteServerManager extends AbstractManager
     public function findFirstActiveForUser(User $user): ?RemoteServer
     {
         return $this->repository->findOneBy(['user' => $user, 'markedForDeletionAt' => null], ['id' => 'ASC']);
+    }
+
+    public function findOneForUser(int $id, User $user): ?RemoteServer
+    {
+        return $this->repository->findOneBy(['id' => $id, 'user' => $user]);
+    }
+
+    /**
+     * @return list<RemoteServer> de tous les utilisateurs, par identifiant
+     */
+    public function findAll(): array
+    {
+        return $this->repository->findBy([], ['id' => 'ASC']);
     }
 }

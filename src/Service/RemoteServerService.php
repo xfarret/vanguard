@@ -7,22 +7,34 @@ namespace App\Service;
 use App\BackupEngine\ConnectionChecker;
 use App\BackupEngine\Exception\BackupException;
 use App\BackupEngine\Model\ServerSettings;
+use App\BackupEngine\Remote\RemoteCommands;
+use App\BackupEngine\Ssh\SshConnector;
 use App\Entity\RemoteServer;
 use App\Entity\User;
 use App\Form\RemoteServerData;
+use App\Mail\EmailFactory;
 use App\Manager\RemoteServerManager;
 use App\Message\CheckRemoteServerConnection;
 use App\Message\RemoveRemoteServer;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 readonly class RemoteServerService
 {
+    private const int CONNECTION_TIMEOUT = 30;
+
     public function __construct(
         private RemoteServerManager $remoteServerManager,
         private ConnectionChecker $checker,
+        private VanguardService $vanguardService,
+        private SshConnector $connector,
+        private RemoteCommands $commands,
+        private MailerInterface $mailer,
         private MessageBusInterface $bus,
         private ClockInterface $clock,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -81,5 +93,26 @@ readonly class RemoteServerService
         $server->setConnectivityStatus(RemoteServer::STATUS_CHECKING);
         $this->remoteServerManager->flush();
         $this->bus->dispatch(new CheckRemoteServerConnection((int) $server->getId()));
+    }
+
+    /**
+     * Retire la clé de Vanguard du serveur, prévient l'utilisateur du résultat, puis
+     * supprime le serveur.
+     */
+    public function remove(RemoteServer $server): void
+    {
+        try {
+            $publicKey = $this->vanguardService->getPublicKey() ?? throw new BackupException('Unable to read the SSH public key of Vanguard.');
+            $sftp = $this->connector->connect($server->getIpAddress(), (int) $server->getPort(), $server->getUsername(), self::CONNECTION_TIMEOUT);
+            $this->commands->removeAuthorizedKey($sftp, $publicKey);
+            $this->logger->info('SSH key removed from server: {label}', ['label' => $server->getLabel()]);
+            $this->mailer->send(EmailFactory::sshKeyRemoved($server));
+        } catch (BackupException $exception) {
+            $this->logger->error('Failed to remove SSH key from server: {label}. Error: {error}', ['label' => $server->getLabel(), 'error' => $exception->getMessage()]);
+            $this->mailer->send(EmailFactory::sshKeyRemovalFailed($server, $exception->getMessage()));
+        }
+
+        $this->logger->info('Removing server.', ['server_id' => $server->getId()]);
+        $this->remoteServerManager->remove($server);
     }
 }

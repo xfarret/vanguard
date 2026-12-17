@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Manager\UserSuspensionManager;
 use App\Message\LiftSuspension;
-use App\Repository\UserSuspensionRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -16,14 +16,14 @@ use Symfony\Component\Scheduler\Attribute\AsCronTask;
 final readonly class UnsuspendUsersCommand
 {
     public function __construct(
-        private UserSuspensionRepository $suspensions,
+        private UserSuspensionManager $userSuspensionManager,
         private MessageBusInterface $bus,
     ) {
     }
 
     public function __invoke(SymfonyStyle $io): int
     {
-        $suspensions = $this->suspensions->findEndingByToday();
+        $suspensions = $this->userSuspensionManager->findEndingByToday();
         $io->info(\sprintf('Found %d suspensions to lift.', \count($suspensions)));
         if ([] === $suspensions) {
             return 0;

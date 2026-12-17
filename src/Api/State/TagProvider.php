@@ -14,7 +14,8 @@ use App\Api\Input\TagInput;
 use App\Api\Pagination\Paginator;
 use App\Api\Resource\TagResource;
 use App\Entity\Tag;
-use App\Repository\TagRepository;
+use App\Manager\TagManager;
+use App\Ui\Page;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,23 +26,20 @@ final readonly class TagProvider implements ProviderInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private TagRepository $tags,
+        private TagManager $tagManager,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): ?object
     {
         if ($operation instanceof CollectionOperationInterface) {
-            $query = $this->tags->createQueryBuilder('t')
-                ->andWhere('t.user = :user')
-                ->setParameter('user', $this->lookup->user())
-                ->orderBy('t.id');
+            $user = $this->lookup->user();
             \assert($context['request'] instanceof Request);
 
-            return Paginator::fromQuery($query, $context['request'], TagResource::fromEntity(...));
+            return Paginator::fromRequest($context['request'], fn (int $page, int $perPage): Page => $this->tagManager->paginateByIdForUser($user, $page, $perPage), Tag::class, TagResource::fromEntity(...));
         }
 
-        $tag = $this->lookup->find(Tag::class, $uriVariables['id'] ?? null);
+        $tag = $this->lookup->find($this->tagManager, $uriVariables['id'] ?? null);
         if (null === $tag) {
             return null;
         }

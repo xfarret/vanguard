@@ -7,7 +7,7 @@ namespace App\Api\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Service\BackupTaskService;
-use App\Entity\BackupTask;
+use App\Manager\BackupTaskManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +23,7 @@ final readonly class RunBackupTaskProcessor implements ProcessorInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
+        private BackupTaskManager $backupTaskManager,
         private BackupTaskService $backupTaskService,
         #[Autowire(service: 'limiter.api_run_backup_task')]
         private RateLimiterFactoryInterface $limiter,
@@ -36,7 +37,7 @@ final readonly class RunBackupTaskProcessor implements ProcessorInterface
             return self::message('Too many requests. Please try again later.', Response::HTTP_TOO_MANY_REQUESTS);
         }
 
-        $task = $this->lookup->find(BackupTask::class, $uriVariables['id'] ?? null);
+        $task = $this->lookup->find($this->backupTaskManager, $uriVariables['id'] ?? null);
         if (null === $task) {
             return self::message('Backup task not found', Response::HTTP_NOT_FOUND);
         }

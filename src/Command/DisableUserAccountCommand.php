@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Entity\UserSuspension;
-use App\Repository\UserRepository;
-use App\Repository\UserSuspensionRepository;
+use App\Service\UserSuspensionService;
+use App\Manager\UserManager;
 use App\Security\AdminVoter;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -22,11 +19,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final readonly class DisableUserAccountCommand
 {
     public function __construct(
-        private UserRepository $users,
-        private UserSuspensionRepository $suspensions,
+        private UserManager $userManager,
+        private UserSuspensionService $userSuspensionService,
         private AdminVoter $adminVoter,
-        private EntityManagerInterface $entityManager,
-        private ClockInterface $clock,
     ) {
     }
 
@@ -37,7 +32,7 @@ final readonly class DisableUserAccountCommand
 
             return 1;
         }
-        $account = $this->users->find((int) $user);
+        $account = $this->userManager->find((int) $user);
         if (null === $account) {
             $io->error(\sprintf('User with ID %d not found.', (int) $user));
 
@@ -48,18 +43,13 @@ final readonly class DisableUserAccountCommand
 
             return 1;
         }
-        if ($this->suspensions->hasSuspendedAccount($account)) {
+        if ($this->userSuspensionService->isSuspended($account)) {
             $io->info('User account is already suspended.');
 
             return 0;
         }
 
-        $this->entityManager->persist(new UserSuspension()
-            ->setUser($account)
-            ->setSuspendedAt($this->clock->now())
-            ->setSuspendedReason('Manual Suspension')
-            ->setPrivateNote('This suspension was performed with an Artisan Command.'));
-        $this->entityManager->flush();
+        $this->userSuspensionService->suspend($account, 'Manual Suspension', 'This suspension was performed with an Artisan Command.');
         $io->success('User account has been suspended and all sessions cleared.');
 
         return 0;

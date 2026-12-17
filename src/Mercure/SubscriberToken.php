@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mercure;
 
-use App\Entity\BackupDestination;
-use App\Entity\BackupTask;
-use App\Entity\RemoteServer;
+use App\Manager\BackupDestinationManager;
+use App\Manager\BackupTaskManager;
+use App\Manager\RemoteServerManager;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Mercure\Jwt\Grant;
 use Symfony\Component\Mercure\HubInterface;
 
@@ -21,7 +20,9 @@ final readonly class SubscriberToken
 {
     public function __construct(
         private HubInterface $hub,
-        private EntityManagerInterface $entityManager,
+        private BackupTaskManager $backupTaskManager,
+        private RemoteServerManager $remoteServerManager,
+        private BackupDestinationManager $backupDestinationManager,
     ) {
     }
 
@@ -46,38 +47,18 @@ final readonly class SubscriberToken
     public function topics(User $user): array
     {
         $topics = [];
-        foreach ($this->ids(BackupTask::class, $user) as $id) {
+        foreach ($this->backupTaskManager->findIdsForUser($user) as $id) {
             $topics[] = LiveUpdates::backupTaskTopic($id);
             $topics[] = LiveUpdates::backupTaskLogTopic($id);
             $topics[] = LiveUpdates::newBackupTaskLogTopic($id);
         }
-        foreach ($this->ids(RemoteServer::class, $user) as $id) {
+        foreach ($this->remoteServerManager->findIdsForUser($user) as $id) {
             $topics[] = LiveUpdates::remoteServerTopic($id);
         }
-        foreach ($this->ids(BackupDestination::class, $user) as $id) {
+        foreach ($this->backupDestinationManager->findIdsForUser($user) as $id) {
             $topics[] = LiveUpdates::backupDestinationTopic($id);
         }
 
         return $topics;
-    }
-
-    /**
-     * @param class-string $entity
-     *
-     * @return list<int>
-     */
-    private function ids(string $entity, User $user): array
-    {
-        /** @var list<int|string> $ids */
-        $ids = $this->entityManager->createQueryBuilder()
-            ->select('e.id')
-            ->from($entity, 'e')
-            ->andWhere('e.user = :user')
-            ->setParameter('user', $user)
-            ->orderBy('e.id')
-            ->getQuery()
-            ->getSingleColumnResult();
-
-        return array_map(intval(...), $ids);
     }
 }

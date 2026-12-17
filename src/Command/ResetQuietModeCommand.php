@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Mail\EmailFactory;
-use App\Repository\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\UserService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Scheduler\Attribute\AsCronTask;
 
 #[AsCommand(name: 'vanguard:reset-quiet-mode', description: 'Resets the quiet mode for users whose quiet mode has expired.')]
@@ -17,9 +14,7 @@ use Symfony\Component\Scheduler\Attribute\AsCronTask;
 final readonly class ResetQuietModeCommand
 {
     public function __construct(
-        private UserRepository $users,
-        private EntityManagerInterface $entityManager,
-        private MailerInterface $mailer,
+        private UserService $userService,
     ) {
     }
 
@@ -27,11 +22,8 @@ final readonly class ResetQuietModeCommand
     {
         $io->info('Starting to reset expired quiet modes...');
 
-        $users = $this->users->findWithQuietModeEndingByToday();
+        $users = $this->userService->endExpiredQuietModes();
         foreach ($users as $user) {
-            $user->setQuietUntil(null);
-            $this->entityManager->flush();
-            $this->mailer->send(EmailFactory::quietModeExpired($user));
             $io->writeln(\sprintf('Quiet mode reset for user: %s', $user->getEmail()));
         }
 

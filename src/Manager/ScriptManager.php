@@ -19,7 +19,7 @@ final readonly class ScriptManager extends AbstractManager
         EntityManagerInterface $entityManager,
         private ScriptRepository $repository,
     ) {
-        parent::__construct($entityManager);
+        parent::__construct($entityManager, Script::class);
     }
 
     /**

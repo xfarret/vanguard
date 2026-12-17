@@ -13,7 +13,8 @@ use App\Api\ApiProblem;
 use App\Api\Pagination\Paginator;
 use App\Api\Resource\NotificationStreamResource;
 use App\Entity\NotificationStream;
-use App\Repository\NotificationStreamRepository;
+use App\Manager\NotificationStreamManager;
+use App\Ui\Page;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -24,23 +25,20 @@ final readonly class NotificationStreamProvider implements ProviderInterface
 {
     public function __construct(
         private ResourceLookup $lookup,
-        private NotificationStreamRepository $streams,
+        private NotificationStreamManager $notificationStreamManager,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): ?object
     {
         if ($operation instanceof CollectionOperationInterface) {
-            $query = $this->streams->createQueryBuilder('n')
-                ->andWhere('n.user = :user')
-                ->setParameter('user', $this->lookup->user())
-                ->orderBy('n.id');
+            $user = $this->lookup->user();
             \assert($context['request'] instanceof Request);
 
-            return Paginator::fromQuery($query, $context['request'], NotificationStreamResource::fromEntity(...));
+            return Paginator::fromRequest($context['request'], fn (int $page, int $perPage): Page => $this->notificationStreamManager->paginateByIdForUser($user, $page, $perPage), NotificationStream::class, NotificationStreamResource::fromEntity(...));
         }
 
-        $stream = $this->lookup->find(NotificationStream::class, $uriVariables['id'] ?? null);
+        $stream = $this->lookup->find($this->notificationStreamManager, $uriVariables['id'] ?? null);
         if (null === $stream) {
             return null;
         }

@@ -1,9 +1,11 @@
 # Isolation du moteur de sauvegarde, destiné à devenir un bundle : il ne dépend d'aucune
 # autre classe de l'application.
 #
-# Découpage de l'interface : les contrôleurs et les composants Live appellent les
-# Services et les Managers, jamais un Repository, l'EntityManager ou une extension Twig.
-# Les extensions Twig délèguent elles aussi aux Services et aux Helpers.
+# Découpage de l'application : les points d'entrée (contrôleurs, composants Live, API,
+# commandes, handlers Messenger) appellent les Services et les Managers, jamais un
+# Repository, l'EntityManager ou une extension Twig. Les extensions Twig délèguent aux
+# Services et aux Helpers. Les Services lisent et écrivent par les Managers, seuls à
+# appeler les Repository.
 deptrac:
     paths:
         - ./src
@@ -15,7 +17,7 @@ deptrac:
         - name: Controller
           collectors:
               - type: directory
-                value: src/(Controller|Twig/Components)/.*
+                value: src/(Controller|Twig/Components|Api|Command|MessageHandler)/.*
         - name: TwigExtension
           collectors:
               - type: bool
@@ -25,6 +27,14 @@ deptrac:
                 must_not:
                     - type: directory
                       value: src/Twig/Components/.*
+        - name: Service
+          collectors:
+              - type: directory
+                value: src/Service/.*
+        - name: Manager
+          collectors:
+              - type: directory
+                value: src/Manager/.*
         - name: Repository
           collectors:
               - type: directory
@@ -41,17 +51,31 @@ deptrac:
                       value: src/.*
                 must_not:
                     - type: directory
-                      value: src/(BackupEngine|Controller|Twig|Repository)/.*
+                      value: src/(BackupEngine|Controller|Twig|Api|Command|MessageHandler|Service|Manager|Repository)/.*
     ruleset:
         BackupEngine: ~
         Controller:
+            - Service
+            - Manager
             - Application
+            - BackupEngine
         TwigExtension:
+            - Service
+            - Application
+        Service:
+            - Manager
+            - Application
+            - BackupEngine
+        Manager:
+            - Repository
+            - Doctrine
             - Application
         Repository:
             - Application
             - Doctrine
         Application:
-            - BackupEngine
+            - Service
+            - Manager
             - Repository
             - Doctrine
+            - BackupEngine

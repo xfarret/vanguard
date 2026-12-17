@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api\Pagination;
 
-use Doctrine\ORM\QueryBuilder;
-use Doctrine\ORM\Tools\Pagination\Paginator as DoctrinePaginator;
+use App\Ui\Page;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -39,23 +38,23 @@ final readonly class Paginator
     /**
      * @template E of object
      *
-     * @param \Closure(E): T $map
+     * @param \Closure(int, int): Page<mixed> $fetch lit la page (numéro, taille)
+     * @param class-string<E>                $class
+     * @param \Closure(E): T                  $map
      *
      * @return self<T>
      */
-    public static function fromQuery(QueryBuilder $query, Request $request, \Closure $map): self
+    public static function fromRequest(Request $request, \Closure $fetch, string $class, \Closure $map): self
     {
         $page = filter_var($request->query->get('page'), \FILTER_VALIDATE_INT);
         $page = false !== $page && $page >= 1 ? $page : 1;
         $perPage = (int) $request->query->get('per_page', (string) self::DEFAULT_PER_PAGE);
         $perPage = $perPage >= 1 ? $perPage : self::DEFAULT_PER_PAGE;
 
-        $query->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage);
-        /** @var DoctrinePaginator<E> $results */
-        $results = new DoctrinePaginator($query, false);
-        $items = array_map($map, iterator_to_array($results, false));
+        $results = $fetch($page, $perPage);
+        $entities = array_values(array_filter($results->items, static fn (mixed $item): bool => $item instanceof $class));
 
-        return new self($items, \count($results), $page, $perPage, $request->getSchemeAndHttpHost().$request->getBaseUrl().$request->getPathInfo());
+        return new self(array_map($map, $entities), $results->total, $page, $perPage, $request->getSchemeAndHttpHost().$request->getBaseUrl().$request->getPathInfo());
     }
 
     /**
