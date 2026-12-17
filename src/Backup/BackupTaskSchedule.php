@@ -52,6 +52,19 @@ final class BackupTaskSchedule
         return null !== $expression && new CronExpression($expression)->isDue($minute, self::TIMEZONE);
     }
 
+    /**
+     * Dernière exécution prévue avant $before (incluse), ou null sans planning.
+     */
+    public function previousRunBefore(BackupTask $task, \DateTimeImmutable $before): ?\DateTimeImmutable
+    {
+        $expression = self::cronExpression($task);
+        if (null === $expression) {
+            return null;
+        }
+
+        return \DateTimeImmutable::createFromMutable(new CronExpression($expression)->getPreviousRunDate($before, 0, true, self::TIMEZONE));
+    }
+
     public function nextRunAfter(BackupTask $task, \DateTimeImmutable $after): ?\DateTimeImmutable
     {
         $expression = self::cronExpression($task);

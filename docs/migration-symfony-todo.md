@@ -313,10 +313,12 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 | `async`                           | mails, notifications, contrôles de connexion, suppression de clés SSH | 1 ou 2  |
 | `failed`                          | transport d'échec (Doctrine), consulté avec `messenger:failed:show` / `retry` | —       |
 
-- [ ] Configuration `messenger.yaml` : transports Redis avec un préfixe propre à Symfony, routing, `retry_strategy` par transport, transport d'échec
-- [ ] Options des workers : `--time-limit`, `--memory-limit`, `--limit`, arrêt propre au déploiement (`messenger:stop-workers`)
-- [ ] Suivi (remplace le tableau de bord Horizon) : `messenger:stats`, `messenger:failed:show`. Option : petite page d'administration « Files d'attente » (taille des files, messages en échec, dernière minute traitée par le schedule `backups`)
-- [ ] Alerte si un message part dans le transport d'échec, et si une tâche n'a pas eu de sauvegarde réussie depuis plus longtemps que sa fréquence
+- [x] Configuration `messenger.yaml` : transports Redis (`vanguard_async`, `vanguard_backups`, base Redis dédiée en production), routing, `retry_strategy` par transport (aucun nouvel essai pour `backups`, 3 pour `async`), transport d'échec Doctrine
+- [x] Options des workers : `--time-limit`, `--memory-limit`, arrêt propre au déploiement (`messenger:stop-workers`). Unités systemd et commandes locales dans [workers.md](workers.md). Pas de `--limit=1` sur `backups` : chaque worker garde la clé SSH déchiffrée
+- [x] Suivi (remplace le tableau de bord Horizon) : `messenger:stats`, `messenger:failed:show`, `debug:scheduler`. La page d'administration « Files d'attente » est reportée à l'étape 7, si elle est utile
+- [x] Alerte si un message part dans le transport d'échec (`App\EventListener\FailedMessageListener`, journal critique, donc Sentry), et si une tâche n'a pas eu de sauvegarde réussie depuis sa dernière exécution prévue (`app:backup:check-overdue`, chaque heure, journal en erreur)
+
+Reste pour l'étape 5 : les commandes de maintenance liées aux comptes (`tokens-expiring-soon`, `notify-old-backup-codes`, `reset-quiet-mode`, `unsuspend-users`, purge des jetons expirés) et leurs mails.
 
 ### Jalon 1 : sauvegardes planifiées de bout en bout, en local
 

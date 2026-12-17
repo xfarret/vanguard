@@ -60,4 +60,27 @@ class BackupTaskLogRepository extends ServiceEntityRepository
 
         return ['total' => (int) $row['total'], 'successful' => (int) $row['successful']];
     }
+
+    /**
+     * Date de la dernière sauvegarde réussie de chaque tâche, indexée par identifiant.
+     *
+     * @return array<int, \DateTimeImmutable>
+     */
+    public function lastSuccessByTask(): array
+    {
+        /** @var list<array{task: int|string, last: string}> $rows */
+        $rows = $this->createQueryBuilder('l')
+            ->select('IDENTITY(l.backupTask) AS task', 'MAX(l.successfulAt) AS last')
+            ->andWhere('l.successfulAt IS NOT NULL')
+            ->groupBy('l.backupTask')
+            ->getQuery()
+            ->getArrayResult();
+
+        $last = [];
+        foreach ($rows as $row) {
+            $last[(int) $row['task']] = new \DateTimeImmutable($row['last']);
+        }
+
+        return $last;
+    }
 }
