@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Service\Backup\BackupScheduleService;
+use App\Service\Mercure\LiveUpdateService;
 use App\Entity\BackupTask;
 use App\Entity\NotificationStream;
 use App\Entity\User;
@@ -24,9 +26,9 @@ readonly class BackupTaskService
         private BackupTaskManager $backupTaskManager,
         private BackupDestinationManager $backupDestinationManager,
         private RemoteServerManager $remoteServerManager,
-        private BackupTaskSchedule $schedule,
+        private BackupScheduleService $schedule,
         private MessageBusInterface $bus,
-        private LiveUpdates $liveUpdates,
+        private LiveUpdateService $liveUpdates,
         private ClockInterface $clock,
     ) {
     }

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Service;
+namespace App\Tests\Integration\Service\Mercure;
 
 use App\Manager\RemoteServerManager;
 use App\Manager\BackupTaskManager;
 use App\Manager\BackupDestinationManager;
-use App\Service\SubscriberToken;
+use App\Service\Mercure\SubscriberToken;
 use App\Tests\Factory\BackupDestinationFactory;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\RemoteServerFactory;

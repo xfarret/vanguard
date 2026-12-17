@@ -169,16 +169,16 @@ Le moteur est porté directement dans Symfony, en le découplant au passage. Le 
 ### Isolation
 
 - [x] Code dans `src/BackupEngine/` (namespace `App\BackupEngine`), qui **ne dépend d'aucune autre classe `App\`** et ne porte aucun attribut Symfony : ses réglages sont dans `config/services.yaml`. Règle vérifiée en CI par Deptrac
-- [x] Entrée : `Model\BackupRequest` (serveur, base, chemins, destination, chiffrement, préfixe, rétention, fuseau du journal, scripts), construite hors du moteur par `App\Service\BackupRequestFactory` à partir d'une `BackupTask`. Sortie : `Model\BackupResult` (succès, journal, durée, taille, nom du fichier, erreur). Pas de tunnel SSH : le moteur Laravel n'en a pas, le tunnel n'existe que dans le formulaire des serveurs
+- [x] Entrée : `Model\BackupRequest` (serveur, base, chemins, destination, chiffrement, préfixe, rétention, fuseau du journal, scripts), construite hors du moteur par `App\Service\Backup\BackupRequestFactory` à partir d'une `BackupTask`. Sortie : `Model\BackupResult` (succès, journal, durée, taille, nom du fichier, erreur). Pas de tunnel SSH : le moteur Laravel n'en a pas, le tunnel n'existe que dans le formulaire des serveurs
 - [x] `Psr\Log\LoggerInterface` à la place de la façade `Log`, `Psr\Clock\ClockInterface` pour l'heure
 - [x] Pas d'envoi de mail dans le moteur : un échec est rendu dans le résultat, sans exception. L'e-mail d'échec et les notifications partent de l'application (étape 4)
-- [x] Interface `BackupObserver` (au lieu de `BackupLogWriter`) : journal, serveur joignable, résultat des scripts, avancement. Implémentée par `App\Service\TaskLogObserver` (Doctrine). La diffusion Mercure s'y ajoutera à l'étape 4
+- [x] Interface `BackupObserver` (au lieu de `BackupLogWriter`) : journal, serveur joignable, résultat des scripts, avancement. Implémentée par `App\Service\Backup\TaskLogObserver` (Doctrine). La diffusion Mercure s'y ajoutera à l'étape 4
 - [x] Interface `Destination\DestinationFactory`, implémentée par `DefaultDestinationFactory` (S3, SFTP, local). Interfaces `Ssh\SshConnector` et `Ssh\SftpClient` pour remplacer phpseclib dans les tests
 
 ### Portage
 
 - [x] `Tasks/*` → `BackupEngine` (déroulé et messages du journal identiques), `Backup.php` et `ScriptExecutionService` → `Remote\RemoteCommands`, `Destinations/*` → `Destination\{S3,Sftp,Local}Destination`, `Adapters/SFTPAdapter` et `Contracts` → `Ssh\*`, exceptions → `Exception\*`
-- [x] `App\Service\BackupTaskRunner` reprend ce que `AbstractBackupTask::handle()` enregistrait en base : statut, `backup_task_logs` (`successful_at`, `finished_at`), `last_run_at`, `last_script_update_at`, `backup_task_data` (durée, taille), sortie des scripts, serveur marqué en ligne
+- [x] `App\Service\Backup\BackupRunnerService` reprend ce que `AbstractBackupTask::handle()` enregistrait en base : statut, `backup_task_logs` (`successful_at`, `finished_at`), `last_run_at`, `last_script_update_at`, `backup_task_data` (durée, taille), sortie des scripts, serveur marqué en ligne
 - [x] Dépendances : `phpseclib/phpseclib` 3 et `aws/aws-sdk-php` 3. Flysystem n'est pas installé : le moteur Laravel appelle déjà `S3Client` directement, et les adaptateurs Flysystem copient le fichier en entier avant de l'envoyer (voir les écarts). `phpstan/phpseclib-sftp.stub` corrige le type de `SFTP::put()`, dont le docblock oublie le mode `SOURCE_CALLBACK`
 - [x] Commandes externes inchangées (`zip -rX`, `pg_dump -Fc -b`, `mysqldump` avec fichier d'options, `openssl enc` avec IV en tête), pour que les sauvegardes restent restaurables par [restore-postgresql-dump.md](restore-postgresql-dump.md). Même nom de fichier : `[préfixe_]backup_<id>_<AAAAMMJJHHMMSS>.<zip|dump|sql>`, l'heure dans `APP_TIMEZONE`
 - [x] Timeout : les commandes longues (zip, dump, chiffrement) sont bornées par `BACKUP_JOB_TIMEOUT` (60 s au moins). Laravel les lançait sans limite et comptait sur Horizon pour arrêter le job. Messenger n'interrompt pas un message en cours, donc la limite est celle de la connexion SSH, et une commande interrompue fait échouer la sauvegarde
@@ -199,7 +199,7 @@ Le moteur est porté directement dans Symfony, en le découplant au passage. Le 
 - [x] Tests unitaires **sans base de données** (`tests/Unit/BackupEngine/`, faux SFTP en mémoire, fausse destination, `MockHandler` du SDK AWS) : commandes identiques à celles des tests Laravel, déroulé et journal des sauvegardes, rotation, chiffrement, scripts, destinations
 - [x] Tests d'intégration sur les services Docker (`tests/Integration/BackupEngine/`) : fichiers (projet Laravel avec scripts) vers SFTP, fichiers chiffrés vers Garage, PostgreSQL vers le disque du serveur, MariaDB sur un autre hôte vers Garage avec rotation. Ignorés quand les services ne tournent pas (CI)
 - [x] **Non-régression** : le contenu des archives et des dumps est vérifié (`pg_restore -l`, entrées du zip, tables exclues), et une archive chiffrée est déchiffrée comme le fait Vanguard (16 premiers octets ignorés, PBKDF2-SHA256, 100 000 itérations, sans sel)
-- [x] `BackupTaskRunner` (base de test, sans Docker) et `app:backup:run` de bout en bout (avec Docker)
+- [x] `BackupRunnerService` (base de test, sans Docker) et `app:backup:run` de bout en bout (avec Docker)
 
 Services Docker ajoutés pour le développement et les tests : `backup-target` (serveur SSH sur le port 2223, PostgreSQL 17, client MariaDB, dossiers `/srv/site` et `/srv/laravel`) et `mariadb`. Le conteneur `sftp` accepte la clé de développement. Le jeu de données `dev` a trois tâches « (Docker) » qui s'exécutent pour de vrai.
 
@@ -217,9 +217,9 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 
 - [x] Schedule statique `#[AsSchedule('backups')]` (`App\Scheduler\BackupSchedule`) : un message `RunDueBackupTasks` chaque minute, avec la minute prévue (`MessageContext::triggeredAt`). Remplace `vanguard:execute-scheduled-backup-tasks`
 - [x] Schedule `stateful` (`config/packages/scheduler.yaml`), donc verrouillé : un seul worker le traite, et les minutes manquées pendant un arrêt sont rattrapées. Le handler ignore une minute de plus d'une heure, pour que les sauvegardes manquées pendant un long arrêt ne partent pas toutes ensemble
-- [x] `App\Service\BackupTaskSchedule` : chaque mode devient une expression cron, en UTC. `daily` + `time_to_run_at` → `MM HH * * *` ; `weekly` → `MM HH * * <weekly_day>` ; `custom_cron_expression` → tel quel. Même bibliothèque que Laravel (`dragonmantank/cron-expression`)
+- [x] `App\Service\Backup\BackupScheduleService` : chaque mode devient une expression cron, en UTC. `daily` + `time_to_run_at` → `MM HH * * *` ; `weekly` → `MM HH * * <weekly_day>` ; `custom_cron_expression` → tel quel. Même bibliothèque que Laravel (`dragonmantank/cron-expression`)
 - [x] `RunDueBackupTasksHandler` : tâches `ready` et sans pause, dues à la minute prévue. Met à jour `last_scheduled_weekly_run_at` des tâches hebdomadaires, que Laravel relirait en cas de retour arrière
-- [x] Calcul de la prochaine exécution : `BackupTaskSchedule::nextRunAfter()`, pour l'interface et l'API
+- [x] Calcul de la prochaine exécution : `BackupScheduleService::nextRunAfter()`, pour l'interface et l'API
 
 ### Mode hebdomadaire
 
@@ -265,7 +265,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 
 ### Mails
 
-- [x] Liés aux sauvegardes : `BackupTaskFailed` (au propriétaire de la tâche, à chaque échec) et `BackupTasks/OutputMail` (flux de type e-mail), construits par `App\Mail\EmailFactory` et envoyés par `App\Notification\BackupTaskNotifier` à la fin de `BackupTaskRunner::run()`
+- [x] Liés aux sauvegardes : `BackupTaskFailed` (au propriétaire de la tâche, à chaque échec) et `BackupTasks/OutputMail` (flux de type e-mail), construits par `App\Mail\EmailFactory` et envoyés par `App\Notification\BackupTaskNotifier` à la fin de `BackupRunnerService::run()`
 - [x] `BackupConnectionFailure` : **non porté**. Laravel ne l'envoie nulle part (classe et vue sans appel)
 - [x] Récapitulatif hebdomadaire : `User/SummaryBackupMail`, envoyé par `vanguard:dispatch-summary-emails` (`#[AsCronTask('0 7 * * 1')]`) pour la semaine passée, du lundi au vendredi
 - [x] Serveurs distants : `RemoteServers/SuccessfullyRemovedKey`, `RemoteServers/FailedToRemoveKey`, envoyés par le handler de `RemoveRemoteServer` (transport `async`), qui retire la clé puis supprime le serveur. L'interface (étape 7) marque le serveur pour suppression et envoie ce message
@@ -289,8 +289,8 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 
 ### Logs en direct : Mercure (remplace Reverb)
 
-- [x] Publication du journal à chaque ligne pendant la sauvegarde (`/backup-tasks/{id}/log`), du statut de la tâche (`/backup-tasks/{id}`) et de la création d'un journal (`/backup-tasks/{id}/logs`) par `App\Service\LiveUpdates`. Mêmes données que les événements Laravel (`logOutput`, `status`, `logId`). Une publication qui échoue est journalisée et n'arrête pas la sauvegarde
-- [x] Topics privés : `App\Service\SubscriberToken` donne un jeton d'abonnement (ou une autorisation pour `Authorization::setCookie()`) limité aux tâches, serveurs et destinations de l'utilisateur. Vérifié sur le hub local : un abonné ne reçoit pas les tâches absentes de son jeton. Les pages l'utiliseront à l'étape 7
+- [x] Publication du journal à chaque ligne pendant la sauvegarde (`/backup-tasks/{id}/log`), du statut de la tâche (`/backup-tasks/{id}`) et de la création d'un journal (`/backup-tasks/{id}/logs`) par `App\Service\Mercure\LiveUpdateService`. Mêmes données que les événements Laravel (`logOutput`, `status`, `logId`). Une publication qui échoue est journalisée et n'arrête pas la sauvegarde
+- [x] Topics privés : `App\Service\Mercure\SubscriberToken` donne un jeton d'abonnement (ou une autorisation pour `Authorization::setCookie()`) limité aux tâches, serveurs et destinations de l'utilisateur. Vérifié sur le hub local : un abonné ne reçoit pas les tâches absentes de son jeton. Les pages l'utiliseront à l'étape 7
 - [x] Remplace les événements `StreamBackupTaskLogEvent`, `CreatedBackupTaskLog`, `BackupTaskStatusChanged` et les canaux de `routes/channels.php`. `RemoteServerConnectivityStatusChanged` et `BackupDestinationConnectionCheck` ont leur méthode, appelée par les contrôles de connexion
 - [x] En test, le hub publie par un `MockHttpClient` (`config/packages/mercure.yaml`) : la CI n'a pas de hub
 
@@ -299,7 +299,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 ### Contrôles de connexion
 
 - [x] `App\BackupEngine\ConnectionChecker` (dans le moteur) : connexion SSH à un serveur ; liste des buckets d'une destination S3 ; écriture puis suppression d'un fichier dans le dossier d'une destination SFTP. Mêmes contrôles que `CheckRemoteServerConnection`, `CheckS3Connection` et `CheckSftpConnection`
-- [x] `App\Service\ConnectionChecks` enregistre le statut (`online`/`offline`, `reachable`/`unreachable`) et le diffuse sur Mercure. Une destination locale n'est pas contrôlée, comme dans Laravel
+- [x] `App\Service\Connection\ConnectionCheckService` enregistre le statut (`online`/`offline`, `reachable`/`unreachable`) et le diffuse sur Mercure. Une destination locale n'est pas contrôlée, comme dans Laravel
 - [x] `vanguard:verify-connection-to-remote-servers` et `vanguard:ensure-connection-to-backup-destinations` : toutes les six heures (`#[AsCronTask('0 */6 * * *')]`), un message par serveur ou par destination sur le transport `async`
 - [x] `vanguard:validate-s3-connection {id}` : contrôle immédiat d'une destination S3. Code de sortie 1 en cas d'échec (Laravel rendait toujours 0)
 

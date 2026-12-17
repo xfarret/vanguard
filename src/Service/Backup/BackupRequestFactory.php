@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Service\Backup;
 
 use App\BackupEngine\Model\BackupRequest;
 use App\BackupEngine\Model\DatabaseSettings;

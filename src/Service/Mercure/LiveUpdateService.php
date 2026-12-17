@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Service\Mercure;
 
 use App\Entity\BackupDestination;
 use App\Entity\BackupTask;
@@ -17,7 +17,7 @@ use Symfony\Component\Mercure\Update;
  * privé par ressource remplace chaque canal privé de routes/channels.php. Une publication
  * qui échoue est journalisée et n'interrompt pas la sauvegarde.
  */
-final readonly class LiveUpdates
+final readonly class LiveUpdateService
 {
     public function __construct(
         private HubInterface $hub,

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Service;
+namespace App\Tests\Integration\Service\Connection;
 
 use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Ssh\KeySshConnector;
@@ -25,7 +25,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
  * EnsureConnectionToBackupDestinationsCommandTest et ValidateS3ConnectionCommandTest de
  * Laravel. Le connecteur SSH est remplacé : aucun réseau.
  */
-final class ConnectionChecksTest extends KernelTestCase
+final class ConnectionCheckServiceTest extends KernelTestCase
 {
     use Factories;
     use MessengerAssertionsTrait;
@@ -39,7 +39,7 @@ final class ConnectionChecksTest extends KernelTestCase
         self::getContainer()->set(KeySshConnector::class, new class () implements SshConnector {
             public function connect(string $host, int $port, string $username, int $timeout): SftpClient
             {
-                if (!ConnectionChecksTest::reachable()) {
+                if (!ConnectionCheckServiceTest::reachable()) {
                     throw new SshConnectionException('SSH Login failed: refused');
                 }
                 $sftp = new FakeSftpClient();

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Service;
+namespace App\Tests\Unit\Service\Mercure;
 
 use App\Entity\BackupTask;
-use App\Service\LiveUpdates;
+use App\Service\Mercure\LiveUpdateService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\Update;
 
-final class LiveUpdatesTest extends TestCase
+final class LiveUpdateServiceTest extends TestCase
 {
     public function testAPublishingErrorIsLoggedAndDoesNotStopTheCaller(): void
     {
@@ -30,7 +30,7 @@ final class LiveUpdatesTest extends TestCase
         };
         $task = new BackupTask()->setStatus(BackupTask::STATUS_RUNNING);
 
-        new LiveUpdates($hub, $logger)->backupTaskStatusChanged($task);
+        new LiveUpdateService($hub, $logger)->backupTaskStatusChanged($task);
 
         self::assertSame(['warning: Unable to publish the update of /backup-tasks/0 to Mercure: hub unreachable'], $logger->messages);
     }

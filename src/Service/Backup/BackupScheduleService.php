@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Service\Backup;
 
 use App\Entity\BackupTask;
 use Cron\CronExpression;
@@ -15,7 +15,7 @@ use Cron\FieldFactory;
  * - quotidien à HH:MM : « MM HH * * * » ;
  * - hebdomadaire à HH:MM : « MM HH * * <jour> », avec le jour fixe de la tâche.
  */
-final class BackupTaskSchedule
+final class BackupScheduleService
 {
     private const string TIMEZONE = 'UTC';
 

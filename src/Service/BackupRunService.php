@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Service\Backup\BackupRunnerService;
+use App\Service\Backup\BackupScheduleService;
 use App\BackupEngine\EngineSettings;
 use App\BackupEngine\Model\BackupResult;
 use App\Entity\BackupTask;
@@ -38,8 +40,8 @@ readonly class BackupRunService
         private BackupTaskManager $backupTaskManager,
         private BackupTaskLogManager $backupTaskLogManager,
         private UserSuspensionManager $userSuspensionManager,
-        private BackupTaskRunner $runner,
-        private BackupTaskSchedule $schedule,
+        private BackupRunnerService $runner,
+        private BackupScheduleService $schedule,
         private LockFactory $lockFactory,
         private EngineSettings $engineSettings,
         private MessageBusInterface $bus,

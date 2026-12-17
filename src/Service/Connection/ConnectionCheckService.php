@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Service\Connection;
 
+use App\Service\Backup\BackupRequestFactory;
+use App\Service\Mercure\LiveUpdateService;
 use App\Manager\BackupDestinationManager;
 use App\Manager\RemoteServerManager;
 use App\BackupEngine\ConnectionChecker;
@@ -17,14 +19,14 @@ use Psr\Log\LoggerInterface;
  * Contrôle d'un serveur ou d'une destination : enregistre le résultat dans son statut et le
  * diffuse sur Mercure, comme les actions Check*Connection de Laravel.
  */
-final readonly class ConnectionChecks
+final readonly class ConnectionCheckService
 {
     public function __construct(
         private ConnectionChecker $checker,
         private BackupRequestFactory $requestFactory,
         private RemoteServerManager $remoteServerManager,
         private BackupDestinationManager $backupDestinationManager,
-        private LiveUpdates $liveUpdates,
+        private LiveUpdateService $liveUpdates,
         private LoggerInterface $logger,
     ) {
     }

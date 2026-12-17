@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api\State;
 
+use App\Service\Backup\BackupScheduleService;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\Api\Resource\ResourceList;
@@ -13,7 +14,7 @@ use App\Service\BackupTaskService;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * LoadScheduledBackupTasksAction, avec l'heure du planning de Symfony (BackupTaskSchedule).
+ * LoadScheduledBackupTasksAction, avec l'heure du planning de Symfony (BackupScheduleService).
  *
  * @implements ProviderInterface<ResourceList<ScheduledBackupTaskResource>>
  */

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Command;
 
-use App\Service\BackupTaskRunner;
-use App\Service\BackupTaskSchedule;
+use App\Service\Backup\BackupRunnerService;
+use App\Service\Backup\BackupScheduleService;
 use App\BackupEngine\EngineSettings;
 use App\Command\CheckOverdueBackupsCommand;
 use App\Entity\BackupTask;
@@ -123,8 +123,8 @@ final class CheckOverdueBackupsCommandTest extends KernelTestCase
             $container->get(BackupTaskManager::class),
             $container->get(BackupTaskLogManager::class),
             $container->get(UserSuspensionManager::class),
-            $container->get(BackupTaskRunner::class),
-            $container->get(BackupTaskSchedule::class),
+            $container->get(BackupRunnerService::class),
+            $container->get(BackupScheduleService::class),
             $container->get(LockFactory::class),
             new EngineSettings(longCommandTimeout: 1800),
             $container->get(MessageBusInterface::class),

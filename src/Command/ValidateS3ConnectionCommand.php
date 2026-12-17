@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Manager\BackupDestinationManager;
-use App\Service\ConnectionChecks;
+use App\Service\Connection\ConnectionCheckService;
 use App\Entity\BackupDestination;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -16,7 +16,7 @@ final readonly class ValidateS3ConnectionCommand
 {
     public function __construct(
         private BackupDestinationManager $backupDestinationManager,
-        private ConnectionChecks $checks,
+        private ConnectionCheckService $checks,
     ) {
     }
 

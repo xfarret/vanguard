@@ -6,7 +6,7 @@ namespace App\MessageHandler;
 
 use App\Manager\RemoteServerManager;
 use App\Manager\BackupDestinationManager;
-use App\Service\ConnectionChecks;
+use App\Service\Connection\ConnectionCheckService;
 use App\Message\CheckBackupDestinationConnection;
 use App\Message\CheckRemoteServerConnection;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -18,7 +18,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 final readonly class ConnectionCheckHandler
 {
     public function __construct(
-        private ConnectionChecks $checks,
+        private ConnectionCheckService $checks,
         private RemoteServerManager $remoteServerManager,
         private BackupDestinationManager $backupDestinationManager,
     ) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Service\Connection\ConnectionCheckService;
 use App\Entity\BackupDestination;
 use App\Entity\User;
 use App\Form\BackupDestinationData;
@@ -32,7 +33,7 @@ readonly class BackupDestinationService
 
     public function canCheckConnection(BackupDestination $destination): bool
     {
-        return ConnectionChecks::supportsBackupDestination($destination);
+        return ConnectionCheckService::supportsBackupDestination($destination);
     }
 
     public function checkConnection(BackupDestination $destination): void

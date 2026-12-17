@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Service;
+namespace App\Tests\Unit\Service\Backup;
 
-use App\Service\BackupTaskSchedule;
+use App\Service\Backup\BackupScheduleService;
 use App\Entity\BackupTask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -12,13 +12,13 @@ use PHPUnit\Framework\TestCase;
 /**
  * Règles de BackupTask::eligibleToRunNow() dans Laravel, et heure unique par serveur.
  */
-final class BackupTaskScheduleTest extends TestCase
+final class BackupScheduleServiceTest extends TestCase
 {
-    private BackupTaskSchedule $schedule;
+    private BackupScheduleService $schedule;
 
     protected function setUp(): void
     {
-        $this->schedule = new BackupTaskSchedule();
+        $this->schedule = new BackupScheduleService();
     }
 
     /**
@@ -40,7 +40,7 @@ final class BackupTaskScheduleTest extends TestCase
     #[DataProvider('expressions')]
     public function testItTurnsEachModeIntoACronExpression(?string $frequency, ?string $time, ?int $day, ?string $custom, ?string $expected): void
     {
-        self::assertSame($expected, BackupTaskSchedule::cronExpression($this->task($frequency, $time, $day, $custom)));
+        self::assertSame($expected, BackupScheduleService::cronExpression($this->task($frequency, $time, $day, $custom)));
     }
 
     public function testItIsDueAtItsMinuteInUtc(): void

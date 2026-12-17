@@ -140,7 +140,7 @@ Schedule « backups » (statique, stateful, verrouillé)
     ▼
 RunDueBackupTasks(minute prévue) ──► RunDueBackupTasksHandler
                                       ├─ remet à « prête » les tâches bloquées
-                                      └─ tâches dues à cette minute (BackupTaskSchedule)
+                                      └─ tâches dues à cette minute (BackupScheduleService)
                                            │ une par tâche
                                            ▼
                         RunBackupTask (transport « backups », sans nouvel essai)
@@ -149,15 +149,15 @@ RunDueBackupTasks(minute prévue) ──► RunDueBackupTasksHandler
                                   RunBackupTaskHandler
                                   ├─ compte suspendu, pause : abandon journalisé
                                   ├─ verrou par tâche et par serveur (Lock)
-                                  └─ BackupTaskRunner ──► moteur de sauvegarde
+                                  └─ BackupRunnerService ──► moteur de sauvegarde
 ```
 
 | Élément                         | Rôle                                                                                                                       |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `App\Scheduler\BackupSchedule`  | `#[AsSchedule('backups')]`, un `RecurringMessage::cron('* * * * *')` qui porte la minute prévue (`MessageContext::triggeredAt`) |
-| `App\Service\BackupTaskSchedule` | Expression cron de chaque tâche, échéance, prochaine exécution, conflit entre deux tâches                                  |
+| `App\Service\Backup\BackupScheduleService` | Expression cron de chaque tâche, échéance, prochaine exécution, conflit entre deux tâches                                  |
 | `RunDueBackupTasksHandler`      | Choix des tâches dues, remise à zéro des tâches bloquées                                                                   |
-| `RunBackupTaskHandler`          | Conditions de lancement de Laravel, verrous, appel de `BackupTaskRunner`. Utilisé aussi par `app:backup:run`              |
+| `RunBackupTaskHandler`          | Conditions de lancement de Laravel, verrous, appel de `BackupRunnerService`. Utilisé aussi par `app:backup:run`              |
 | `#[UniqueRunTimePerServer]`     | Contrainte « heure unique par serveur », cron personnalisé compris                                                         |
 
 Configuration :
@@ -204,7 +204,7 @@ Ce qui disparaît : `ExecuteScheduledBackupTasksCommand`, `eligibleToRunNow()`, 
 | Plusieurs workers du Scheduler           | ✅ Schedule verrouillé                                                                                                                           |
 | Pas de double exécution d'une sauvegarde | ✅ Verrou par tâche dans `RunBackupTaskHandler` (composant Lock, durée `BACKUP_JOB_TIMEOUT` + 300 s, prolongée pendant la sauvegarde)            |
 | Fuseau horaire                           | UTC, comme dans Laravel                                                                                                                          |
-| Prochaine exécution affichée             | `BackupTaskSchedule::nextRunAfter()`                                                                                                             |
+| Prochaine exécution affichée             | `BackupScheduleService::nextRunAfter()`                                                                                                             |
 | Lancement manuel                         | Envoi direct de `RunBackupTask` (bouton, API, webhook)                                                                                           |
 | Timeout                                  | Messenger n'a pas de timeout par message : timeout sur les commandes SSH du moteur et `--time-limit` / `--memory-limit` sur le worker            |
 | Erreurs d'envoi                          | 🟠 Une sauvegarde qui ne part pas n'alerte personne : vérification « dernière sauvegarde trop ancienne » prévue à l'étape 4                      |

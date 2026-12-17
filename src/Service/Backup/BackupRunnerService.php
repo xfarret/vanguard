@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Service\Backup;
 
+use App\Service\Mercure\LiveUpdateService;
+use App\Service\BackupRunService;
 use App\Manager\BackupTaskManager;
 use App\Manager\BackupTaskLogManager;
 use App\Manager\BackupTaskDataManager;
@@ -20,7 +22,7 @@ use Symfony\Component\Clock\ClockInterface;
  * dans Laravel : statut, journal, dates et durée. Envoie ensuite le mail d'échec et les
  * notifications.
  */
-final readonly class BackupTaskRunner
+final readonly class BackupRunnerService
 {
     public function __construct(
         private BackupEngine $engine,
@@ -30,7 +32,7 @@ final readonly class BackupTaskRunner
         private BackupTaskDataManager $backupTaskDataManager,
         private ClockInterface $clock,
         private BackupTaskNotifier $notifier,
-        private LiveUpdates $liveUpdates,
+        private LiveUpdateService $liveUpdates,
     ) {
     }
 

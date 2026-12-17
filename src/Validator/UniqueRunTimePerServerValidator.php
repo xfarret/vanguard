@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Validator;
 
 use App\Manager\BackupTaskManager;
-use App\Service\BackupTaskSchedule;
+use App\Service\Backup\BackupScheduleService;
 use App\Entity\BackupTask;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Validator\Constraint;
@@ -17,7 +17,7 @@ final class UniqueRunTimePerServerValidator extends ConstraintValidator
 {
     public function __construct(
         private readonly BackupTaskManager $backupTaskManager,
-        private readonly BackupTaskSchedule $schedule,
+        private readonly BackupScheduleService $schedule,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -30,7 +30,7 @@ final class UniqueRunTimePerServerValidator extends ConstraintValidator
         if (!$value instanceof BackupTask) {
             throw new UnexpectedValueException($value, BackupTask::class);
         }
-        $expression = BackupTaskSchedule::cronExpression($value);
+        $expression = BackupScheduleService::cronExpression($value);
         $server = $value->getRemoteServer();
         if (null === $expression || !$server instanceof \App\Entity\RemoteServer) {
             return;
@@ -40,7 +40,7 @@ final class UniqueRunTimePerServerValidator extends ConstraintValidator
             if ($other === $value || (null !== $value->getId() && $other->getId() === $value->getId())) {
                 continue;
             }
-            $otherExpression = BackupTaskSchedule::cronExpression($other);
+            $otherExpression = BackupScheduleService::cronExpression($other);
             if (null !== $otherExpression && $this->schedule->conflicts($expression, $otherExpression, $this->clock->now())) {
                 $this->context->buildViolation($constraint->message)
                     ->atPath(null !== $value->getCustomCronExpression() ? 'customCronExpression' : 'timeToRunAt')

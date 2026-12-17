@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Service;
+namespace App\Tests\Integration\Service\Backup;
 
 use App\Manager\BackupTaskManager;
 use App\Manager\BackupTaskLogManager;
 use App\Manager\BackupTaskDataManager;
-use App\Service\BackupRequestFactory;
-use App\Service\BackupTaskRunner;
+use App\Service\Backup\BackupRequestFactory;
+use App\Service\Backup\BackupRunnerService;
 use App\BackupEngine\BackupEngine;
 use App\BackupEngine\EngineSettings;
 use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Remote\RemoteCommands;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
-use App\Service\LiveUpdates;
+use App\Service\Mercure\LiveUpdateService;
 use App\Notification\BackupTaskNotifier;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskData;
@@ -40,7 +40,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 /**
  * Ce que AbstractBackupTask::handle() enregistrait en base autour d'une sauvegarde.
  */
-final class BackupTaskRunnerTest extends KernelTestCase
+final class BackupRunnerServiceTest extends KernelTestCase
 {
     use Factories;
     use ResetDatabase;
@@ -151,11 +151,11 @@ final class BackupTaskRunnerTest extends KernelTestCase
         self::assertEmailSubjectContains($email, 'Backup task failed');
     }
 
-    private function runner(): BackupTaskRunner
+    private function runner(): BackupRunnerService
     {
         $settings = new EngineSettings(retryDelaySeconds: 0);
         $connector = new readonly class ($this) implements SshConnector {
-            public function __construct(private BackupTaskRunnerTest $test)
+            public function __construct(private BackupRunnerServiceTest $test)
             {
             }
 
@@ -166,7 +166,7 @@ final class BackupTaskRunnerTest extends KernelTestCase
         };
         $engine = new BackupEngine($connector, new FakeDestination(), new RemoteCommands(new NullLogger(), $settings), $this->clock, new NullLogger(), $settings);
 
-        return new BackupTaskRunner($engine, new BackupRequestFactory(), self::getContainer()->get(BackupTaskManager::class), self::getContainer()->get(BackupTaskLogManager::class), self::getContainer()->get(BackupTaskDataManager::class), $this->clock, self::getContainer()->get(BackupTaskNotifier::class), new LiveUpdates($this->hub, new NullLogger()));
+        return new BackupRunnerService($engine, new BackupRequestFactory(), self::getContainer()->get(BackupTaskManager::class), self::getContainer()->get(BackupTaskLogManager::class), self::getContainer()->get(BackupTaskDataManager::class), $this->clock, self::getContainer()->get(BackupTaskNotifier::class), new LiveUpdateService($this->hub, new NullLogger()));
     }
 
     /**

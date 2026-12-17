@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Service\Backup;
 
+use App\Service\Mercure\LiveUpdateService;
 use App\Manager\BackupTaskManager;
 use App\BackupEngine\BackupObserver;
 use App\BackupEngine\Model\ScriptSettings;
@@ -23,7 +24,7 @@ final readonly class TaskLogObserver implements BackupObserver
         private BackupTaskLog $log,
         private BackupTaskManager $backupTaskManager,
         private ClockInterface $clock,
-        private LiveUpdates $liveUpdates,
+        private LiveUpdateService $liveUpdates,
         private ?\Closure $heartbeat = null,
     ) {
     }

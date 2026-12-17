@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Service\Mercure;
 
 use App\Manager\BackupDestinationManager;
 use App\Manager\BackupTaskManager;
@@ -48,15 +48,15 @@ final readonly class SubscriberToken
     {
         $topics = [];
         foreach ($this->backupTaskManager->findIdsForUser($user) as $id) {
-            $topics[] = LiveUpdates::backupTaskTopic($id);
-            $topics[] = LiveUpdates::backupTaskLogTopic($id);
-            $topics[] = LiveUpdates::newBackupTaskLogTopic($id);
+            $topics[] = LiveUpdateService::backupTaskTopic($id);
+            $topics[] = LiveUpdateService::backupTaskLogTopic($id);
+            $topics[] = LiveUpdateService::newBackupTaskLogTopic($id);
         }
         foreach ($this->remoteServerManager->findIdsForUser($user) as $id) {
-            $topics[] = LiveUpdates::remoteServerTopic($id);
+            $topics[] = LiveUpdateService::remoteServerTopic($id);
         }
         foreach ($this->backupDestinationManager->findIdsForUser($user) as $id) {
-            $topics[] = LiveUpdates::backupDestinationTopic($id);
+            $topics[] = LiveUpdateService::backupDestinationTopic($id);
         }
 
         return $topics;
