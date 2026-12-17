@@ -13,6 +13,11 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # Webhook de lancement d'une tâche : le jeton de la tâche remplace la connexion
+        # (TriggerRunWebhookController de Laravel, hors du middleware d'authentification).
+        webhooks:
+            pattern: ^/webhooks/
+            security: false
         # API : jetons de Sanctum, sans session ni cookie (pas de repli sur la session web
         # comme le garde « web » de Sanctum, que les routes d'API de Laravel n'utilisaient pas).
         api:

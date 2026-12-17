@@ -30,3 +30,8 @@ rate_limiter:
             policy: fixed_window
             limit: 5
             interval: '1 minute'
+        # Webhook de lancement : 10 appels par minute et par tâche (TriggerRunWebhookController)
+        backup_task_webhook:
+            policy: fixed_window
+            limit: 10
+            interval: '1 minute'
