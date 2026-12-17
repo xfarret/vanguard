@@ -11,7 +11,7 @@ security:
     firewalls:
         dev:
             # Ensure dev tools and static assets are always allowed
-            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            pattern: ^/(_profiler(/|$)|(_wdt|_error|assets|build)/)
             security: false
         # Webhook de lancement d'une tâche : le jeton de la tâche remplace la connexion
         # (TriggerRunWebhookController de Laravel, hors du middleware d'authentification).

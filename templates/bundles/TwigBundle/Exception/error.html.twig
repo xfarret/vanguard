@@ -1,0 +1,60 @@
+{#
+ # Pages d'erreur (resources/views/errors de Laravel). Ce template ne lit ni l'utilisateur
+ # ni la base : il doit s'afficher même quand l'application est en panne.
+ #}
+{% set back_home = {url: path('home'), text: '← Back to home'} %}
+{% set errors = {
+    401: {title: 'Unauthorized', message: 'Oops! It seems this page is shy and doesn\'t want to be seen.', link: back_home},
+    402: {title: 'Payment Required', message: 'Oops! It seems your credit has run out in the intergalactic bank.'},
+    403: {title: 'Forbidden', message: 'Oops! It seems you have wandered into a restricted zone.', link: back_home},
+    404: {title: 'Not Found', message: 'Oh no, the page you are looking for must be lost in space.', additional: 'The page you are looking for might have been removed, had its name changed or is temporarily unavailable.', link: back_home},
+    419: {title: 'Page Expired', message: 'Oops! It seems the page has expired. It must have been a time traveler.'},
+    429: {title: 'Too Many Requests', message: 'Oops! It seems you\'ve been clicking too fast. Let\'s take a short break.'},
+    500: {title: 'Server Error', message: 'Oh dear! Our server seems to be having a bad day. Please try again later.'},
+    503: {title: 'Service Unavailable', message: 'Oh no! Vanguard is currently unavailable.', additional: 'We could be down for maintenance or experiencing technical difficulties. We are working hard to fix this.', link: status_page_url is empty ? null : {url: status_page_url, text: 'View the status page →'}},
+} %}
+{% set error = errors[status_code] ?? {title: status_text} %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale|default('en')|replace({'_': '-'}) }}" class="h-full">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ error.title|trans }} - {{ app_name }}</title>
+        <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
+        <meta name="theme-color" content="#020617">
+        {{ importmap('app') }}
+    </head>
+    <body class="h-full bg-gray-950 font-sans text-gray-200 antialiased">
+        <div class="flex min-h-screen flex-col items-center pt-6 sm:justify-center sm:pt-0">
+            <div class="mt-6 w-full overflow-hidden border border-gray-700 bg-gray-800 px-6 py-8 shadow-2xl sm:max-w-md sm:rounded-lg">
+                <div class="text-center">
+                    <h1 class="mb-2 animate-pulse text-6xl font-bold text-white">{{ status_code }}</h1>
+                    <h2 class="mb-4 text-xl font-semibold text-gray-300">{{ error.title|trans }}</h2>
+                    {% if error.message is defined %}
+                        <p class="mb-6 text-base text-gray-400">{{ error.message|trans }}</p>
+                    {% endif %}
+                    {% if error.additional is defined %}
+                        <p class="mt-2 text-sm text-gray-500">{{ error.additional|trans }}</p>
+                    {% endif %}
+                </div>
+                {% if error.link ?? null %}
+                    <div class="mt-8">
+                        <a href="{{ error.link.url }}" class="flex w-full transform items-center justify-center rounded-md border border-gray-800 bg-gray-950 px-4 py-2 text-base font-medium text-white shadow-sm transition-all duration-300 ease-in-out hover:scale-105 hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-800 focus:ring-offset-2">{{ error.link.text|trans }}</a>
+                    </div>
+                {% endif %}
+                <div class="mt-6 text-center" data-controller="clipboard" data-clipboard-text-value="{{ app.request.uri|default('') }}">
+                    <button type="button" data-action="clipboard#copy" class="text-sm text-gray-400 transition-colors duration-300 hover:text-white focus:underline focus:outline-none">
+                        <span data-clipboard-target="idle">{{ 'Copy page URL'|trans }}</span>
+                        <span data-clipboard-target="copied" class="hidden">{{ 'URL copied!'|trans }}</span>
+                    </button>
+                </div>
+            </div>
+            <div class="mt-8 text-center">
+                <a href="{{ path('home') }}" class="group text-sm font-medium text-gray-400 transition-colors duration-300 hover:text-white">
+                    {{ 'Return to homepage'|trans }}
+                    <span class="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">→</span>
+                </a>
+            </div>
+        </div>
+    </body>
+</html>
