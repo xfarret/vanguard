@@ -18,8 +18,8 @@ final class BackupDestinationData
         'Amazon S3' => BackupDestination::TYPE_S3,
         'Custom S3' => BackupDestination::TYPE_CUSTOM_S3,
         'DigitalOcean S3 Spaces' => BackupDestination::TYPE_DO_SPACES,
+        'SFTP' => BackupDestination::TYPE_SFTP,
         'Local' => BackupDestination::TYPE_LOCAL,
-        'SFTP (another server)' => BackupDestination::TYPE_SFTP,
     ];
 
     private const string S3_TYPES = 'this.type in ["custom_s3", "s3", "digitalocean_spaces"]';
