@@ -18,7 +18,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 final readonly class ConnectionCheckHandler
 {
     public function __construct(
-        private ConnectionCheckService $checks,
+        private ConnectionCheckService $connectionCheckService,
         private RemoteServerManager $remoteServerManager,
         private BackupDestinationManager $backupDestinationManager,
     ) {
@@ -29,7 +29,7 @@ final readonly class ConnectionCheckHandler
     {
         $server = $this->remoteServerManager->find($message->remoteServerId);
         if (null !== $server) {
-            $this->checks->checkRemoteServer($server);
+            $this->connectionCheckService->checkRemoteServer($server);
         }
     }
 
@@ -38,7 +38,7 @@ final readonly class ConnectionCheckHandler
     {
         $destination = $this->backupDestinationManager->find($message->backupDestinationId);
         if (null !== $destination) {
-            $this->checks->checkBackupDestination($destination);
+            $this->connectionCheckService->checkBackupDestination($destination);
         }
     }
 }

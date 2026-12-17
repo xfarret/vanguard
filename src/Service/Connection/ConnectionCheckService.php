@@ -23,10 +23,10 @@ final readonly class ConnectionCheckService
 {
     public function __construct(
         private ConnectionChecker $checker,
-        private BackupRequestFactory $requestFactory,
+        private BackupRequestFactory $backupRequestFactory,
         private RemoteServerManager $remoteServerManager,
         private BackupDestinationManager $backupDestinationManager,
-        private LiveUpdateService $liveUpdates,
+        private LiveUpdateService $liveUpdateService,
         private LoggerInterface $logger,
     ) {
     }
@@ -43,7 +43,7 @@ final readonly class ConnectionCheckService
 
         $server->setConnectivityStatus($online ? RemoteServer::STATUS_ONLINE : RemoteServer::STATUS_OFFLINE);
         $this->remoteServerManager->flush();
-        $this->liveUpdates->remoteServerStatusChanged($server);
+        $this->liveUpdateService->remoteServerStatusChanged($server);
 
         return $online;
     }
@@ -63,7 +63,7 @@ final readonly class ConnectionCheckService
         }
 
         try {
-            $this->checker->checkDestination($this->requestFactory->destinationSettings($destination));
+            $this->checker->checkDestination($this->backupRequestFactory->destinationSettings($destination));
             $reachable = true;
         } catch (BackupException $exception) {
             $this->logger->error('Connection check of backup destination {id} failed: {error}', ['id' => $destination->getId(), 'error' => $exception->getMessage()]);
@@ -72,7 +72,7 @@ final readonly class ConnectionCheckService
 
         $destination->setStatus($reachable ? BackupDestination::STATUS_REACHABLE : BackupDestination::STATUS_UNREACHABLE);
         $this->backupDestinationManager->flush();
-        $this->liveUpdates->backupDestinationStatusChanged($destination);
+        $this->liveUpdateService->backupDestinationStatusChanged($destination);
 
         return $reachable;
     }

@@ -16,7 +16,7 @@ final readonly class ValidateS3ConnectionCommand
 {
     public function __construct(
         private BackupDestinationManager $backupDestinationManager,
-        private ConnectionCheckService $checks,
+        private ConnectionCheckService $connectionCheckService,
     ) {
     }
 
@@ -36,7 +36,7 @@ final readonly class ValidateS3ConnectionCommand
 
             return 1;
         }
-        if (!$this->checks->checkBackupDestination($destination)) {
+        if (!$this->connectionCheckService->checkBackupDestination($destination)) {
             $io->error('Connection failed.');
 
             return 1;

@@ -26,13 +26,13 @@ final readonly class BackupRunnerService
 {
     public function __construct(
         private BackupEngine $engine,
-        private BackupRequestFactory $requestFactory,
+        private BackupRequestFactory $backupRequestFactory,
         private BackupTaskManager $backupTaskManager,
         private BackupTaskLogManager $backupTaskLogManager,
         private BackupTaskDataManager $backupTaskDataManager,
         private ClockInterface $clock,
         private BackupTaskNotifier $notifier,
-        private LiveUpdateService $liveUpdates,
+        private LiveUpdateService $liveUpdateService,
     ) {
     }
 
@@ -48,15 +48,15 @@ final readonly class BackupRunnerService
         $log->setOutput('');
         $task->setStatus(BackupTask::STATUS_RUNNING);
         $this->backupTaskLogManager->save($log);
-        $this->liveUpdates->backupTaskLogCreated($log);
-        $this->liveUpdates->backupTaskStatusChanged($task);
+        $this->liveUpdateService->backupTaskLogCreated($log);
+        $this->liveUpdateService->backupTaskStatusChanged($task);
 
         try {
-            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->backupTaskManager, $this->clock, $this->liveUpdates, $heartbeat));
+            $result = $this->engine->run($this->backupRequestFactory->create($task), new TaskLogObserver($task, $log, $this->backupTaskManager, $this->clock, $this->liveUpdateService, $heartbeat));
         } finally {
             $task->setStatus(BackupTask::STATUS_READY);
             $this->backupTaskManager->flush();
-            $this->liveUpdates->backupTaskStatusChanged($task);
+            $this->liveUpdateService->backupTaskStatusChanged($task);
         }
 
         $now = $this->clock->now();

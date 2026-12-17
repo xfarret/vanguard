@@ -40,8 +40,8 @@ readonly class BackupRunService
         private BackupTaskManager $backupTaskManager,
         private BackupTaskLogManager $backupTaskLogManager,
         private UserSuspensionManager $userSuspensionManager,
-        private BackupRunnerService $runner,
-        private BackupScheduleService $schedule,
+        private BackupRunnerService $backupRunnerService,
+        private BackupScheduleService $backupScheduleService,
         private LockFactory $lockFactory,
         private EngineSettings $engineSettings,
         private MessageBusInterface $bus,
@@ -94,7 +94,7 @@ readonly class BackupRunService
         }
 
         try {
-            return $this->runner->run($task, static function () use ($taskLock, $serverLock): void {
+            return $this->backupRunnerService->run($task, static function () use ($taskLock, $serverLock): void {
                 $taskLock->refresh();
                 $serverLock->refresh();
             });
@@ -120,7 +120,7 @@ readonly class BackupRunService
 
         $this->resetStuckTasks($now);
         foreach ($this->backupTaskManager->findSchedulable() as $task) {
-            if (!$this->schedule->isDueAt($task, $minute)) {
+            if (!$this->backupScheduleService->isDueAt($task, $minute)) {
                 continue;
             }
             if (BackupTask::FREQUENCY_WEEKLY === $task->getFrequency()) {
@@ -149,7 +149,7 @@ readonly class BackupRunService
         $overdue = 0;
 
         foreach ($this->backupTaskManager->findNotPaused() as $task) {
-            $expected = $this->schedule->previousRunBefore($task, $before);
+            $expected = $this->backupScheduleService->previousRunBefore($task, $before);
             if (null === $expected || $expected < $task->getCreatedAt()) {
                 continue;
             }

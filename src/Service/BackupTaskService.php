@@ -26,9 +26,9 @@ readonly class BackupTaskService
         private BackupTaskManager $backupTaskManager,
         private BackupDestinationManager $backupDestinationManager,
         private RemoteServerManager $remoteServerManager,
-        private BackupScheduleService $schedule,
+        private BackupScheduleService $backupScheduleService,
         private MessageBusInterface $bus,
-        private LiveUpdateService $liveUpdates,
+        private LiveUpdateService $liveUpdateService,
         private ClockInterface $clock,
     ) {
     }
@@ -71,7 +71,7 @@ readonly class BackupTaskService
     {
         $task->setStatus(BackupTask::STATUS_RUNNING)->setLastScriptUpdateAt($this->clock->now());
         $this->backupTaskManager->flush();
-        $this->liveUpdates->backupTaskStatusChanged($task);
+        $this->liveUpdateService->backupTaskStatusChanged($task);
         $this->bus->dispatch(new RunBackupTask((int) $task->getId()));
     }
 
@@ -208,7 +208,7 @@ readonly class BackupTaskService
         $timezone = new \DateTimeZone($user->getTimezone());
         $upcoming = [];
         foreach ($this->backupTaskManager->findNotPausedForUser($user) as $task) {
-            $nextRun = $this->schedule->nextRunAfter($task, $now)?->setTimezone($timezone);
+            $nextRun = $this->backupScheduleService->nextRunAfter($task, $now)?->setTimezone($timezone);
             if (null !== $nextRun) {
                 $upcoming[] = ['task' => $task, 'nextRun' => $nextRun];
             }

@@ -14,11 +14,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class BackupScheduleServiceTest extends TestCase
 {
-    private BackupScheduleService $schedule;
+    private BackupScheduleService $backupScheduleService;
 
     protected function setUp(): void
     {
-        $this->schedule = new BackupScheduleService();
+        $this->backupScheduleService = new BackupScheduleService();
     }
 
     /**
@@ -47,19 +47,19 @@ final class BackupScheduleServiceTest extends TestCase
     {
         $task = $this->task(BackupTask::FREQUENCY_WEEKLY, '02:30', 3);
 
-        self::assertTrue($this->schedule->isDueAt($task, new \DateTimeImmutable('2026-12-16 02:30:00 UTC')));
-        self::assertTrue($this->schedule->isDueAt($task, new \DateTimeImmutable('2026-12-16 03:30:00+01:00')));
-        self::assertFalse($this->schedule->isDueAt($task, new \DateTimeImmutable('2026-12-16 02:31:00 UTC')));
-        self::assertFalse($this->schedule->isDueAt($task, new \DateTimeImmutable('2026-12-17 02:30:00 UTC')));
-        self::assertFalse($this->schedule->isDueAt($this->task(), new \DateTimeImmutable('2026-12-16 02:30:00 UTC')));
+        self::assertTrue($this->backupScheduleService->isDueAt($task, new \DateTimeImmutable('2026-12-16 02:30:00 UTC')));
+        self::assertTrue($this->backupScheduleService->isDueAt($task, new \DateTimeImmutable('2026-12-16 03:30:00+01:00')));
+        self::assertFalse($this->backupScheduleService->isDueAt($task, new \DateTimeImmutable('2026-12-16 02:31:00 UTC')));
+        self::assertFalse($this->backupScheduleService->isDueAt($task, new \DateTimeImmutable('2026-12-17 02:30:00 UTC')));
+        self::assertFalse($this->backupScheduleService->isDueAt($this->task(), new \DateTimeImmutable('2026-12-16 02:30:00 UTC')));
     }
 
     public function testItGivesTheNextRun(): void
     {
-        $next = $this->schedule->nextRunAfter($this->task(BackupTask::FREQUENCY_DAILY, '02:30'), new \DateTimeImmutable('2026-12-16 10:00:00 UTC'));
+        $next = $this->backupScheduleService->nextRunAfter($this->task(BackupTask::FREQUENCY_DAILY, '02:30'), new \DateTimeImmutable('2026-12-16 10:00:00 UTC'));
 
         self::assertEquals(new \DateTimeImmutable('2026-12-17 02:30:00 UTC'), $next);
-        self::assertNull($this->schedule->nextRunAfter($this->task(), new \DateTimeImmutable()));
+        self::assertNull($this->backupScheduleService->nextRunAfter($this->task(), new \DateTimeImmutable()));
     }
 
     /**
@@ -90,8 +90,8 @@ final class BackupScheduleServiceTest extends TestCase
     {
         $from = new \DateTimeImmutable('2027-03-01 00:00:00 UTC');
 
-        self::assertSame($expected, $this->schedule->conflicts($first, $second, $from));
-        self::assertSame($expected, $this->schedule->conflicts($second, $first, $from));
+        self::assertSame($expected, $this->backupScheduleService->conflicts($first, $second, $from));
+        self::assertSame($expected, $this->backupScheduleService->conflicts($second, $first, $from));
     }
 
     private function task(?string $frequency = null, ?string $time = null, ?int $day = null, ?string $custom = null): BackupTask

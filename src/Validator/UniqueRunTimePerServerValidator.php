@@ -17,7 +17,7 @@ final class UniqueRunTimePerServerValidator extends ConstraintValidator
 {
     public function __construct(
         private readonly BackupTaskManager $backupTaskManager,
-        private readonly BackupScheduleService $schedule,
+        private readonly BackupScheduleService $backupScheduleService,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -41,7 +41,7 @@ final class UniqueRunTimePerServerValidator extends ConstraintValidator
                 continue;
             }
             $otherExpression = BackupScheduleService::cronExpression($other);
-            if (null !== $otherExpression && $this->schedule->conflicts($expression, $otherExpression, $this->clock->now())) {
+            if (null !== $otherExpression && $this->backupScheduleService->conflicts($expression, $otherExpression, $this->clock->now())) {
                 $this->context->buildViolation($constraint->message)
                     ->atPath(null !== $value->getCustomCronExpression() ? 'customCronExpression' : 'timeToRunAt')
                     ->addViolation();

@@ -24,14 +24,14 @@ final readonly class TaskLogObserver implements BackupObserver
         private BackupTaskLog $log,
         private BackupTaskManager $backupTaskManager,
         private ClockInterface $clock,
-        private LiveUpdateService $liveUpdates,
+        private LiveUpdateService $liveUpdateService,
         private ?\Closure $heartbeat = null,
     ) {
     }
 
     public function onOutput(string $output): void
     {
-        $this->liveUpdates->backupTaskLogOutput($this->log, $output);
+        $this->liveUpdateService->backupTaskLogOutput($this->log, $output);
         $this->log->setOutput($output);
         $this->backupTaskManager->flush();
         $this->beat();
