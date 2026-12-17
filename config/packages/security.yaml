@@ -13,6 +13,20 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # API : jetons de Sanctum, sans session ni cookie (pas de repli sur la session web
+        # comme le garde « web » de Sanctum, que les routes d'API de Laravel n'utilisaient pas).
+        api:
+            pattern: ^/api(/|$)
+            stateless: true
+            provider: app_users
+            # Écart : Laravel laissait un compte suspendu utiliser l'API.
+            user_checker: App\Security\UserChecker
+            access_token:
+                token_handler: App\Security\Api\SanctumTokenHandler
+                token_extractors: App\Security\Api\SanctumTokenExtractor
+                failure_handler: App\Security\Api\ApiAuthenticationEntryPoint
+            entry_point: App\Security\Api\ApiAuthenticationEntryPoint
+            access_denied_handler: App\Security\Api\ApiAccessDeniedHandler
         main:
             lazy: true
             provider: app_users
@@ -44,6 +58,29 @@ security:
                 - App\Security\OAuthAuthenticator
 
     access_control:
+        # Abilities des jetons d'API, route par route comme le middleware « ability » de
+        # routes/api.php. La première règle qui correspond s'applique.
+        - { path: ^/api/(sanctum/token$|docs), roles: PUBLIC_ACCESS }
+        - { path: ^/api/backup-tasks/\d+/run$, methods: [POST], roles: 'OAUTH2_SCOPE(run-backup-tasks)' }
+        - { path: ^/api/(backup-tasks|backup-task-logs)(/|$), methods: [GET], roles: 'OAUTH2_SCOPE(view-backup-tasks)' }
+        - { path: ^/api/backup-tasks$, methods: [POST], roles: 'OAUTH2_SCOPE(create-backup-tasks)' }
+        - { path: ^/api/backup-tasks/, methods: [PUT], roles: 'OAUTH2_SCOPE(update-backup-tasks)' }
+        - { path: ^/api/(backup-tasks|backup-task-logs)/, methods: [DELETE], roles: 'OAUTH2_SCOPE(delete-backup-tasks)' }
+        - { path: ^/api/backup-destinations(/|$), methods: [GET], roles: 'OAUTH2_SCOPE(view-backup-destinations)' }
+        - { path: ^/api/backup-destinations$, methods: [POST], roles: 'OAUTH2_SCOPE(create-backup-destinations)' }
+        - { path: ^/api/backup-destinations/, methods: [PUT], roles: 'OAUTH2_SCOPE(update-backup-destinations)' }
+        - { path: ^/api/backup-destinations/, methods: [DELETE], roles: 'OAUTH2_SCOPE(delete-backup-destinations)' }
+        - { path: ^/api/remote-servers(/|$), methods: [GET], roles: 'OAUTH2_SCOPE(view-remote-servers)' }
+        - { path: ^/api/remote-servers$, methods: [POST], roles: 'OAUTH2_SCOPE(create-remote-servers)' }
+        - { path: ^/api/remote-servers/, methods: [PUT], roles: 'OAUTH2_SCOPE(update-remote-servers)' }
+        - { path: ^/api/remote-servers/, methods: [DELETE], roles: 'OAUTH2_SCOPE(delete-remote-servers)' }
+        - { path: ^/api/ssh-key$, methods: [GET], roles: 'OAUTH2_SCOPE(create-remote-servers)' }
+        - { path: ^/api/notification-streams(/|$), methods: [GET], roles: 'OAUTH2_SCOPE(view-notification-streams)' }
+        - { path: ^/api/notification-streams$, methods: [POST], roles: 'OAUTH2_SCOPE(create-notification-streams)' }
+        - { path: ^/api/notification-streams/, methods: [PUT], roles: 'OAUTH2_SCOPE(update-notification-streams)' }
+        - { path: ^/api/notification-streams/, methods: [DELETE], roles: 'OAUTH2_SCOPE(delete-notification-streams)' }
+        - { path: ^/api/tags(/|$), roles: 'OAUTH2_SCOPE(manage-tags)' }
+        - { path: ^/api(/|$), roles: ROLE_USER }
         - { path: ^/(login|register|forgot-password|reset-password|auth/|up$), roles: PUBLIC_ACCESS }
         - { path: ^/two-factor-challenge, roles: [IS_AUTHENTICATED_2FA_IN_PROGRESS, ROLE_USER] }
         - { path: ^/admin, roles: ROLE_ADMIN }

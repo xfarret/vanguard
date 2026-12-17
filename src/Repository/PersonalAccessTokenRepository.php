@@ -62,6 +62,22 @@ class PersonalAccessTokenRepository extends ServiceEntityRepository
     }
 
     /**
+     * Jeton en clair donné au client, comme PersonalAccessToken::findToken() de Sanctum :
+     * « id|secret », ou le secret seul pour les jetons plus anciens.
+     */
+    public function findByPlainTextToken(#[\SensitiveParameter] string $plainTextToken): ?PersonalAccessToken
+    {
+        if (!str_contains($plainTextToken, '|')) {
+            return $this->findOneBy(['token' => hash('sha256', $plainTextToken)]);
+        }
+
+        [$id, $secret] = explode('|', $plainTextToken, 2);
+        $token = ctype_digit($id) ? $this->find((int) $id) : null;
+
+        return null !== $token && hash_equals($token->getToken(), hash('sha256', $secret)) ? $token : null;
+    }
+
+    /**
      * Propriétaire du jeton, quand c'est un utilisateur (relation polymorphe tokenable).
      */
     public function owner(PersonalAccessToken $token): ?User

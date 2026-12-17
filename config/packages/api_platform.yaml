@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../schema.json
+api_platform:
+    title: Vanguard API
+    version: 1.0.0
+    # Les ressources sont des DTO lus et écrits par les providers et processors de src/Api/State.
+    doctrine:
+        enabled: false
+    # Format JSON de l'API Laravel, sans JSON-LD ni Hydra.
+    formats:
+        json: ['application/json']
+    docs_formats:
+        jsonopenapi: ['application/vnd.openapi+json']
+        html: ['text/html']
+    enable_entrypoint: false
+    # Celui du serializer (config/packages/serializer.yaml), pour les ressources.
+    name_converter: serializer.name_converter.camel_case_to_snake_case
+    # Lus par App\Api\Pagination\Paginator : ces réglages documentent les paramètres.
+    collection:
+        pagination:
+            items_per_page_parameter_name: per_page
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']
+        normalization_context:
+            skip_null_values: false
+        # Une valeur du mauvais type donne une erreur 422 sur le champ, comme une règle de Laravel.
+        collect_denormalization_errors: true
+        pagination_client_items_per_page: true
+        extra_properties:
+            # PUT modifie les champs envoyés et garde les autres, comme les règles « sometimes » de Laravel.
+            standard_put: false
