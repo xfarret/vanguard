@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Manager\UserManager;
 use App\Security\AdminVoter;
 use App\Service\InstanceService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -32,5 +34,11 @@ final class AdminController extends AbstractController
     public function ipChecker(?string $ipAddress): Response
     {
         return $this->render('admin/ip_checker.html.twig', ['ip_address' => $ipAddress]);
+    }
+
+    #[Route('/users', name: 'admin.users', methods: ['GET'])]
+    public function users(UserManager $userManager, #[MapQueryParameter] int $page = 1): Response
+    {
+        return $this->render('admin/users.html.twig', ['users' => $userManager->paginate($page)]);
     }
 }

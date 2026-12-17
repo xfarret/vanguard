@@ -6,6 +6,7 @@ namespace App\Manager;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Ui\Page;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -62,5 +63,15 @@ final readonly class UserManager extends AbstractManager
     public function findByIp(string $ip, string $searchType): array
     {
         return $this->repository->findByIp($ip, $searchType);
+    }
+
+    /**
+     * Tous les utilisateurs, 15 par page comme User::paginate(15) dans Laravel.
+     *
+     * @return Page<mixed>
+     */
+    public function paginate(int $page): Page
+    {
+        return $this->repository->paginate($page, 15);
     }
 }

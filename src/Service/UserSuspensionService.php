@@ -8,13 +8,29 @@ use App\Entity\User;
 use App\Entity\UserSuspension;
 use App\Mail\EmailFactory;
 use App\Manager\UserSuspensionManager;
+use App\Security\AdminVoter;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Mailer\MailerInterface;
 
 readonly class UserSuspensionService
 {
+    /**
+     * Motifs proposés aux administrateurs (config/suspensions.php de Laravel).
+     */
+    public const array REASONS = [
+        'Suspicious Account Activity',
+        'Bot',
+        'Violation of Terms of Service',
+        'Harassment',
+        'Hate Speech',
+        'Inappropriate Content',
+        'Fraudulent Activity',
+        'Threats or Violence',
+    ];
+
     public function __construct(
         private UserSuspensionManager $userSuspensionManager,
+        private AdminVoter $adminVoter,
         private MailerInterface $mailer,
         private ClockInterface $clock,
     ) {
@@ -50,5 +66,49 @@ readonly class UserSuspensionService
         }
         $suspension->setLiftedAt($this->clock->now());
         $this->userSuspensionManager->flush();
+    }
+
+    /**
+     * Suspension décidée par un administrateur (SuspendUserModal::suspendUser()). Refusée,
+     * avec null, pour un administrateur ou un compte déjà suspendu. Sans date de fin, la
+     * suspension est définitive. L'utilisateur est prévenu de la levée à la date de fin
+     * quand l'administrateur le demande.
+     */
+    public function suspendByAdmin(User $user, User $admin, string $reason, ?\DateTimeImmutable $until, ?string $privateNote, bool $notifyWhenLifted): ?UserSuspension
+    {
+        if ($this->adminVoter->isAdmin($user) || $this->isSuspended($user)) {
+            return null;
+        }
+
+        $suspension = new UserSuspension()
+            ->setUser($user)
+            ->setAdmin($admin)
+            ->setSuspendedAt($this->clock->now())
+            ->setSuspendedUntil($until)
+            ->setSuspendedReason($reason)
+            ->setPrivateNote($privateNote)
+            ->setNotifyUserUponSuspensionBeingLiftedAt($notifyWhenLifted ? $until : null);
+        $this->userSuspensionManager->save($suspension);
+
+        return $suspension;
+    }
+
+    /**
+     * Levée par un administrateur (UnsuspendUserModal::unsuspendUser()), sans mail, comme
+     * dans Laravel. Faux si le compte n'est pas suspendu.
+     */
+    public function liftByAdmin(User $user, User $admin, ?string $note): bool
+    {
+        $suspension = $this->userSuspensionManager->findActiveForUser($user);
+        if (null === $suspension) {
+            return false;
+        }
+
+        $suspension->setLiftedAt($this->clock->now())
+            ->setLiftedByAdmin($admin)
+            ->setUnsuspensionNote($note);
+        $this->userSuspensionManager->flush();
+
+        return true;
     }
 }

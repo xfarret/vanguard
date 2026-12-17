@@ -25,7 +25,6 @@ final class PendingPagesController extends AbstractController
     #[Route('/profile/help', name: 'profile.help', methods: ['GET'])]
     #[Route('/profile/audit-logs', name: 'profile.audit-logs', methods: ['GET'])]
     #[Route('/profile/year-in-review', name: 'profile.year-in-review', methods: ['GET'])]
-    #[Route('/admin/users', name: 'admin.users', methods: ['GET'])]
     public function __invoke(): Response
     {
         return $this->render('pending_page.html.twig');

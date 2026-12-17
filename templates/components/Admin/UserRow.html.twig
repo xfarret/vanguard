@@ -1,0 +1,269 @@
+{% set id = user.id %}
+{% set is_admin = this.admin %}
+{% set is_suspended = this.suspended %}
+{% set active = this.activeSuspension %}
+{% set suspensions = this.suspensions %}
+{% set past = suspensions|filter(s => s.liftedAt is not null) %}
+{% set reasons = this.reasons %}
+{% set errors = {reason: this.getError('suspensionReason'), until: this.getError('suspendUntil')} %}
+{% set titles = {
+    suspend: 'Suspend ":name"'|trans({':name': user.name}),
+    unsuspend: 'Manage Suspension for ":name"'|trans({':name': user.name}),
+    history: 'Suspension History for ":name"'|trans({':name': user.name}),
+} %}
+{% set input = 'mt-1 block w-full rounded-[0.70rem] shadow-none focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-100' %}
+{% set label = 'block text-sm font-medium text-gray-700 dark:text-gray-300' %}
+{% set explain = 'mt-1 text-xs text-gray-500 dark:text-gray-400' %}
+<div {{ attributes }}>
+    <twig:Table:Row>
+        <div class="col-span-3">
+            <div class="flex items-center text-sm font-medium">
+                <div class="relative mr-3 flex-shrink-0">
+                    <img class="h-8 w-8 rounded-full object-cover" src="{{ user.gravatar }}" alt="{{ user.name }}">
+                </div>
+                <div>
+                    <span class="font-medium text-gray-900 dark:text-gray-100">{{ user.name }}</span>
+                    <p class="cursor-pointer text-xs text-gray-700 dark:text-gray-400" data-controller="toggle" data-action="click->toggle#toggle">
+                        <span data-toggle-target="content">••••••@••••••<span class="ml-1 text-blue-500">({{ 'Click to view'|trans }})</span></span>
+                        <span data-toggle-target="content" class="hidden">{{ user.email }}<span class="ml-1 text-blue-500">({{ 'Click to hide'|trans }})</span></span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-span-3">
+            <p class="{{ is_suspended ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' }}">{{ (is_suspended ? 'Suspended' : 'No Suspension')|trans }}</p>
+        </div>
+        <div class="col-span-3 text-gray-900 dark:text-gray-100">{{ (is_admin ? 'Admin' : 'Standard')|trans }}</div>
+        <div class="col-span-3 flex justify-center space-x-2">
+            {% if not is_admin %}
+                {% if is_suspended %}
+                    <twig:SecondaryButton iconOnly data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="unsuspend-user-modal-{{ id }}" title="{{ 'Manage Suspension'|trans }}"><span class="sr-only">{{ 'Manage Suspension'|trans }}</span>{{ ux_icon('hugeicons:user-check-01', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+                {% else %}
+                    <twig:SecondaryButton iconOnly data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="suspend-user-modal-{{ id }}" title="{{ 'Suspend User'|trans }}"><span class="sr-only">{{ 'Suspend User'|trans }}</span>{{ ux_icon('hugeicons:user-block-01', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+                {% endif %}
+            {% endif %}
+            <twig:SecondaryButton iconOnly data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="suspension-history-modal-{{ id }}" title="{{ 'Suspension History'|trans }}"><span class="sr-only">{{ 'Suspension History'|trans }}</span>{{ ux_icon('hugeicons:work-history', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+            <a href="mailto:{{ user.email }}">
+                <twig:SecondaryButton iconOnly title="{{ 'Contact User'|trans }}"><span class="sr-only">{{ 'Contact User'|trans }}</span>{{ ux_icon('hugeicons:mail-01', {class: 'h-4 w-4'}) }}</twig:SecondaryButton>
+            </a>
+        </div>
+    </twig:Table:Row>
+
+    {% if not is_admin and not is_suspended %}
+        <twig:Modal :name="'suspend-user-modal-' ~ id" :title="titles.suspend" :description="'Suspend this user from this instance.'|trans" icon="hugeicons:user-block-01">
+            <twig:Notice type="warning" :text="'Users are not notified when a suspension is applied to them.'|trans" />
+            <form data-action="live#action:prevent" data-live-action-param="suspend">
+                <div class="mt-4">
+                    <label for="suspensionReason-{{ id }}" class="{{ label }}">{{ 'Suspension Reason'|trans }}</label>
+                    <select id="suspensionReason-{{ id }}" data-model="suspensionReason" class="{{ input }} {{ errors.reason ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                        <option value="">{{ 'Select a reason'|trans }}</option>
+                        {% for reason in reasons %}
+                            <option value="{{ reason }}" {{ reason == suspensionReason ? 'selected' }}>{{ reason }}</option>
+                        {% endfor %}
+                    </select>
+                    {{ include('components/BackupTasks/_field_error.html.twig', {error: errors.reason}) }}
+                    <p class="{{ explain }}">{{ 'Please select a reason for suspending this user.'|trans }}</p>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center py-1">
+                        <input id="permanent-suspend-{{ id }}" type="checkbox" data-model="permanentlySuspend" {{ permanentlySuspend ? 'checked' }} class="rounded border-gray-300 text-primary-600 shadow-sm focus:ring-primary-500">
+                        <label for="permanent-suspend-{{ id }}" class="ml-2 flex-1">{{ 'Permanently suspend'|trans }}</label>
+                    </div>
+                </div>
+                {% if not permanentlySuspend %}
+                    <div class="mt-4">
+                        <label for="suspendUntil-{{ id }}" class="{{ label }}">{{ 'Suspend Until'|trans }}</label>
+                        <input id="suspendUntil-{{ id }}" type="date" data-model="suspendUntil" value="{{ suspendUntil }}" class="{{ input }} {{ errors.until ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                        {{ include('components/BackupTasks/_field_error.html.twig', {error: errors.until}) }}
+                        <p class="{{ explain }}">{{ 'How long to ban this user for.'|trans }}</p>
+                    </div>
+                {% endif %}
+                <div class="mt-4">
+                    <label for="privateNote-{{ id }}" class="{{ label }}">{{ 'Private Note'|trans }}</label>
+                    <textarea id="privateNote-{{ id }}" data-model="privateNote" rows="3" class="{{ input }} border-gray-900/20 dark:border-gray-700">{{ privateNote }}</textarea>
+                    <p class="{{ explain }}">{{ 'This private note is only shown to administrators.'|trans }}</p>
+                </div>
+                {% if not permanentlySuspend %}
+                    <div class="mt-4">
+                        <div class="flex items-center py-1">
+                            <input id="notify-{{ id }}" type="checkbox" data-model="notifyUserWhenSuspensionHasBeenLifted" {{ notifyUserWhenSuspensionHasBeenLifted ? 'checked' }} class="rounded border-gray-300 text-primary-600 shadow-sm focus:ring-primary-500">
+                            <label for="notify-{{ id }}" class="ml-2 flex-1">{{ 'Email Notify'|trans }}</label>
+                        </div>
+                        <p class="{{ explain }}">{{ 'Should the user be notified when the ban is lifted? (Only applicable for temporary suspensions)'|trans }}</p>
+                    </div>
+                {% endif %}
+                <div class="mt-6 flex space-x-5">
+                    <div class="w-4/6"><twig:DangerButton type="submit" class="w-full" centered action="suspend" loadingText="Suspending...">{{ 'Suspend'|trans }}</twig:DangerButton></div>
+                    <div class="ml-2 w-2/6"><twig:SecondaryButton class="w-full" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+                </div>
+            </form>
+        </twig:Modal>
+    {% endif %}
+
+    {% if not is_admin and is_suspended %}
+        <twig:Modal :name="'unsuspend-user-modal-' ~ id" :title="titles.unsuspend" :description="'Review the suspension details for this user.'|trans" icon="hugeicons:user-check-01">
+            <form data-action="live#action:prevent" data-live-action-param="unsuspend">
+                <div class="mb-4">
+                    <h4 class="mb-3 text-lg font-medium">{{ 'Action Summary'|trans }}</h4>
+                    <p>{{ 'You are about to unsuspend'|trans }} <strong>{{ user.name }}</strong></p>
+                    {% if active %}
+                        <div class="mt-6">
+                            <h4 class="mb-3 text-lg font-medium">{{ 'Current Status'|trans }}</h4>
+                            <div class="rounded-md p-4">
+                                <p class="mb-2 font-bold">{{ 'Current Suspension Details:'|trans }}</p>
+                                <div class="ml-2 space-y-1">
+                                    <p>{{ 'Suspended on:'|trans }} {{ active.suspendedAt|date('M d, Y') }}</p>
+                                    <p>{{ 'Reason:'|trans }} {{ active.suspendedReason }}</p>
+                                    {% if active.suspendedUntil %}
+                                        <p>{{ 'Suspended until:'|trans }} {{ active.suspendedUntil|date('M d, Y') }}</p>
+                                    {% else %}
+                                        <p>{{ 'Suspended permanently'|trans }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    <div class="mt-8">
+                        <h4 class="mb-3 text-lg font-medium">{{ 'Suspension History'|trans }}</h4>
+                        {% if past is not empty %}
+                            <div class="max-h-60 overflow-y-auto rounded-md border border-gray-200">
+                                {% for suspension in past %}
+                                    <div class="border-b border-gray-200 p-4 last:border-b-0">
+                                        <div class="grid grid-cols-1 gap-1">
+                                            <div><span class="mr-2 font-medium">{{ 'Suspended:'|trans }}</span>{{ suspension.suspendedAt|date('M d, Y') }}</div>
+                                            <div><span class="mr-2 font-medium">{{ 'Reason:'|trans }}</span>{{ suspension.suspendedReason }}</div>
+                                            <div><span class="mr-2 font-medium">{{ 'Lifted:'|trans }}</span>{{ suspension.liftedAt|date('M d, Y') }}</div>
+                                            {% if suspension.unsuspensionNote %}
+                                                <div><span class="mr-2 font-medium">{{ 'Note:'|trans }}</span>{{ suspension.unsuspensionNote }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <twig:Notice type="info" :text="'No prior suspensions found for this user.'|trans" />
+                        {% endif %}
+                    </div>
+                    <div class="mt-8">
+                        <h4 class="mb-3 text-lg font-medium">{{ 'Provide Reason'|trans }}</h4>
+                        <label for="unsuspension-note-{{ id }}" class="{{ label }}">{{ 'Unsuspension Note'|trans }}</label>
+                        <textarea id="unsuspension-note-{{ id }}" data-model="unsuspensionNote" rows="3" class="{{ input }} border-gray-900/20 dark:border-gray-700">{{ unsuspensionNote }}</textarea>
+                        <p class="{{ explain }}">{{ 'Optional note about why the suspension is being lifted.'|trans }}</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex space-x-5">
+                    <div class="w-4/6"><twig:PrimaryButton class="w-full" centered action="unsuspend" loadingText="Saving...">{{ 'Lift Suspension'|trans }}</twig:PrimaryButton></div>
+                    <div class="ml-2 w-2/6"><twig:SecondaryButton class="w-full" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+                </div>
+            </form>
+        </twig:Modal>
+    {% endif %}
+
+    <twig:Modal :name="'suspension-history-modal-' ~ id" :title="titles.history" :description="'View the complete suspension history for this user.'|trans" icon="hugeicons:work-history">
+        <div class="mb-6">
+            <h4 class="mb-3 text-lg font-medium">{{ 'Current Status'|trans }}</h4>
+            {% if is_suspended %}
+                <div class="rounded-md p-4">
+                    <p class="mb-2 font-bold">{{ 'Account Currently Suspended'|trans }}</p>
+                    {% if active %}
+                        <div class="mt-2 space-y-1">
+                            <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                <div>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Suspended on:'|trans }}</span>
+                                    <p class="font-medium">{{ active.suspendedAt|date('M d, Y') }}</p>
+                                </div>
+                                <div>
+                                    {% if active.suspendedUntil %}
+                                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Scheduled until:'|trans }}</span>
+                                        <p class="font-medium">{{ active.suspendedUntil|date('M d, Y') }}</p>
+                                    {% else %}
+                                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Duration:'|trans }}</span>
+                                        <p class="font-medium">{{ 'Permanent'|trans }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Reason:'|trans }}</span>
+                                <p class="font-medium">{{ active.suspendedReason }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="rounded-md p-4">
+                    <p class="font-bold">{{ 'Account Currently Active'|trans }}</p>
+                    <p class="mt-1">{{ 'This user is not currently suspended.'|trans }}</p>
+                </div>
+            {% endif %}
+        </div>
+        <div class="mb-6">
+            <h4 class="mb-3 text-lg font-medium">{{ 'Suspension Timeline'|trans }}</h4>
+            {% if suspensions is not empty %}
+                <div class="max-h-96 overflow-y-auto rounded-md border border-gray-200 dark:border-gray-600">
+                    {% for suspension in suspensions %}
+                        <div class="{{ suspension.liftedAt is null ? 'bg-red-50' : '' }} border-b border-gray-200 p-4 last:border-b-0 dark:border-gray-600">
+                            <div class="mb-2 flex items-start justify-between">
+                                <div class="font-bold">
+                                    {{ suspension.suspendedAt|date('M d, Y') }}
+                                    {% if suspension.liftedAt is null %}<span class="ml-2 rounded bg-red-500 px-2 py-1 text-xs text-white">{{ 'ACTIVE'|trans }}</span>{% endif %}
+                                </div>
+                                <div class="text-sm text-gray-500 dark:text-gray-400">{{ 'Suspension #'|trans }}{{ suspension.id }}</div>
+                            </div>
+                            <div class="mt-3 grid grid-cols-1 gap-3">
+                                <div>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Suspended by:'|trans }}</span>
+                                    <p class="font-medium">{{ suspension.admin.name ?? 'System'|trans }}</p>
+                                </div>
+                                <div>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Reason:'|trans }}</span>
+                                    <p class="font-medium">{{ suspension.suspendedReason }}</p>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                    <div>
+                                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Suspended on:'|trans }}</span>
+                                        <p class="font-medium">{{ suspension.suspendedAt|date('M d, Y H:i') }}</p>
+                                    </div>
+                                    <div>
+                                        {% if suspension.suspendedUntil %}
+                                            <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Suspended until:'|trans }}</span>
+                                            <p class="font-medium">{{ suspension.suspendedUntil|date('M d, Y') }}</p>
+                                        {% else %}
+                                            <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Length:'|trans }}</span>
+                                            <p class="font-medium">{{ 'Permanent'|trans }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if suspension.liftedAt %}
+                                    <div class="border-t border-gray-100 pt-2 dark:border-gray-400">
+                                        <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                            <div>
+                                                <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Lifted on:'|trans }}</span>
+                                                <p class="font-medium">{{ suspension.liftedAt|date('M d, Y H:i') }}</p>
+                                            </div>
+                                            <div>
+                                                <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Lifted by:'|trans }}</span>
+                                                <p class="font-medium">{{ suspension.liftedByAdmin.name ?? 'System'|trans }}</p>
+                                            </div>
+                                        </div>
+                                        {% if suspension.unsuspensionNote %}
+                                            <div class="mt-2">
+                                                <span class="text-sm text-gray-700 dark:text-gray-300">{{ 'Unsuspension Note:'|trans }}</span>
+                                                <p class="font-medium">{{ suspension.unsuspensionNote }}</p>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <twig:Notice type="info" :text="'No suspension history found for this user.'|trans" />
+            {% endif %}
+        </div>
+        <div class="mt-6 flex items-center justify-between">
+            <p class="text-sm text-gray-500">{{ 'Total suspensions:'|trans }} {{ suspensions|length }}</p>
+            <twig:SecondaryButton centered data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton>
+        </div>
+    </twig:Modal>
+</div>

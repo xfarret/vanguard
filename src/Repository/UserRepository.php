@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\TwoFactorAuthentication;
 use App\Entity\User;
+use App\Ui\Page;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Clock\ClockInterface;
@@ -104,5 +105,13 @@ class UserRepository extends ServiceEntityRepository
 
         /** @var list<User> */
         return $query->getQuery()->getResult();
+    }
+
+    /**
+     * @return Page<mixed>
+     */
+    public function paginate(int $page, int $perPage): Page
+    {
+        return Page::fromQuery($this->createQueryBuilder('u')->orderBy('u.id'), $page, $perPage);
     }
 }

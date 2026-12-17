@@ -103,4 +103,14 @@ class UserSuspensionRepository extends ServiceEntityRepository
             ->andWhere('s.suspendedUntil IS NULL OR s.suspendedUntil > :now')
             ->setParameter('now', $this->clock->now());
     }
+
+    /**
+     * Suspensions d'un utilisateur, de la plus récente à la plus ancienne.
+     *
+     * @return list<UserSuspension>
+     */
+    public function findForUser(User $user): array
+    {
+        return $this->findBy(['user' => $user], ['suspendedAt' => 'DESC', 'id' => 'DESC']);
+    }
 }

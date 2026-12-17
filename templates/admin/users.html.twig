@@ -1,0 +1,21 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Users'|trans }}{% endblock %}
+{% block header %}{{ 'Users'|trans }}{% endblock %}
+{% block content %}
+<twig:Table:Wrapper :title="'Users'|trans" :description="'A list of users that have created accounts on this instance.'|trans">
+    <twig:block name="icon">{{ ux_icon('hugeicons:user-multiple-02', {class: 'h-6 w-6 text-primary-600 dark:text-primary-400'}) }}</twig:block>
+    <twig:Table:Header>
+        <div class="col-span-3">{{ 'Name & Email'|trans }}</div>
+        <div class="col-span-3">{{ 'Status'|trans }}</div>
+        <div class="col-span-3">{{ 'Type'|trans }}</div>
+        <div class="col-span-3">{{ 'Actions'|trans }}</div>
+    </twig:Table:Header>
+    <twig:Table:Body>
+        {% for user in users.items %}
+            <twig:Admin:UserRow :user="user" key="user-{{ user.id }}" />
+        {% endfor %}
+    </twig:Table:Body>
+</twig:Table:Wrapper>
+<div class="mt-4 flex justify-end"><twig:Pagination :page="users" /></div>
+{% endblock %}

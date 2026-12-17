@@ -33,4 +33,17 @@ final readonly class UserSuspensionManager extends AbstractManager
     {
         return $this->repository->findEndingByToday();
     }
+
+    public function findActiveForUser(User $user): ?UserSuspension
+    {
+        return $this->repository->findActiveForUser($user);
+    }
+
+    /**
+     * @return list<UserSuspension>
+     */
+    public function findForUser(User $user): array
+    {
+        return $this->repository->findForUser($user);
+    }
 }

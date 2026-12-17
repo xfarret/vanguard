@@ -406,7 +406,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - [x] **Scripts** (8) : CRUD, rattachement aux tâches
 - [x] **Tags** (5) : CRUD
 - [ ] **Profil** (8) : compte, 2FA, jetons d'API, connexions OAuth, sessions, journal d'audit, quiet mode, aide, « Year in review »
-- [ ] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse)
+- [x] **Administration** (7) : utilisateurs, suspensions, vérificateur d'IP, détails de l'instance (sans l'indicateur Pulse) : `AdminController`, composants `Admin:UserRow` et `Admin:IpChecker`, `InstanceService`
 - [x] **Divers** : génération des clés SSH (`GenerateSshKeysButton`, bandeau des clés manquantes)
 - [x] **Page Statistiques** (`StatisticsPage`, graphiques Chart.js) : `StatisticsController`, `StatisticsService`
 - Non portés : Spotlight, Pulse (lien du menu admin), page Experiments. Bandeau des nouveautés reporté
@@ -424,7 +424,8 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - supprimer un journal redessine l'historique au lieu de recharger la page ;
 - la page Statistiques ne compte que les données de l'utilisateur (Laravel comptait celles de tous les utilisateurs pour les volumes, les graphiques de sauvegardes, de tailles et de durées). Le graphique des 90 jours compte les sauvegardes faites, par type de tâche : Laravel comptait les tâches créées, et toutes comme des bases. Les tailles moyennes sont des nombres en Mo, que Chart.js peut dessiner, et la durée moyenne d'un jour ne mélange plus les sauvegardes et les journaux de la tâche. ;
 - la page des détails de l'instance remplace « Laravel Components » par « Symfony Components » : version de Symfony et workers Messenger, repérés par le processus `messenger:consume` comme Laravel repérait Horizon. Pas d'indicateur Pulse. La configuration SMTP montre l'hôte, le port et le schéma de `MAILER_DSN`, au lieu de l'hôte, du port et du chiffrement. ;
-- le vérificateur d'IP garde ses résultats jusqu'à la recherche suivante, même si l'adresse ou le type change entre-temps. L'URL ne suit pas la recherche : une adresse dans l'URL (`/admin/ip-checker/{ip}`) lance toujours la recherche au chargement. Les durées (« 5 days ago ») sont en anglais, sans les traductions de Carbon
+- le vérificateur d'IP garde ses résultats jusqu'à la recherche suivante, même si l'adresse ou le type change entre-temps. L'URL ne suit pas la recherche : une adresse dans l'URL (`/admin/ip-checker/{ip}`) lance toujours la recherche au chargement. Les durées (« 5 days ago ») sont en anglais, sans les traductions de Carbon ;
+- dans la liste des utilisateurs, chaque ligne porte ses trois modales (suspension, levée, historique) et se redessine seule après une action, au lieu de recharger toute la table. La suspension ne supprime pas les sessions (voir l'étape 5). Une date de fin invalide est refusée avec « This value is not a valid date. »
 
 **Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
 
