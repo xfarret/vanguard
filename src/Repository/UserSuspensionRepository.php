@@ -76,6 +76,24 @@ class UserSuspensionRepository extends ServiceEntityRepository
     }
 
     /**
+     * Suspensions non levées dont le terme tombe aujourd'hui ou avant : Laravel comparait
+     * les dates sans l'heure (whereDate).
+     *
+     * @return list<UserSuspension>
+     */
+    public function findEndingByToday(): array
+    {
+        /** @var list<UserSuspension> */
+        return $this->createQueryBuilder('s')
+            ->andWhere('s.liftedAt IS NULL')
+            ->andWhere('s.suspendedUntil < :tomorrow')
+            ->setParameter('tomorrow', $this->clock->now()->modify('tomorrow'))
+            ->orderBy('s.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Suspensions non levées et sans terme, ou dont le terme est à venir.
      */
     private function currentQueryBuilder(): QueryBuilder

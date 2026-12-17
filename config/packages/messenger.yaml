@@ -32,6 +32,7 @@ messenger:
         App\Message\RemoveRemoteServer: async
         App\Message\CheckRemoteServerConnection: async
         App\Message\CheckBackupDestinationConnection: async
+        App\Message\LiftSuspension: async
 
         # Route your messages to the transports
         # 'App\Message\YourMessage': async

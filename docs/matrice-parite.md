@@ -103,22 +103,22 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Connections/BitbucketTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
 | [x] | `Feature/Connections/GitHubTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
 | [x] | `Feature/Connections/GitLabTest.php` | 4 | Sécurité | 5 | À réécrire | `tests/Controller/Security/OAuthTest` |
-| [ ] | `Feature/Console/Commands/CheckVersionTest.php` | 5 | Console | 0 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/DisableTwoFactorAuthTest.php` | 4 | Console / maintenance | 4, 5 | À réécrire |  |
+| [x] | `Feature/Console/Commands/CheckVersionTest.php` | 5 | Console | 0 | À réécrire | `tests/Integration/Command/TokenAndVersionCommandsTest` |
+| [x] | `Feature/Console/Commands/DisableTwoFactorAuthTest.php` | 4 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/AccountCommandsTest` |
 | [ ] | `Feature/Console/Commands/FetchNewFeaturesTest.php` | 11 | Nouveautés | après | Reporté | bandeau des nouveautés |
 | [x] | `Feature/Console/Commands/GenerateSSHKeyCommandTest.php` | 2 | Moteur (SSH) | 2 | À réécrire | `tests/Integration/Command/GenerateSshKeyCommandTest` |
-| [ ] | `Feature/Console/Commands/NotifyUsersAboutOldBackupCodesTest.php` | 4 | Console / maintenance | 4, 5 | À réécrire |  |
+| [x] | `Feature/Console/Commands/NotifyUsersAboutOldBackupCodesTest.php` | 4 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/AccountCommandsTest` |
 | — | `Feature/Console/Commands/RefreshApplicationForDeploymentTest.php` | 7 | Console | — | Non porté | remplacé par le script de déploiement |
-| [ ] | `Feature/Console/Commands/ResetQuietModeStatusTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/SendPersonalAccessTokenExpiringSoonTest.php` | 7 | Console / maintenance | 4, 5 | À réécrire |  |
+| [x] | `Feature/Console/Commands/ResetQuietModeStatusTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/AccountCommandsTest` |
+| [x] | `Feature/Console/Commands/SendPersonalAccessTokenExpiringSoonTest.php` | 7 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/TokenAndVersionCommandsTest` |
 | [x] | `Feature/Console/Commands/SendSummaryBackupTaskEmailsTest.php` | 6 | Notifications | 4 | À réécrire | `tests/Integration/Command/SendSummaryEmailsCommandTest` |
-| [ ] | `Feature/Console/Commands/SuspendUserAccountTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire |  |
-| [ ] | `Feature/Console/Commands/UnsuspendUsersCommandTest.php` | 3 | Console / maintenance | 4, 5 | À réécrire |  |
+| [x] | `Feature/Console/Commands/SuspendUserAccountTest.php` | 6 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/AccountCommandsTest` |
+| [x] | `Feature/Console/Commands/UnsuspendUsersCommandTest.php` | 3 | Console / maintenance | 4, 5 | À réécrire | `tests/Integration/Command/AccountCommandsTest` (avec le traitement de `LiftSuspension`) |
 | [ ] | `Feature/Livewire/Other/GenerateSSHKeysButtonTest.php` | 3 | Moteur (SSH) | 2 | À réécrire | bouton de l'interface : étape 7 |
 | [ ] | `Feature/Livewire/Other/NewFeatureBannerTest.php` | 10 | Nouveautés | après | Reporté | bandeau des nouveautés |
 | [ ] | `Feature/Livewire/StatisticsPageTest.php` | 3 | Interface | 7 | À réécrire |  |
 | [x] | `Feature/Mail/SummaryBackupMailTest.php` | 5 | Notifications | 4 | À réécrire | `tests/Integration/Command/SendSummaryEmailsCommandTest` |
-| [ ] | `Feature/Mail/UnsuspendMailTest.php` | 1 | Notifications | 4 | À réécrire |  |
+| [x] | `Feature/Mail/UnsuspendMailTest.php` | 1 | Notifications | 4 | À réécrire | `tests/Integration/Mail/AccountMailsTest` |
 | [ ] | `Feature/Middleware/APIUsageTrackingTest.php` | 4 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/NotificationStreams/Api/NotificationStreamApiTest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/NotificationStreams/Livewire/Buttons/RemoveNotificationStreamTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
@@ -127,7 +127,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/NotificationStreams/Livewire/IndexTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Other/AdminInstanceDetailsTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
 | [ ] | `Feature/Other/Api/ViewPublicSSHKeyTest.php` | 3 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/Other/LanguageTest.php` | 1 | Interface | 7 | À réécrire |  |
+| [x] | `Feature/Other/LanguageTest.php` | 1 | Interface | 7 | À réécrire | `tests/Controller/Security/UserLanguageTest` |
 | [ ] | `Feature/Other/LaravelPackagePageAuthorizationTest.php` | 6 | Admin | 4, 7 | Remplacé | accès à Horizon / Pulse → accès à la page « Files d'attente », reportée à l'étape 7 si elle est utile. Pas de page web de suivi à l'étape 4 : voir [workers.md](workers.md) |
 | [ ] | `Feature/Profile/Api/UserAPITest.php` | 8 | API | 6 | À réécrire | comparer avec la réponse Laravel |
 | [ ] | `Feature/Profile/ApiTokenManagerTest.php` | 21 | Sécurité / Interface | 5, 7 | À réécrire |  |
@@ -138,7 +138,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Profile/MFATest.php` | 11 | Sécurité / Interface | 5, 7 | À réécrire |  |
 | [ ] | `Feature/Profile/ProfileTest.php` | 26 | Interface (profil) | 7 | À réécrire |  |
 | [ ] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire |  |
-| [ ] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire |  |
+| [ ] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire | sessions actives : étape 7 |
 | [ ] | `Feature/Profile/YearInReviewTest.php` | 3 | Interface | 7 | À réécrire | « Year in review » gardé |
 | [x] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `ConnectionCheckerTest`, `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/RemoteServers/Api/RemoteServersAPITest.php` | 20 | API | 6 | À réécrire | comparer avec la réponse Laravel |
@@ -169,13 +169,13 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Unit/Models/BackupTaskLogTest.php` | 3 | Domaine | 1 | À réécrire |  |
 | [ ] | `Unit/Models/BackupTaskTest.php` | 155 | Domaine / Planification | 1, 3 | À réécrire | 155 tests : à répartir (repository, cron, règles de lancement, statistiques). Cron et règles de lancement : `Unit/Backup/BackupTaskScheduleTest`, `Integration/MessageHandler/*`. Notifications : `Integration/Notification/*` |
 | [ ] | `Unit/Models/NotificationStreamTest.php` | 29 | Domaine / Notifications | 1, 4 | À réécrire |  |
-| [ ] | `Unit/Models/PersonalAccessTokenTest.php` | 5 | Domaine / Sécurité | 1, 5 | À réécrire |  |
+| [ ] | `Unit/Models/PersonalAccessTokenTest.php` | 5 | Domaine / Sécurité | 1, 5 | À réécrire | en partie : scopes (`Integration/Repository/RepositoryScopesTest`). Jeton mobile : étape 6 |
 | [ ] | `Unit/Models/RemoteServerTest.php` | 37 | Domaine | 1 | À réécrire |  |
 | [ ] | `Unit/Models/ScriptTest.php` | 8 | Domaine | 1 | À réécrire |  |
-| [ ] | `Unit/Models/UserConnectionTest.php` | 6 | Domaine / Sécurité | 1, 5 | À réécrire |  |
+| [ ] | `Unit/Models/UserConnectionTest.php` | 6 | Domaine / Sécurité | 1, 5 | À réécrire | les tests `isGithub()`… suivent la page Connexions du profil (étape 7) |
 | [ ] | `Unit/Models/UserDismissalTest.php` | 5 | Nouveautés | après | Reporté | sert au bandeau des nouveautés |
-| [ ] | `Unit/Models/UserSuspensionTest.php` | 1 | Domaine / Sécurité | 1, 5 | À réécrire |  |
-| [ ] | `Unit/Models/UserTest.php` | 38 | Domaine / Sécurité | 1, 5 | À réécrire |  |
+| [x] | `Unit/Models/UserSuspensionTest.php` | 1 | Domaine / Sécurité | 1, 5 | À réécrire | `tests/Integration/Repository/RepositoryScopesTest` |
+| [ ] | `Unit/Models/UserTest.php` | 38 | Domaine / Sécurité | 1, 5 | À réécrire | en partie : administrateur (`Unit/Security/AdminVoterTest`), scopes (`Integration/Repository/RepositoryScopesTest`), codes de secours et mode silencieux (`Integration/Command/AccountCommandsTest`). Gravatar et jeton mobile : étapes 6 et 7 |
 | [x] | `Unit/Rules/UniqueScheduledTimePerRemoteServerTest.php` | 6 | Planification | 3 | À réécrire | `Integration/Validator/UniqueRunTimePerServerValidatorTest`, `Unit/Backup/BackupTaskScheduleTest` |
 | [x] | `Unit/Services/Backup/Adapters/SFTPAdapterTest.php` | 11 | Moteur | 2 | À réécrire | `tests/Integration/BackupEngine/KeySshConnectorTest` (adaptateur sur phpseclib, testé sur les services Docker) |
 | [x] | `Unit/Services/Backup/BackupConstantsTest.php` | 4 | Moteur | 2 | À réécrire | `EngineSettingsTest` |

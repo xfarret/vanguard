@@ -318,7 +318,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 - [x] Suivi (remplace le tableau de bord Horizon) : `messenger:stats`, `messenger:failed:show`, `debug:scheduler`. La page d'administration « Files d'attente » est reportée à l'étape 7, si elle est utile
 - [x] Alerte si un message part dans le transport d'échec (`App\EventListener\FailedMessageListener`, journal critique, donc Sentry), et si une tâche n'a pas eu de sauvegarde réussie depuis sa dernière exécution prévue (`app:backup:check-overdue`, chaque heure, journal en erreur)
 
-Reste pour l'étape 5 : les commandes de maintenance liées aux comptes (`tokens-expiring-soon`, `notify-old-backup-codes`, `reset-quiet-mode`, `unsuspend-users`, purge des jetons expirés) et leurs mails.
+Les commandes de maintenance liées aux comptes sont portées à l'étape 5.
 
 ### Jalon 1 : sauvegardes planifiées de bout en bout, en local
 
@@ -340,14 +340,19 @@ Reste pour l'étape 5 : les commandes de maintenance liées aux comptes (`tokens
   - 5 codes faux par minute et par utilisateur (`TwoFactorThrottle`), mails et alertes quand les codes de secours s'épuisent
   - le code est aussi demandé après une reconnexion par « Se souvenir de moi »
   - écarts : le code est demandé à la connexion, pas à chaque requête comme le faisait `EnforceTwoFactor`. Les cookies `two_factor_verified` de Laravel ne sont pas repris : chaque utilisateur ressaisit un code après la bascule (revalidation acceptée). `APP_SECRET` doit faire 32 caractères au moins, car il signe le cookie d'appareil de confiance
-- [ ] Mails 2FA : `EnabledMail`, `DisabledMail`, `AdminDisabledTwoFactorMail`, `BackupCodeConsumedMail`, `LowBackupCodesNoticeMail`, `NoBackupCodesRemainingNoticeMail`, `RegeneratedBackupCodesMail`, `ViewedBackupCodesMail`, `LongstandingTwoFactorFollowUpMail`
+- [x] Mails 2FA : `EnabledMail`, `DisabledMail`, `AdminDisabledTwoFactorMail`, `BackupCodeConsumedMail`, `LowBackupCodesNoticeMail`, `NoBackupCodesRemainingNoticeMail`, `RegeneratedBackupCodesMail`, `ViewedBackupCodesMail`, `LongstandingTwoFactorFollowUpMail` (méthodes de `App\Mail\EmailFactory`). Activation, désactivation, consultation et régénération des codes se font depuis le profil : ces quatre mails partent à l'étape 7
 - [x] OAuth avec `knpuniversity/oauth2-client-bundle` : GitHub, GitLab, Bitbucket, liés par `UserConnection`, avec les scopes de Socialite. Mêmes URL de rappel que Laravel (`/auth/{github,gitlab,bitbucket}/callback`) : rien à redéclarer chez les fournisseurs si le domaine ne change pas. Écart : un compte déjà lié à un autre utilisateur n'est plus lié au compte connecté, et ne le connecte plus à la place
 - [x] État du compte : `App\Security\UserChecker` refuse un compte suspendu à la connexion, et à chaque requête (`user_checker_on_refresh`)
-- [ ] Levée des suspensions et commandes d'administration (voir la suite de l'étape)
-- [ ] Voters reprenant les 6 policies : `BackupDestination`, `BackupTask`, `NotificationStream`, `RemoteServer`, `Script`, `Tag`
-- [ ] Langue et fuseau de l'utilisateur (`UserLanguage`), traductions reprises de `lang/`
-- [ ] Journal d'audit (table `simple-laravel-audit`), sessions actives
-- [ ] Autres mails de compte : `WelcomeMail`, `DeletionConfirmationMail`, `DeviceAuthenticationLogIn`, `SuspensionLiftedMail`, `QuietModeExpiredMail`
+- [x] Commandes de compte, mêmes noms et mêmes messages que Laravel :
+  - `vanguard:disable-two-factor {email}` et `vanguard:disable-user-account {user}`. La suspension ne supprime plus les sessions : le contrôle à chaque requête déconnecte l'utilisateur
+  - planifiées : `vanguard:unsuspend-users` (3 h, message `LiftSuspension` traité par le worker), `vanguard:reset-quiet-mode` (minuit), `vanguard:notify-old-backup-codes` (le 1er du mois), `vanguard:tokens-expiring-soon` (9 h), `vanguard:prune-expired-tokens` (5 h, remplace `sanctum:prune-expired`)
+  - `vanguard:version [--check]`, avec le fichier `VERSION` repris de Laravel
+  - écart : une commande qui échoue rend le code de sortie 1 (Laravel rendait 0)
+- [x] Voters : `App\Security\OwnerVoter` reprend les 6 policies (`view`, `update`, `forceDelete`, et `delete` pour les destinations) avec les raisons de refus de Laravel. `App\Security\AdminVoter` donne `ROLE_ADMIN` aux adresses de `ADMIN_EMAIL_ADDRESSES`
+- [x] Langue de l'utilisateur (`App\EventListener\UserLanguageListener`, langues du paramètre `app.available_languages`), traductions copiées de `lang/da.json` et `lang/de.json` dans `translations/`. Laravel ne réglait pas le fuseau par requête : `users.timezone` sert à l'affichage des dates, à l'étape 7
+- [x] Journal d'audit : fait à l'étape 1
+- [ ] Sessions actives : la page du profil (liste et déconnexion des autres appareils) est reportée à l'étape 7, avec le stockage des sessions dans Redis
+- [x] Autres mails de compte : `WelcomeMail`, `DeletionConfirmationMail`, `DeviceAuthenticationLogIn`, `SuspensionLiftedMail`, `QuietModeExpiredMail`, `PersonalAccessTokenExpiringSoonMail`. `DeletionConfirmationMail` part à l'étape 7 (suppression du compte), `DeviceAuthenticationLogIn` à l'étape 6 (connexion de l'application mobile)
 
 **Terminé quand :** un utilisateur de la copie de production se connecte en local avec son mot de passe et sa 2FA actuels, et les tests de sécurité réécrits passent.
 
@@ -409,7 +414,7 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 ### Préparation du VPS (sans rien changer pour Laravel)
 
 - [ ] PHP 8.4 ou plus en FPM, avec les extensions nécessaires (vérifier que Laravel, encore en production, le supporte, ou installer un pool FPM séparé)
-- [ ] Nouveau répertoire, par exemple `/var/www/vanguard-symfony`, avec `.env.local` de production (secrets, `APP_KEY` Laravel pour la reprise, DSN Redis, Mercure, Mailer)
+- [ ] Nouveau répertoire, par exemple `/var/www/vanguard-symfony`, avec `.env.local` de production (secrets, `APP_KEY` Laravel pour la reprise, DSN Redis, Mercure, Mailer, `ADMIN_EMAIL_ADDRESSES`, identifiants OAuth `GITHUB_*`, `GITLAB_*`, `BITBUCKET_*`). `APP_SECRET` fait 32 caractères au moins
 - [ ] Mercure : hub en service (binaire Mercure ou Caddy), nginx relaie `/.well-known/mercure`
 - [ ] Services des workers (systemd ou Supervisor) : un par ligne du tableau de l'étape 4, **créés mais désactivés**
 - [ ] Vhost nginx Symfony écrit, **non activé**

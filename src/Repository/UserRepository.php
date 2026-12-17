@@ -67,4 +67,21 @@ class UserRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Mode silencieux qui se termine aujourd'hui ou avant : Laravel comparait les dates
+     * sans l'heure (whereDate).
+     *
+     * @return list<User>
+     */
+    public function findWithQuietModeEndingByToday(): array
+    {
+        /** @var list<User> */
+        return $this->createQueryBuilder('u')
+            ->andWhere('u.quietUntil < :tomorrow')
+            ->setParameter('tomorrow', $this->clock->now()->modify('tomorrow'))
+            ->orderBy('u.id')
+            ->getQuery()
+            ->getResult();
+    }
 }
