@@ -7,7 +7,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Security\OAuth\OAuthAccounts;
 use App\Security\OAuth\OAuthProviders;
-use App\Security\OAuth\InvalidStateException;
+use KnpU\OAuth2ClientBundle\Exception\InvalidStateException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;

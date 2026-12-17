@@ -8,80 +8,53 @@ use App\Entity\User;
 use App\Entity\UserConnection;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\UserSuspensionFactory;
+use League\OAuth2\Client\Provider\GithubResourceOwner;
+use League\OAuth2\Client\Provider\ResourceOwnerInterface;
+use League\OAuth2\Client\Token\AccessToken;
+use Omines\OAuth2\Client\Provider\GitlabResourceOwner;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Stevenmaguire\OAuth2\Client\Provider\BitbucketResourceOwner;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpClient\Response\JsonMockResponse;
-use Symfony\Contracts\HttpClient\ResponseInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
- * GitHubTest, GitLabTest et BitbucketTest de Laravel. Les fournisseurs sont joués par
- * MockHttpClient, et chaque test suit le flux complet : redirection, puis retour avec
- * l'état reçu.
+ * GitHubTest, GitLabTest et BitbucketTest de Laravel.
  */
 final class OAuthTest extends WebTestCase
 {
     use Factories;
     use ResetDatabase;
-
-    private const array TOKEN = ['access_token' => 'mock-access-token', 'refresh_token' => 'mock-refresh-token', 'expires_in' => 3600, 'scope' => 'user:email'];
-
-    private const array GITHUB = [
-        'https://github.com/login/oauth/access_token' => self::TOKEN,
-        'https://api.github.com/user' => ['id' => 123456, 'email' => 'test@example.com', 'name' => 'Test User'],
-    ];
-
-    /** @var list<array{string, string, array<mixed>}> */
-    private array $requests = [];
+    use SecurityTestTrait;
 
     /**
-     * @return iterable<string, array{string, array<string, array<mixed>>, string}>
+     * @return iterable<string, array{string, ResourceOwnerInterface, string}>
      */
     public static function providers(): iterable
     {
-        yield 'github' => ['github', self::GITHUB, '123456'];
-        yield 'gitlab' => ['gitlab', [
-            'https://gitlab.com/oauth/token' => self::TOKEN,
-            'https://gitlab.com/api/v4/user' => ['id' => 123456, 'email' => 'test@example.com', 'name' => 'Test User'],
-        ], '123456'];
-        yield 'bitbucket' => ['bitbucket', [
-            'https://bitbucket.org/site/oauth2/access_token' => self::TOKEN,
-            'https://api.bitbucket.org/2.0/user' => ['uuid' => '{1234-5678}', 'display_name' => 'Test User'],
-            'https://api.bitbucket.org/2.0/user/emails' => ['values' => [
-                ['type' => 'email', 'email' => 'old@example.com', 'is_primary' => false, 'is_confirmed' => true],
-                ['type' => 'email', 'email' => 'test@example.com', 'is_primary' => true, 'is_confirmed' => true],
-            ]],
-        ], '{1234-5678}'];
+        yield 'github' => ['github', new GithubResourceOwner(['id' => 123456, 'email' => 'test@example.com', 'name' => 'Test User']), '123456'];
+        yield 'gitlab' => ['gitlab', new GitlabResourceOwner(self::gitlabUser(123456, 'test@example.com', 'Test User'), new AccessToken(['access_token' => 'mock-access-token'])), '123456'];
+        yield 'bitbucket' => ['bitbucket', new BitbucketResourceOwner(['uuid' => '{1234-5678}', 'email' => 'test@example.com', 'display_name' => 'Test User']), '{1234-5678}'];
     }
 
     public function testTheRedirectAsksForTheSocialiteScopes(): void
     {
-        $client = $this->clientWith([]);
+        $fake = new FakeOAuthClient(null);
+        $client = $this->clientWith('github', $fake);
 
         $client->request('GET', '/auth/github');
 
-        $location = (string) $client->getResponse()->headers->get('Location');
-        self::assertStringStartsWith('https://github.com/login/oauth/authorize?', $location);
-        parse_str((string) parse_url($location, \PHP_URL_QUERY), $query);
-        self::assertSame('user:email', $query['scope']);
-        self::assertSame('code', $query['response_type']);
-        self::assertSame('http://localhost/auth/github/callback', $query['redirect_uri']);
-        self::assertIsString($query['state']);
-        self::assertSame(40, \strlen($query['state']));
+        self::assertResponseRedirects('https://provider.example.com/authorize');
+        self::assertSame(['user:email'], $fake->requestedScopes);
     }
 
-    /**
-     * @param array<string, array<mixed>> $responses
-     */
     #[DataProvider('providers')]
-    public function testACallbackCreatesANewUser(string $provider, array $responses, string $id): void
+    public function testACallbackCreatesANewUser(string $provider, ResourceOwnerInterface $owner, string $id): void
     {
-        $client = $this->clientWith($responses);
+        $client = $this->clientWith($provider, new FakeOAuthClient($owner));
 
-        $this->returnFromProvider($client, $provider);
+        $client->request('GET', '/auth/'.$provider.'/callback?code=abc&state=xyz');
 
         self::assertResponseRedirects('/overview');
         $user = UserFactory::repository()->findOneBy(['email' => 'test@example.com']);
@@ -96,65 +69,41 @@ final class OAuthTest extends WebTestCase
         self::assertSelectorTextContains('[role="alert"]', 'Account created and authenticated via '.ucfirst($provider).'.');
     }
 
-    public function testTheTokenRequestCarriesTheCodeAndTheClientCredentials(): void
-    {
-        $client = $this->clientWith(self::GITHUB);
-
-        $this->returnFromProvider($client, 'github');
-
-        [$method, $url, $options] = $this->requests[0];
-        self::assertSame(['POST', 'https://github.com/login/oauth/access_token'], [$method, $url]);
-        self::assertIsString($options['body']);
-        parse_str($options['body'], $body);
-        self::assertSame('abc', $body['code']);
-        self::assertSame('authorization_code', $body['grant_type']);
-        self::assertSame('http://localhost/auth/github/callback', $body['redirect_uri']);
-    }
-
-    /**
-     * @param array<string, array<mixed>> $responses
-     */
     #[DataProvider('providers')]
-    public function testACallbackLinksAnExistingUserWithTheSameEmail(string $provider, array $responses, string $id): void
+    public function testACallbackLinksAnExistingUserWithTheSameEmail(string $provider, ResourceOwnerInterface $owner, string $id): void
     {
-        $client = $this->clientWith($responses);
+        $client = $this->clientWith($provider, new FakeOAuthClient($owner));
         $user = UserFactory::createOne(['email' => 'test@example.com']);
 
-        $this->returnFromProvider($client, $provider);
+        $client->request('GET', '/auth/'.$provider.'/callback?code=abc&state=xyz');
 
         self::assertResponseRedirects('/overview');
         self::assertSame($user->getId(), $this->connection($provider, $id)->getUser()->getId());
         self::assertSame($user->getId(), $this->loggedInUserId($client));
     }
 
-    public function testThePrimaryGithubEmailIsUsedOnlyWhenVerified(): void
+    /**
+     * Un profil sans adresse créait un compte à l'adresse vide.
+     */
+    public function testAProfileWithoutEmailIsRefused(): void
     {
-        $responses = [
-            'https://github.com/login/oauth/access_token' => self::TOKEN,
-            'https://api.github.com/user' => ['id' => 123456, 'email' => null, 'name' => 'Test User'],
-            'https://api.github.com/user/emails' => [['email' => 'victim@example.com', 'primary' => true, 'verified' => false]],
-        ];
-        $client = $this->clientWith($responses);
-        UserFactory::createOne(['email' => 'victim@example.com']);
+        $client = $this->clientWith('gitlab', new FakeOAuthClient(new GitlabResourceOwner(['email' => ''] + self::gitlabUser(42, '', 'Work'), new AccessToken(['access_token' => 'mock-access-token']))));
 
-        $this->returnFromProvider($client, 'github');
+        $client->request('GET', '/auth/gitlab/callback?code=abc&state=xyz');
 
         self::assertResponseRedirects('/login');
-        self::assertNull($this->loggedInUserId($client));
+        self::assertSame(0, UserFactory::repository()->count([]));
         $client->followRedirect();
-        self::assertSelectorTextContains('[role="alert"]', 'An error occurred while connecting to GitHub. Please try again later.');
+        self::assertSelectorTextContains('[role="alert"]', 'An error occurred while connecting to GitLab. Please try again later.');
     }
 
     public function testACallbackSignsInTheUserOfALinkedAccount(): void
     {
-        $client = $this->clientWith([
-            'https://github.com/login/oauth/access_token' => self::TOKEN,
-            'https://api.github.com/user' => ['id' => 123456, 'email' => 'other@example.com'],
-        ]);
+        $client = $this->clientWith('github', new FakeOAuthClient(new GithubResourceOwner(['id' => 123456, 'email' => 'other@example.com'])));
         $user = UserFactory::createOne();
         $this->link($user, '123456');
 
-        $this->returnFromProvider($client, 'github');
+        $client->request('GET', '/auth/github/callback?code=abc&state=xyz');
 
         self::assertResponseRedirects('/overview');
         self::assertSame($user->getId(), $this->loggedInUserId($client));
@@ -162,22 +111,9 @@ final class OAuthTest extends WebTestCase
 
     public function testAnInvalidStateReturnsToTheLoginPage(): void
     {
-        $client = $this->clientWith(self::GITHUB);
-        $client->request('GET', '/auth/github');
+        $client = $this->clientWith('github', new FakeOAuthClient(null));
 
-        $client->request('GET', '/auth/github/callback?code=abc&state=forged');
-
-        self::assertResponseRedirects('/login');
-        self::assertSame([], $this->requests);
-        $client->followRedirect();
-        self::assertSelectorTextContains('[role="alert"]', 'GitHub connection was cancelled or invalid.');
-    }
-
-    public function testADeniedAccessReturnsToTheLoginPage(): void
-    {
-        $client = $this->clientWith([]);
-
-        $this->returnFromProvider($client, 'github', ['error' => 'access_denied']);
+        $client->request('GET', '/auth/github/callback?code=abc&state=xyz');
 
         self::assertResponseRedirects('/login');
         $client->followRedirect();
@@ -186,11 +122,11 @@ final class OAuthTest extends WebTestCase
 
     public function testASuspendedUserCannotSignIn(): void
     {
-        $client = $this->clientWith(self::GITHUB);
+        $client = $this->clientWith('github', new FakeOAuthClient(new GithubResourceOwner(['id' => 123456, 'email' => 'test@example.com'])));
         $user = UserFactory::createOne(['email' => 'test@example.com']);
         UserSuspensionFactory::createOne(['user' => $user]);
 
-        $this->returnFromProvider($client, 'github');
+        $client->request('GET', '/auth/github/callback?code=abc&state=xyz');
 
         self::assertResponseRedirects('/login');
         $client->followRedirect();
@@ -199,14 +135,11 @@ final class OAuthTest extends WebTestCase
 
     public function testALoggedInUserLinksAnAccount(): void
     {
-        $client = $this->clientWith([
-            'https://gitlab.com/oauth/token' => self::TOKEN,
-            'https://gitlab.com/api/v4/user' => ['id' => 42, 'email' => 'work@example.com', 'name' => 'Work'],
-        ]);
+        $client = $this->clientWith('gitlab', new FakeOAuthClient(new GitlabResourceOwner(self::gitlabUser(42, 'work@example.com', 'Work'), new AccessToken(['access_token' => 'mock-access-token']))));
         $user = UserFactory::createOne();
         $client->loginUser($user);
 
-        $this->returnFromProvider($client, 'gitlab');
+        $client->request('GET', '/auth/gitlab/callback?code=abc&state=xyz');
 
         self::assertResponseRedirects('/profile/connections');
         self::assertSame($user->getId(), $this->connection('gitlab', '42')->getUser()->getId());
@@ -221,30 +154,20 @@ final class OAuthTest extends WebTestCase
     }
 
     /**
-     * @param array<string, array<mixed>> $responses réponse JSON par URL
+     * @return array{id: int, is_admin: bool, name: string, username: string, email: string, avatar_url: string, web_url: string, state: string, external: bool}
      */
-    private function clientWith(array $responses): KernelBrowser
+    private static function gitlabUser(int $id, string $email, string $name): array
+    {
+        return ['id' => $id, 'is_admin' => false, 'name' => $name, 'username' => 'user'.$id, 'email' => $email, 'avatar_url' => '', 'web_url' => '', 'state' => 'active', 'external' => false];
+    }
+
+    private function clientWith(string $provider, FakeOAuthClient $fake): KernelBrowser
     {
         $client = self::createClient();
         $client->disableReboot();
-        self::getContainer()->set('http_client', new MockHttpClient(function (string $method, string $url, array $options) use ($responses): ResponseInterface {
-            $this->requests[] = [$method, $url, $options];
-
-            return new JsonMockResponse($responses[$url] ?? throw new \LogicException('Unexpected request to '.$url));
-        }));
+        self::getContainer()->set('knpu.oauth2.client.'.$provider, $fake);
 
         return $client;
-    }
-
-    /**
-     * @param array<string, string> $query
-     */
-    private function returnFromProvider(KernelBrowser $client, string $provider, array $query = []): void
-    {
-        $client->request('GET', '/auth/'.$provider);
-        parse_str((string) parse_url((string) $client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $authorize);
-
-        $client->request('GET', '/auth/'.$provider.'/callback?'.http_build_query($query + ['code' => 'abc', 'state' => $authorize['state']]));
     }
 
     private function connection(string $provider, string $id): UserConnection

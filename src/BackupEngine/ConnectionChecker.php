@@ -46,7 +46,7 @@ final readonly class ConnectionChecker
     {
         if ($settings->isS3()) {
             try {
-                $this->destinationFactory->s3Client($settings)->listBuckets()->resolve();
+                $this->destinationFactory->s3Client($settings)->listBuckets();
             } catch (\Throwable $throwable) {
                 $this->logger->error('[S3] Failed to list buckets: '.$throwable->getMessage());
 

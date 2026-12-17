@@ -15,7 +15,7 @@ use App\BackupEngine\Model\ScriptSettings;
 use App\BackupEngine\Remote\RemoteCommands;
 use App\BackupEngine\Ssh\SftpClient;
 use App\Tests\Unit\BackupEngine\Fake\RecordingObserver;
-use AsyncAws\S3\S3Client;
+use Aws\S3\S3Client;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
@@ -61,8 +61,8 @@ final class BackupEngineIntegrationTest extends TestCase
         }
         $this->sftp()->delete('/upload/'.$this->prefix, true);
         $s3 = $this->s3();
-        foreach ($s3->listObjectsV2(['Bucket' => 'vanguard-backups', 'Prefix' => $this->prefix.'/'])->getContents() as $object) {
-            $s3->deleteObject(['Bucket' => 'vanguard-backups', 'Key' => (string) $object->getKey()])->resolve();
+        foreach ($s3->listObjects(['Bucket' => 'vanguard-backups', 'Prefix' => $this->prefix.'/'])['Contents'] ?? [] as $object) {
+            $s3->deleteObject(['Bucket' => 'vanguard-backups', 'Key' => $object['Key']]);
         }
     }
 
@@ -108,7 +108,7 @@ final class BackupEngineIntegrationTest extends TestCase
         ));
 
         self::assertSame('site_backup_2_20261216102030.zip', $result->fileName);
-        $object = $this->s3()->getObject(['Bucket' => 'vanguard-backups', 'Key' => $this->prefix.'/site_backup_2_20261216102030.zip'])->getBody()->getContentAsString();
+        $object = (string) $this->s3()->getObject(['Bucket' => 'vanguard-backups', 'Key' => $this->prefix.'/site_backup_2_20261216102030.zip'])['Body'];
         self::assertSame(\strlen($object), $result->size);
         self::assertStringStartsNotWith('PK', $object);
 
@@ -157,13 +157,10 @@ final class BackupEngineIntegrationTest extends TestCase
 
         self::assertStringContainsString('Detected database type: Mysql.', $result->output);
         self::assertStringContainsString('Connecting to the database at mariadb:3306.', $result->output);
-        $keys = [];
-        foreach ($this->s3()->listObjectsV2(['Bucket' => 'vanguard-backups', 'Prefix' => $this->prefix.'/'])->getContents() as $object) {
-            $keys[] = (string) $object->getKey();
-        }
+        $keys = array_column($this->s3()->listObjects(['Bucket' => 'vanguard-backups', 'Prefix' => $this->prefix.'/'])['Contents'] ?? [], 'Key');
         sort($keys);
         self::assertSame([$this->prefix.'/'.$this->prefix.'_backup_4_20261216102031.sql', $this->prefix.'/'.$this->prefix.'_backup_4_20261216102032.sql'], $keys);
-        $sql = $this->s3()->getObject(['Bucket' => 'vanguard-backups', 'Key' => $keys[1]])->getBody()->getContentAsString();
+        $sql = (string) $this->s3()->getObject(['Bucket' => 'vanguard-backups', 'Key' => $keys[1]])['Body'];
         self::assertStringContainsString('CREATE TABLE `products`', $sql);
         self::assertStringNotContainsString('CREATE TABLE `sessions`', $sql);
         self::assertStringContainsString('Dump completed', $sql);

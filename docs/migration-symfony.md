@@ -108,7 +108,7 @@ Les **mots de passe** utilisateurs (bcrypt) sont lus tels quels par le `Password
 | Slack, Teams, Discord, Pushover, Telegram   | **Notifier** : un bridge officiel existe pour chacun                              |     🟢     |
 | Sanctum (jetons + abilities)                | API Platform + `access_token` du firewall + Voters sur les scopes                 |     🟠     |
 | API (38 routes, 13 contrôleurs)             | API Platform (ressources, State Providers / Processors)                           |     🟢     |
-| Socialite                                   | flux OAuth écrit avec HttpClient (`knpuniversity/oauth2-client-bundle` dépend de Guzzle) |     🟢     |
+| Socialite                                   | `knpuniversity/oauth2-client-bundle`                                              |     🟢     |
 | laragear/two-factor                         | `scheb/2fa-bundle` (TOTP, codes de secours, appareils de confiance)               |     🟠     |
 | Spotlight                                   | Composant maison (Live Component ou Stimulus)                                     |     🟠     |
 | Toaster                                     | Flash messages + Stimulus / Turbo                                                 |     🟢     |

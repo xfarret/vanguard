@@ -6,7 +6,7 @@ namespace App\Security;
 
 use App\Security\OAuth\OAuthAccounts;
 use App\Security\OAuth\OAuthProviders;
-use App\Security\OAuth\InvalidStateException;
+use KnpU\OAuth2ClientBundle\Exception\InvalidStateException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;

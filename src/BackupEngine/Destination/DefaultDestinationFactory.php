@@ -9,10 +9,8 @@ use App\BackupEngine\Exception\DestinationException;
 use App\BackupEngine\Model\DestinationSettings;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
-use AsyncAws\Core\Credentials\ConfigurationProvider;
-use AsyncAws\S3\S3Client;
+use Aws\S3\S3Client;
 use Psr\Log\LoggerInterface;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class DefaultDestinationFactory implements DestinationFactory
 {
@@ -20,7 +18,6 @@ final readonly class DefaultDestinationFactory implements DestinationFactory
         private SshConnector $sshConnector,
         private LoggerInterface $logger,
         private EngineSettings $settings = new EngineSettings(),
-        private ?HttpClientInterface $httpClient = null,
     ) {
     }
 
@@ -43,22 +40,20 @@ final readonly class DefaultDestinationFactory implements DestinationFactory
     }
 
     /**
-     * Même configuration que BackupDestination::getS3Client() dans Laravel. Les
-     * identifiants viennent seulement de la destination, jamais de l'environnement du
-     * serveur (~/.aws, variables AWS_*, métadonnées EC2).
+     * Même configuration que BackupDestination::getS3Client() dans Laravel.
      */
     public function s3Client(DestinationSettings $settings): S3Client
     {
         $config = [
-            'region' => $settings->s3Region ?? (DestinationSettings::TYPE_S3 === $settings->type ? null : 'us-east-1'),
-            'pathStyleEndpoint' => $settings->s3PathStyleEndpoint ? 'true' : 'false',
-            'accessKeyId' => (string) $settings->s3AccessKey,
-            'accessKeySecret' => (string) $settings->s3SecretKey,
+            'version' => 'latest',
+            'use_path_style_endpoint' => $settings->s3PathStyleEndpoint,
+            'region' => $settings->s3Region ?? (DestinationSettings::TYPE_S3 === $settings->type ? '' : 'us-east-1'),
+            'credentials' => ['key' => (string) $settings->s3AccessKey, 'secret' => (string) $settings->s3SecretKey],
         ];
         if (\in_array($settings->type, [DestinationSettings::TYPE_CUSTOM_S3, DestinationSettings::TYPE_DO_SPACES], true)) {
             $config['endpoint'] = $settings->s3Endpoint;
         }
 
-        return new S3Client($config, new ConfigurationProvider(), $this->httpClient);
+        return new S3Client($config);
     }
 }
