@@ -1,0 +1,38 @@
+{# Fréquence, jour de la semaine et heure, ou expression cron. Le bouton des préréglages
+   n'existe que dans le formulaire de création (variable « presets »). #}
+{% set custom_cron = form.useCustomCron.vars.checked %}
+<twig:FormSection>{{ (custom_cron ? 'Custom Cron Expression' : 'Backup Schedule')|trans }}</twig:FormSection>
+{% if not custom_cron %}
+    {% set weekly = form.frequency.vars.value == 'weekly' %}
+    <div class="mt-4 flex flex-col space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
+        <div class="w-full {{ weekly ? 'sm:w-2/4' : 'sm:w-3/4' }}">{{ form_label(form.frequency) }}{{ form_widget(form.frequency) }}{{ form_errors(form.frequency) }}</div>
+        {% if weekly %}
+            <div class="w-full sm:w-1/4">{{ form_label(form.weeklyDay) }}{{ form_widget(form.weeklyDay) }}{{ form_errors(form.weeklyDay) }}</div>
+        {% else %}
+            {% do form.weeklyDay.setRendered %}
+        {% endif %}
+        <div class="w-full sm:w-1/4">
+            {{ form_label(form.timeToRun) }}{{ form_widget(form.timeToRun) }}{{ form_errors(form.timeToRun) }}
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ 'The time is based on your timezone'|trans }}: {{ timezone }}</p>
+        </div>
+    </div>
+    {% do form.cronExpression.setRendered %}
+{% else %}
+    {% for field in ['frequency', 'weeklyDay', 'timeToRun'] %}{% do form[field].setRendered %}{% endfor %}
+    <div class="mt-4">
+        {{ form_label(form.cronExpression) }}
+        <div class="mt-1 flex items-center">
+            {{ form_widget(form.cronExpression) }}
+            {% if presets|default(false) %}
+                <twig:SecondaryButton type="button" class="ml-2" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="cron-presets">{{ ux_icon('hugeicons:clock-01', {class: 'mr-1 h-5 w-5'}) }}{{ 'Presets'|trans }}</twig:SecondaryButton>
+            {% endif %}
+        </div>
+        {{ form_errors(form.cronExpression) }}
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            {{ 'We recommend using a tool such as'|trans }}
+            <a href="https://crontab.guru" target="_blank" rel="noopener noreferrer" class="text-sm text-gray-600 underline ease-in-out hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">Crontab Guru</a>
+            {{ 'to help you generate a valid cron expression.'|trans }}
+        </p>
+    </div>
+{% endif %}
+{{ form_row(form.useCustomCron) }}

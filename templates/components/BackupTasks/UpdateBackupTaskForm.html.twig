@@ -1,0 +1,17 @@
+{# livewire/backup-tasks/forms/update-backup-task-form.blade.php de Laravel. #}
+{% set timezone = app.user.timezone %}
+<div {{ attributes }}>
+    <twig:FormWrapper :title="'Update Backup Task'|trans" :description="'Update your backup task.'|trans" icon="hugeicons:archive-02">
+        {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'submit', novalidate: 'novalidate'}}) }}
+            <twig:FormSection>{{ 'Backup Task Details'|trans }}</twig:FormSection>
+            {% include 'components/BackupTasks/_details_fields.html.twig' %}
+            <twig:FormSection>{{ 'Backup Configuration'|trans }}</twig:FormSection>
+            {% include 'components/BackupTasks/_configuration_fields.html.twig' %}
+            {% include 'components/BackupTasks/_backup_info_fields.html.twig' %}
+            {% include 'components/BackupTasks/_schedule_fields.html.twig' %}
+            {% include 'components/BackupTasks/_notification_fields.html.twig' %}
+            {% include 'components/BackupTasks/_tags_fields.html.twig' %}
+            <twig:FormActions :cancelUrl="path('backup-tasks.index')" label="Save changes" loadingText="Saving changes..." />
+        {{ form_end(form) }}
+    </twig:FormWrapper>
+</div>

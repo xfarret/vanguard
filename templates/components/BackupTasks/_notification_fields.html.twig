@@ -1,0 +1,14 @@
+<twig:FormSection>{{ 'Notifications'|trans }}</twig:FormSection>
+{% if form.notificationStreams.vars.choices is not empty %}
+    <div class="mt-4">
+        {{ form_label(form.notificationStreams) }}
+        {% for child in form.notificationStreams %}
+            <div><label class="inline-flex items-center">{{ form_widget(child) }}<span class="ms-2 text-sm text-gray-600 dark:text-gray-400">{{ child.vars.label }}</span></label></div>
+        {% endfor %}
+        {{ form_errors(form.notificationStreams) }}
+        {{ form_help(form.notificationStreams) }}
+    </div>
+{% else %}
+    {% do form.notificationStreams.setRendered %}
+    <p class="mt-4 text-sm text-gray-700 dark:text-gray-300">{{ 'You do not have any notification streams configured. You will by default receive backup task failure notifications to your accounts email address.'|trans }}</p>
+{% endif %}

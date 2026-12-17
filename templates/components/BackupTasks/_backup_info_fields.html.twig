@@ -1,0 +1,20 @@
+{# Chemin source pour les fichiers, base de données et connexion sinon
+   (partials/database-connection-fields de Laravel). #}
+{% set database_type = form.databaseType.vars.value %}
+{% if form.backupType.vars.value == 'files' %}
+    {{ form_row(form.sourcePath) }}
+    {% for field in ['databaseName', 'databaseType', 'databaseHost', 'databasePort', 'excludedDatabaseTables'] %}{% do form[field].setRendered %}{% endfor %}
+{% else %}
+    {% do form.sourcePath.setRendered %}
+    {{ form_row(form.databaseName) }}
+    {{ form_row(form.databaseType) }}
+    <div class="mt-4 flex flex-col space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
+        <div class="w-full sm:w-2/3">{{ form_label(form.databaseHost) }}{{ form_widget(form.databaseHost) }}{{ form_errors(form.databaseHost) }}</div>
+        <div class="w-full sm:w-1/3">{{ form_label(form.databasePort) }}{{ form_widget(form.databasePort, {type: 'text', attr: {inputmode: 'numeric', placeholder: database_type == 'postgresql' ? '5432' : (database_type == 'mysql' ? '3306' : '')}}) }}{{ form_errors(form.databasePort) }}</div>
+    </div>
+    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ 'Leave empty to back up the database server of the remote server. Otherwise, the dump still runs on the remote server, which must reach this host and have the database client installed. Use 127.0.0.1 rather than localhost to connect to a local MySQL server over TCP.'|trans }}</p>
+    {{ form_row(form.excludedDatabaseTables) }}
+{% endif %}
+{{ form_row(form.encryptionPassword) }}
+{{ form_row(form.appendedFileName) }}
+{{ form_row(form.storePath) }}

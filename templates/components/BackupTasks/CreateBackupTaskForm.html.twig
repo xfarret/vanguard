@@ -1,0 +1,151 @@
+{# livewire/backup-tasks/forms/create-backup-task-form.blade.php de Laravel. #}
+{% set step = currentStep %}
+{% set total = constant('App\\Twig\\Components\\BackupTasks\\CreateBackupTaskForm::TOTAL_STEPS') %}
+{% set summary = step == total ? this.summary : [] %}
+{% set presets = this.filteredCronPresets %}
+{% set timezone = app.user.timezone %}
+{% set steps = [
+    {label: 'Details', icon: 'hugeicons:profile'},
+    {label: 'Configuration', icon: 'hugeicons:settings-02'},
+    {label: 'Backup Info', icon: 'hugeicons:database'},
+    {label: 'Schedule', icon: 'hugeicons:calendar-01'},
+    {label: 'Notifications', icon: 'hugeicons:notification-02'},
+    {label: 'Summary', icon: 'hugeicons:profile-02'},
+] %}
+{% set summary_icons = {
+    'Label': 'hugeicons:tag-01 text-blue-500', 'Description': 'hugeicons:clipboard text-purple-500', 'Remote Server': 'hugeicons:cloud-server text-green-500',
+    'Backup Type': 'hugeicons:blockchain-01 text-yellow-500', 'Supplied Encryption Password': 'hugeicons:square-lock-02 text-yellow-500',
+    'Backup Destination': 'hugeicons:folder-02 text-indigo-500', 'Maximum Backups to Keep': 'hugeicons:compass text-red-500', 'Source Path': 'hugeicons:folder-01 text-orange-500',
+    'Database Name': 'hugeicons:database text-cyan-500', 'Schedule': 'hugeicons:calendar-01 text-pink-500', 'Tags': 'hugeicons:tags text-lime-500',
+    'Notification Streams': 'hugeicons:notification-02 text-amber-500',
+} %}
+{% set summary_icons_translated = {} %}
+{% for key, icon in summary_icons %}{% set summary_icons_translated = summary_icons_translated|merge({(key|trans): icon}) %}{% endfor %}
+<div {{ attributes }}>
+    <twig:FormWrapper :title="'Add Backup Task'|trans" :description="'Create a new backup task.'|trans" icon="hugeicons:archive-02">
+        {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': step < total ? 'nextStep' : 'submit', novalidate: 'novalidate'}}) }}
+            <div class="w-full px-4 py-6 sm:px-6 md:px-8">
+                <div class="space-y-4 sm:hidden">
+                    {% for item in steps %}
+                        {% set index = loop.index0 %}
+                        <div class="flex items-center">
+                            <div class="{{ index < step - 1 ? 'bg-green-500' : (index == step - 1 ? 'bg-gray-950 dark:bg-gray-50' : 'bg-gray-300 dark:bg-gray-700') }} flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-all duration-300 ease-in-out">
+                                {% if index < step - 1 %}{{ ux_icon('hugeicons:checkmark-circle-02', {class: 'h-5 w-5 text-white'}) }}{% else %}{{ ux_icon(item.icon, {class: 'h-5 w-5 ' ~ (index <= step - 1 ? 'text-white dark:text-gray-950' : 'text-gray-500 dark:text-gray-200')}) }}{% endif %}
+                            </div>
+                            <div class="{{ index <= step - 1 ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-300' }} ml-3 text-sm font-medium">{{ item.label|trans }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="hidden sm:block">
+                    <div class="flex items-center justify-between">
+                        {% for item in steps %}
+                            {% set index = loop.index0 %}
+                            <div class="group relative flex flex-col items-center">
+                                <div class="{{ index < step - 1 ? 'bg-green-500' : (index == step - 1 ? 'bg-gray-950 dark:bg-gray-50' : 'bg-gray-300 dark:bg-gray-700') }} mb-2 flex h-11 w-11 transform items-center justify-center rounded-full transition-all duration-300 ease-in-out hover:scale-105">
+                                    {% if index < step - 1 %}{{ ux_icon('hugeicons:checkmark-circle-02', {class: 'h-6 w-6 text-white'}) }}{% else %}{{ ux_icon(item.icon, {class: 'h-6 w-6 ' ~ (index <= step - 1 ? 'text-white dark:text-gray-950' : 'text-gray-500 dark:text-gray-200')}) }}{% endif %}
+                                </div>
+                                <div class="{{ index <= step - 1 ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-300' }} text-center text-xs font-medium">{{ item.label|trans }}</div>
+                                <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 transform whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100">Step {{ index + 1 }}</div>
+                            </div>
+                            {% if not loop.last %}
+                                <div class="mx-2 h-0.5 flex-1"><div class="{{ index < step - 1 ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600' }} h-full rounded-full transition-all duration-500 ease-in-out" style="width: {{ index < step - 1 ? '100%' : '0%' }}"></div></div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            {# Les champs des autres étapes restent dans formValues : ils ne sont pas affichés. #}
+            {% if step == 1 %}
+                <twig:FormSection>{{ 'Backup Details'|trans }}</twig:FormSection>
+                {% include 'components/BackupTasks/_details_fields.html.twig' %}
+                {% include 'components/BackupTasks/_tags_fields.html.twig' %}
+            {% elseif step == 2 %}
+                <twig:FormSection>{{ 'Backup Configuration'|trans }}</twig:FormSection>
+                {% include 'components/BackupTasks/_configuration_fields.html.twig' %}
+            {% elseif step == 3 %}
+                <twig:FormSection>{{ 'Backup Info'|trans }}</twig:FormSection>
+                {% include 'components/BackupTasks/_backup_info_fields.html.twig' %}
+            {% elseif step == 4 %}
+                {% include 'components/BackupTasks/_schedule_fields.html.twig' with {presets: true} %}
+            {% elseif step == 5 %}
+                {% include 'components/BackupTasks/_notification_fields.html.twig' %}
+            {% else %}
+                <twig:FormSection>{{ 'Backup Task Summary'|trans }}</twig:FormSection>
+                <div class="mt-4">
+                    <div class="overflow-hidden bg-white sm:rounded-lg dark:bg-gray-800">
+                        <div class="px-4 py-5 sm:px-6">
+                            <h3 class="flex items-center text-lg font-medium leading-6 text-gray-900 dark:text-gray-100">{{ ux_icon('hugeicons:profile-02', {class: 'mr-2 h-6 w-6 text-green-500'}) }}{{ 'Review Your Backup Task'|trans }}</h3>
+                            <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">{{ 'Please review the details of your backup task before saving.'|trans }}</p>
+                        </div>
+                        <div class="px-4 py-5 sm:px-6 dark:border-gray-700">
+                            <dl class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                                {% for key, value in summary %}
+                                    {% set icon = (summary_icons_translated[key] ?? 'hugeicons:information-circle text-gray-500')|split(' ') %}
+                                    <div class="relative rounded-lg bg-gray-50 p-4 transition-all duration-300 hover:scale-105 hover:shadow-md dark:bg-gray-700">
+                                        <dt class="mb-1 flex items-center text-sm font-medium text-gray-500 dark:text-gray-300">{{ ux_icon(icon[0], {class: 'mr-2 h-5 w-5 ' ~ icon[1]}) }}{{ key }}</dt>
+                                        <dd class="mt-1 break-words text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                            {% if value|length > 50 %}
+                                                <details><summary class="cursor-pointer">{{ value|slice(0, 50) }}... <span class="ml-1 text-blue-500 hover:underline">{{ 'Show more'|trans }}</span></summary>{{ value }}</details>
+                                            {% else %}
+                                                {{ value }}
+                                            {% endif %}
+                                        </dd>
+                                    </div>
+                                {% endfor %}
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="mx-auto mt-6 max-w-3xl">
+                <div class="flex flex-col justify-center space-y-4 sm:flex-row sm:space-x-5 sm:space-y-0">
+                    {% if step > 1 %}
+                        <div class="w-full sm:w-2/6"><twig:SecondaryButton type="button" class="w-full justify-center" centered data-action="live#action" data-live-action-param="previousStep">{{ 'Previous'|trans }}</twig:SecondaryButton></div>
+                    {% endif %}
+                    <div class="w-full {{ step > 1 ? 'sm:w-2/6' : 'sm:w-4/6' }}">
+                        {% if step < total %}
+                            <twig:PrimaryButton type="submit" class="w-full justify-center" centered action="nextStep">{{ 'Next'|trans }}</twig:PrimaryButton>
+                        {% else %}
+                            <twig:PrimaryButton type="submit" class="w-full justify-center" centered action="submit">{{ 'Save'|trans }}</twig:PrimaryButton>
+                        {% endif %}
+                    </div>
+                    <div class="w-full sm:w-2/6"><a href="{{ path('backup-tasks.index') }}" class="block"><twig:SecondaryButton type="button" class="w-full justify-center" centered>{{ 'Cancel'|trans }}</twig:SecondaryButton></a></div>
+                </div>
+            </div>
+        {{ form_end(form, {render_rest: false}) }}
+    </twig:FormWrapper>
+
+    <twig:Modal name="cron-presets" :title="'Common Cron Job Presets'|trans" :description="'Select a preset to quickly set up common backup schedules. The cron expression will be automatically filled in for you.'|trans" icon="hugeicons:calendar-02">
+        <div class="p-6">
+            <div class="mb-4">
+                <label for="cronPresetSearch" class="block text-sm font-medium text-gray-900/80 dark:text-gray-300">{{ 'Search Presets'|trans }}</label>
+                <div class="relative">
+                    {{ ux_icon('hugeicons:search-01', {class: 'absolute left-3 top-5 h-5 w-5 text-gray-400'}) }}
+                    <input id="cronPresetSearch" type="text" data-model="cronPresetSearch" placeholder="{{ 'Type to search...'|trans }}" class="mt-2 h-12 w-full rounded-[0.55rem] border-gray-300 bg-[#FDFDFD] pl-10 shadow-none focus:border-primary-900/30 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700/40 dark:text-gray-50">
+                </div>
+            </div>
+            <div class="max-h-[50vh] space-y-6 overflow-y-auto pr-2">
+                {% for group, items in presets %}
+                    <div>
+                        <h3 class="text-md mb-2 font-medium text-gray-700 dark:text-gray-300">{{ group }}</h3>
+                        <div class="space-y-3">
+                            {% for expression, description in items %}
+                                <div class="flex flex-col rounded-lg bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between dark:bg-gray-800">
+                                    <div class="mb-2 flex-grow sm:mb-0">
+                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ description }}</span>
+                                        <div class="mt-1 text-xs text-gray-500 dark:text-gray-400"><span class="cursor-help" title="{{ 'Cron Expression'|trans }}">{{ expression }}</span></div>
+                                    </div>
+                                    <twig:PrimaryButton type="button" class="w-full justify-center sm:w-auto" data-action="live#action modal#close" data-live-action-param="setPreset" data-live-expression-param="{{ expression }}">{{ 'Use'|trans }}</twig:PrimaryButton>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ 'No matching presets found.'|trans }}</p>
+                {% endfor %}
+            </div>
+        </div>
+    </twig:Modal>
+</div>

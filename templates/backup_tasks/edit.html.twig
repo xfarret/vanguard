@@ -1,0 +1,9 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Update Backup Task'|trans }}{% endblock %}
+{% block header %}{{ 'Update Backup Task'|trans }}{% endblock %}
+
+{% block content %}
+    <twig:BackupTasks:UpdateBackupTaskForm :task="task" />
+    <twig:BackupTasks:DeleteBackupTaskForm :task="task" />
+{% endblock %}

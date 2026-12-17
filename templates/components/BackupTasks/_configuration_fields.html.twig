@@ -1,0 +1,8 @@
+<div class="mt-4 flex flex-col space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
+    <div class="w-full sm:w-3/6">{{ form_label(form.remoteServer) }}{{ form_widget(form.remoteServer) }}{{ form_errors(form.remoteServer) }}{{ form_help(form.remoteServer) }}</div>
+    <div class="w-full sm:w-3/6">{{ form_label(form.backupType) }}{{ form_widget(form.backupType) }}{{ form_errors(form.backupType) }}</div>
+</div>
+<div class="mt-4 flex flex-col space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
+    <div class="w-full sm:w-3/6">{{ form_label(form.backupDestination) }}{{ form_widget(form.backupDestination) }}{{ form_errors(form.backupDestination) }}{{ form_help(form.backupDestination) }}</div>
+    <div class="w-full sm:w-3/6">{{ form_label(form.backupsToKeep) }}{{ form_widget(form.backupsToKeep) }}{{ form_errors(form.backupsToKeep) }}{{ form_help(form.backupsToKeep) }}</div>
+</div>

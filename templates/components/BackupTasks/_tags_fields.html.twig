@@ -1,0 +1,19 @@
+{# Les étiquettes, avec leur couleur. Rien quand l'utilisateur n'en a pas. #}
+{% if form.tags.vars.choices is not empty %}
+    <twig:FormSection>{{ 'Tags'|trans }}</twig:FormSection>
+    <div class="mt-4">
+        {{ form_label(form.tags) }}
+        {% set colours = {} %}
+        {% for choice in form.tags.vars.choices %}{% set colours = colours|merge({('t' ~ choice.value): choice.data.colour}) %}{% endfor %}
+        {% for child in form.tags %}
+            <div class="flex items-center">
+                <div class="mr-2 h-4 w-4 shrink-0 rounded" style="background-color: {{ colours['t' ~ child.vars.value] }};"></div>
+                <label class="inline-flex items-center">{{ form_widget(child) }}<span class="ms-2 text-sm text-gray-600 dark:text-gray-400">{{ child.vars.label }}</span></label>
+            </div>
+        {% endfor %}
+        {{ form_errors(form.tags) }}
+        {{ form_help(form.tags) }}
+    </div>
+{% else %}
+    {% do form.tags.setRendered %}
+{% endif %}
