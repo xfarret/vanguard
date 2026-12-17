@@ -21,3 +21,10 @@ yarn-error.log
 /.vscode
 bump_version.log
 /storage/rector/cache
+
+# Fichiers générés / locaux
+__env__test
+_ide_helper.php
+_ide_helper_models.php
+.phpstorm.meta.php
+/storage/debugbar
