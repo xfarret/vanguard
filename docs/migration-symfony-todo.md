@@ -360,20 +360,33 @@ Les commandes de maintenance liées aux comptes sont portées à l'étape 5.
 
 ## 6. API Platform : 6 à 9 j
 
-- [ ] Ressources : `BackupTask`, `BackupDestination`, `RemoteServer`, `NotificationStream`, `Tag`, `BackupTaskLog`, `User` (utilisateur courant)
-- [ ] Opérations métier : `backup-tasks/upcoming`, `{id}/status`, `{id}/latest-log`, `{id}/run`, `ssh-key`
-- [ ] Authentification : `AccessTokenHandler` qui lit `personal_access_tokens` (SHA-256), pour **garder les jetons existants** ; abilities → Voters ; `POST sanctum/token` (même chemin)
-- [ ] Limites de débit : 100/min en lecture, 30/min en écriture (RateLimiter)
-- [ ] Suivi d'usage (`TrackAPIUsage` → event subscriber, table `api_usages`)
-- [ ] **Format JSON actuel conservé** (décision de l'étape 0) :
-  - [ ] Format `json` seul, JSON-LD / Hydra désactivés
-  - [ ] Classes de sortie (DTO) qui reproduisent les champs des `*Resource` Laravel
-  - [ ] Enveloppe `{"data": {...}}` pour un élément
-  - [ ] Collections paginées au format Laravel : `{"data": [...], "links": {...}, "meta": {...}}`, avec un normalizer de collection maison
-  - [ ] Paramètres de pagination `page` et `per_page` (`pagination_items_per_page_parameter_name`)
-  - [ ] Erreurs : 404 et 403 au format actuel (`{"message": ...}`, parfois avec `error`), et 422 au format Laravel (`{"message": ..., "errors": {"champ": [...]}}`)
-- [ ] Tests de compatibilité : pour chaque route, comparer la réponse de Symfony à celle de Laravel (lancé en local depuis `laravel-legacy/`, sur la même copie de base)
-- [ ] Mails : `PersonalAccessTokenExpiringSoonMail`
+- [x] Ressources (`src/Api/Resource`), lues et écrites par des providers et processors (`src/Api/State`), sans l'intégration Doctrine d'API Platform : `BackupTask`, `BackupDestination`, `RemoteServer`, `NotificationStream`, `Tag`, `BackupTaskLog`, `User` (utilisateur courant)
+- [x] Opérations métier : `backup-tasks/upcoming`, `{id}/status`, `{id}/latest-log`, `{id}/run` (mêmes contrôles et mêmes codes 404, 403, 409 et 429 que `RunBackupTaskController`), `ssh-key`
+- [x] Authentification : pare-feu `api` avec `access_token` et `App\Security\Api\SanctumTokenHandler`, qui lit `personal_access_tokens` (SHA-256) : **les jetons existants restent valables**, avec ou sans leur identifiant `id|`. La date d'expiration et `last_used_at` sont gérées comme Sanctum. Les abilities deviennent des scopes, vérifiés par `access_control` avec le voter `OAUTH2_SCOPE` de Symfony, avant la recherche de l'objet comme le middleware `ability` (même message 403). `POST sanctum/token` garde son chemin, son réglage `ENABLE_DEVICE_AUTH_ENDPOINT` et le mail `DeviceAuthenticationLogIn`
+- [x] Limites de débit par utilisateur (`App\Api\EventListener\ApiRateLimitListener`, limiteurs de `rate_limiter.yaml`) : 60 requêtes par minute, 30 écritures, 20 lectures du statut d'une tâche, 5 lancements de tâche. En-têtes `X-RateLimit-*` et `Retry-After` de Laravel
+- [x] Suivi d'usage dans `api_usages` (`ApiUsageListener`) : routes connues et utilisateur authentifié, comme `TrackAPIUsage`
+- [x] **Format JSON actuel conservé** (décision de l'étape 0) :
+  - [x] Format `json` seul, JSON-LD / Hydra désactivés (la documentation reste sur `/api/docs`)
+  - [x] Classes de sortie (DTO) qui reproduisent les champs des `*Resource` Laravel, dates au format de Carbon (`2026-03-14T08:05:00.000000Z`), ou brutes pour les colonnes sans cast
+  - [x] Enveloppe `{"data": {...}}` pour un élément (`ResourceEnvelopeNormalizer`)
+  - [x] Collections paginées au format Laravel : `{"data": [...], "links": {...}, "meta": {...}}`, avec les liens de pages de `UrlWindow` (`App\Api\Pagination\Paginator`)
+  - [x] Paramètres de pagination `page` et `per_page`
+  - [x] Erreurs : 404 et 403 au format de chaque contrôleur (`{"message": ...}`, parfois avec `error`), 401 `Unauthenticated.`, et 422 au format Laravel, dans les trois variantes des contrôleurs (`ValidationErrorFormat`)
+- [ ] Tests de compatibilité : les tests Pest de l'API sont portés dans `tests/Api` (143 tests), avec les corps de réponse lus dans le code Laravel. Reste à comparer les réponses des deux applications sur la même copie de base, avec Laravel lancé depuis `laravel-legacy/` : à faire pendant la recette de l'étape 8, car lancer Laravel écrit dans le worktree (`storage/`, `vendor/`)
+- [x] Mails : `PersonalAccessTokenExpiringSoonMail` (fait à l'étape 5)
+
+Écarts voulus avec Laravel :
+
+- un compte suspendu ne peut plus utiliser l'API (401), comme sur le site ;
+- le jeton est lu dans l'en-tête `Authorization` seulement. Les préfixes de jeton de Sanctum (`SANCTUM_TOKEN_PREFIX`) ne sont pas gérés : Vanguard n'en définit pas ;
+- les types JSON sont stricts : une chaîne à la place d'un entier donne une erreur 422 sur le champ. Les préférences de notification acceptent les formes de la règle `boolean` (`true`, `1`, `"1"`...) ;
+- les messages de validation sont ceux de Symfony, sauf ceux que les clients lisent (`The selected remote server is invalid.`, `The ip address has already been taken.`, `The provided credentials are incorrect.`, couleur d'étiquette) ;
+- `connection.port` d'un serveur est un entier (Laravel rendait une chaîne en lecture) ;
+- `notification_streams_count` compte les flux de la tâche, et `storage.appended_filename` donne le suffixe : Laravel rendait toujours 0 et null ;
+- `backup-tasks/upcoming` ne liste plus que les tâches de l'utilisateur (Laravel listait celles de tous les utilisateurs) ;
+- `logs.today` de `/api/user` compte les journaux du jour dans le fuseau de l'utilisateur ;
+- les paliers de limite ont chacun leur compteur. Laravel comptait les deux paliers d'une route sur la même clé : une écriture comptait deux fois, et la limite réelle était de 15 écritures et 30 lectures par minute. Une réponse 429 est enregistrée dans `api_usages` ;
+- `POST sanctum/token` est limité à 5 essais par minute pour une adresse et une IP, comme le formulaire de connexion.
 
 **Terminé quand :** jalon 2, toutes les routes répondent comme Laravel sur la même copie de base, avec les jetons existants.
 

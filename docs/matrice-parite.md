@@ -51,7 +51,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Admin/User/SuspendUserTest.php` | 12 | Interface (admin) | 7 | À réécrire |  |
 | [ ] | `Feature/Admin/User/UnsuspendUserTest.php` | 2 | Interface (admin) | 7 | À réécrire |  |
 | [ ] | `Feature/Admin/User/UserPageRenderTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
-| [ ] | `Feature/Auth/AuthenticateDeviceTest.php` | 7 | API | 6 | À réécrire | POST sanctum/token |
+| [x] | `Feature/Auth/AuthenticateDeviceTest.php` | 7 | API | 6 | À réécrire | `tests/Api/DeviceTokenApiTest` |
 | [x] | `Feature/Auth/AuthenticationTest.php` | 5 | Sécurité | 5 | À réécrire | `tests/Controller/Security/AuthenticationTest` (« navigation menu » : étape 7) |
 | [x] | `Feature/Auth/EmailVerificationTest.php` | 3 | Sécurité | 5 | Non porté | la vérification de l'e-mail n'était exigée nulle part (`User` n'implémente pas `MustVerifyEmail`) |
 | [x] | `Feature/Auth/PasswordConfirmationTest.php` | 3 | Sécurité | 5 | Non porté | aucune route n'utilisait le middleware `password.confirm` |
@@ -61,7 +61,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [x] | `Feature/Auth/TwoFactorTest.php` | 25 | Sécurité | 5 | À réécrire | `tests/Controller/Security/TwoFactorTest`, `tests/Unit/Security/TwoFactor/TotpTest`. Activation, désactivation et codes régénérés depuis le profil : étape 7 |
 | [x] | `Feature/Auth/WelcomeMailTest.php` | 1 | Sécurité | 5 | À réécrire | `tests/Controller/Security/RegistrationTest` |
 | [x] | `Feature/BackupDestinations/Actions/CheckS3ConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/BackupEngine/ConnectionCheckerIntegrationTest` (Garage), `tests/Integration/Connection/ConnectionChecksTest` |
-| [ ] | `Feature/BackupDestinations/Api/BackupDestinationsAPITest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
+| [x] | `Feature/BackupDestinations/Api/BackupDestinationsAPITest.php` | 16 | API | 6 | À réécrire | `tests/Api/BackupDestinationApiTest` |
 | [x] | `Feature/BackupDestinations/Commands/EnsureConnectionToBackupDestinationsCommandTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
 | [x] | `Feature/BackupDestinations/Commands/ValidateS3ConnectionCommandTest.php` | 4 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/BackupDestinations/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
@@ -74,16 +74,16 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/BackupDestinations/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [x] | `Feature/BackupDestinations/Sftp/SftpBackupFlowTest.php` | 6 | Moteur | 2 | À réécrire | `Destination/SftpDestinationTest`, `Destination/DefaultDestinationFactoryTest`, `BackupEngineTest` (rotation) |
 | [x] | `Feature/BackupDestinations/Sftp/SftpConnectionTest.php` | 11 | Moteur | 2 | À réécrire | connexion : `Destination/DefaultDestinationFactoryTest`, `tests/Integration/BackupEngine/KeySshConnectorTest`. Joignabilité : `ConnectionCheckerTest`, `tests/Integration/BackupEngine/ConnectionCheckerIntegrationTest` |
-| [ ] | `Feature/BackupDestinations/Sftp/SftpFormsAndApiTest.php` | 8 | API / Interface | 6, 7 | À réécrire | à scinder |
-| [ ] | `Feature/BackupTasks/Api/BackupRunTaskAPITest.php` | 10 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupTasks/Api/BackupTaskApiTest.php` | 21 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupTasks/Api/BackupTaskLatestLogAPITest.php` | 6 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupTasks/Api/BackupTaskLogApiTest.php` | 6 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupTasks/Api/BackupTaskScheduledListTest.php` | 4 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/BackupTasks/Api/BackupTaskStatusAPITest.php` | 5 | API | 6 | À réécrire | comparer avec la réponse Laravel |
+| [ ] | `Feature/BackupDestinations/Sftp/SftpFormsAndApiTest.php` | 8 | API / Interface | 6, 7 | À réécrire | API : `tests/Api/BackupDestinationApiTest`. Reste le formulaire (étape 7) |
+| [x] | `Feature/BackupTasks/Api/BackupRunTaskAPITest.php` | 10 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` |
+| [x] | `Feature/BackupTasks/Api/BackupTaskApiTest.php` | 21 | API | 6 | À réécrire | `tests/Api/BackupTaskApiTest` |
+| [x] | `Feature/BackupTasks/Api/BackupTaskLatestLogAPITest.php` | 6 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` |
+| [x] | `Feature/BackupTasks/Api/BackupTaskLogApiTest.php` | 6 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` |
+| [x] | `Feature/BackupTasks/Api/BackupTaskScheduledListTest.php` | 4 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` (écart : les tâches de l'utilisateur seulement) |
+| [x] | `Feature/BackupTasks/Api/BackupTaskStatusAPITest.php` | 5 | API | 6 | À réécrire | `tests/Api/BackupTaskOperationsApiTest` |
 | [x] | `Feature/BackupTasks/Commands/ExecuteScheduledBackupTasksCommandTest.php` | 4 | Planification | 3 | Remplacé | schedule `backups` : `Integration/MessageHandler/RunDueBackupTasksHandlerTest`, `Unit/Backup/BackupTaskScheduleTest`, `Unit/Scheduler/BackupScheduleTest` |
 | [x] | `Feature/BackupTasks/Commands/ResetInoperativeBackupTasksCommandTest.php` | 6 | Planification | 3 | Remplacé | remise à zéro et verrous : `Integration/MessageHandler/RunDueBackupTasksHandlerTest`, `Integration/MessageHandler/RunBackupTaskHandlerTest` |
-| [ ] | `Feature/BackupTasks/DatabaseConnection/DatabaseConnectionFieldsTest.php` | 7 | Moteur | 2 | À réécrire | champs de connexion à la base. Moteur : `tests/Integration/Backup/BackupRequestFactoryTest`. Restent le formulaire (étape 7) et l'API (étape 6) |
+| [ ] | `Feature/BackupTasks/DatabaseConnection/DatabaseConnectionFieldsTest.php` | 7 | Moteur | 2 | À réécrire | champs de connexion à la base. Moteur : `tests/Integration/Backup/BackupRequestFactoryTest`. API : `tests/Api/BackupTaskApiTest`. Reste le formulaire (étape 7) |
 | [ ] | `Feature/BackupTasks/Livewire/ClearLogButtonTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Livewire/CopyTaskTest.php` | 9 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/BackupTasks/Livewire/CreateBackupTaskFormTest.php` | 17 | Interface | 7 | À réécrire | Live Components |
@@ -119,17 +119,17 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Livewire/StatisticsPageTest.php` | 3 | Interface | 7 | À réécrire |  |
 | [x] | `Feature/Mail/SummaryBackupMailTest.php` | 5 | Notifications | 4 | À réécrire | `tests/Integration/Command/SendSummaryEmailsCommandTest` |
 | [x] | `Feature/Mail/UnsuspendMailTest.php` | 1 | Notifications | 4 | À réécrire | `tests/Integration/Mail/AccountMailsTest` |
-| [ ] | `Feature/Middleware/APIUsageTrackingTest.php` | 4 | API | 6 | À réécrire | comparer avec la réponse Laravel |
-| [ ] | `Feature/NotificationStreams/Api/NotificationStreamApiTest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
+| [x] | `Feature/Middleware/APIUsageTrackingTest.php` | 4 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
+| [x] | `Feature/NotificationStreams/Api/NotificationStreamApiTest.php` | 16 | API | 6 | À réécrire | `tests/Api/NotificationStreamApiTest` |
 | [ ] | `Feature/NotificationStreams/Livewire/Buttons/RemoveNotificationStreamTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/NotificationStreams/Livewire/Forms/CreateNotificationStreamTest.php` | 24 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/NotificationStreams/Livewire/Forms/UpdateNotificationStreamTest.php` | 18 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/NotificationStreams/Livewire/IndexTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Other/AdminInstanceDetailsTest.php` | 3 | Interface (admin) | 7 | À réécrire |  |
-| [ ] | `Feature/Other/Api/ViewPublicSSHKeyTest.php` | 3 | API | 6 | À réécrire | comparer avec la réponse Laravel |
+| [x] | `Feature/Other/Api/ViewPublicSSHKeyTest.php` | 3 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
 | [x] | `Feature/Other/LanguageTest.php` | 1 | Interface | 7 | À réécrire | `tests/Controller/Security/UserLanguageTest` |
 | [ ] | `Feature/Other/LaravelPackagePageAuthorizationTest.php` | 6 | Admin | 4, 7 | Remplacé | accès à Horizon / Pulse → accès à la page « Files d'attente », reportée à l'étape 7 si elle est utile. Pas de page web de suivi à l'étape 4 : voir [workers.md](workers.md) |
-| [ ] | `Feature/Profile/Api/UserAPITest.php` | 8 | API | 6 | À réécrire | comparer avec la réponse Laravel |
+| [x] | `Feature/Profile/Api/UserAPITest.php` | 8 | API | 6 | À réécrire | `tests/Api/AccountApiTest` |
 | [ ] | `Feature/Profile/ApiTokenManagerTest.php` | 21 | Sécurité / Interface | 5, 7 | À réécrire |  |
 | [ ] | `Feature/Profile/AuditLogsTest.php` | 2 | Interface (profil) | 7 | À réécrire |  |
 | [ ] | `Feature/Profile/ConnectionsTest.php` | 12 | Sécurité / Interface | 5, 7 | À réécrire |  |
@@ -141,7 +141,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire | sessions actives : étape 7 |
 | [ ] | `Feature/Profile/YearInReviewTest.php` | 3 | Interface | 7 | À réécrire | « Year in review » gardé |
 | [x] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `ConnectionCheckerTest`, `tests/Integration/Connection/ConnectionChecksTest` |
-| [ ] | `Feature/RemoteServers/Api/RemoteServersAPITest.php` | 20 | API | 6 | À réécrire | comparer avec la réponse Laravel |
+| [x] | `Feature/RemoteServers/Api/RemoteServersAPITest.php` | 20 | API | 6 | À réécrire | `tests/Api/RemoteServerApiTest` |
 | [x] | `Feature/RemoteServers/Commands/VerifyConnectionToRemoteServersCommandTest.php` | 2 | Contrôles de connexion | 2, 4 | À réécrire | `tests/Integration/Connection/ConnectionChecksTest` |
 | [ ] | `Feature/RemoteServers/Livewire/CheckConnectionButtonTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/RemoteServers/Livewire/CreateRemoteServerFormTest.php` | 12 | Interface | 7 | À réécrire | Live Components |
@@ -156,7 +156,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Scripts/Pages/CreatePageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Scripts/Pages/IndexPageTest.php` | 2 | Interface | 7 | À réécrire | Live Components |
 | [x] | `Feature/Services/RemoveSSHKeyServiceTest.php` | 2 | Moteur (SSH) | 2 | À réécrire | retrait de la clé : `Remote/RemoteCommandsTest`. Message et mails : `tests/Integration/MessageHandler/RemoveRemoteServerHandlerTest` |
-| [ ] | `Feature/Tags/Api/TagAPITest.php` | 16 | API | 6 | À réécrire | comparer avec la réponse Laravel |
+| [x] | `Feature/Tags/Api/TagAPITest.php` | 16 | API | 6 | À réécrire | `tests/Api/TagApiTest` |
 | [ ] | `Feature/Tags/Livewire/CreateFormTest.php` | 4 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Tags/Livewire/DeleteTest.php` | 3 | Interface | 7 | À réécrire | Live Components |
 | [ ] | `Feature/Tags/Livewire/UpdateFormTest.php` | 5 | Interface | 7 | À réécrire | Live Components |
