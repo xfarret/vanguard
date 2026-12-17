@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\User;
+use App\Form\ProfileData;
+use App\Helper\UserDateHelper;
 use App\Mail\EmailFactory;
 use App\Manager\BackupDestinationManager;
 use App\Manager\BackupTaskLogManager;
@@ -208,5 +210,82 @@ readonly class UserService
     {
         $user->setLastTwoFactorAt($this->clock->now())->setLastTwoFactorIp($ip);
         $this->userManager->flush();
+    }
+
+    /**
+     * Enregistre le profil. Une nouvelle adresse doit être vérifiée de nouveau.
+     */
+    public function updateProfile(User $user, ProfileData $data): void
+    {
+        if ($data->email !== $user->getEmail()) {
+            $user->setEmailVerifiedAt(null);
+        }
+        $user->setName($data->name)
+            ->setEmail($data->email)
+            ->setGravatarEmail('' === $data->gravatarEmail ? null : $data->gravatarEmail)
+            ->setTimezone($data->timezone)
+            ->setLanguage($data->language)
+            ->setPreferredBackupDestination($data->preferredBackupDestination)
+            ->setPaginationCount($data->paginationCount)
+            ->setWeeklySummaryOptInAt($data->receivingWeeklySummaryEmail ? $this->clock->now() : null);
+        $this->userManager->flush();
+    }
+
+    public function changePassword(User $user, string $plainPassword): void
+    {
+        $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+        $this->userManager->flush();
+    }
+
+    public function isPasswordValid(User $user, string $plainPassword): bool
+    {
+        return null !== $user->getPassword() && $this->passwordHasher->isPasswordValid($user, $plainPassword);
+    }
+
+    /**
+     * Ressources qui empêchent la suppression du compte (delete-user-form de Laravel).
+     *
+     * @return array{backupTasks: int, remoteServers: int, backupDestinations: int}
+     */
+    public function accountSummary(User $user): array
+    {
+        return [
+            'backupTasks' => $this->backupTaskManager->countForUser($user),
+            'remoteServers' => $this->remoteServerManager->countForUser($user),
+            'backupDestinations' => $this->backupDestinationManager->countForUser($user),
+        ];
+    }
+
+    /**
+     * Un compte se supprime quand il n'a plus de tâche, de serveur ni de destination.
+     */
+    public function canDeleteAccount(User $user): bool
+    {
+        return 0 === array_sum($this->accountSummary($user));
+    }
+
+    /**
+     * Prévient l'utilisateur puis supprime son compte. La base supprime ses autres données
+     * (clés étrangères en cascade reprises de Laravel).
+     */
+    public function deleteAccount(User $user): void
+    {
+        $this->mailer->send(EmailFactory::deletionConfirmation($user));
+        $this->userManager->remove($user);
+    }
+
+    /**
+     * Le lundi et le vendredi qui précèdent aujourd'hui : la semaine du prochain résumé.
+     *
+     * @return array{monday: string, friday: string}
+     */
+    public function weeklySummaryPeriod(User $user): array
+    {
+        $today = $this->clock->now()->setTimezone(new \DateTimeZone($user->getTimezone()));
+
+        return [
+            'monday' => UserDateHelper::weekdayWithOrdinal($today->modify('previous monday'), $user),
+            'friday' => UserDateHelper::weekdayWithOrdinal($today->modify('previous friday'), $user),
+        ];
     }
 }

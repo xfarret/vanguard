@@ -1,0 +1,91 @@
+<div {{ attributes }}>
+    {% set has_password = this.hasPassword %}
+    {% if currentView == 'notice' %}
+        <twig:FormWrapper :title="'Account Deletion'|trans" :description="'Please review the consequences of account deletion before proceeding.'|trans" icon="hugeicons:user-remove-01">
+            <div class="mb-8 p-6">
+                <div class="space-y-3">
+                    <p>{{ 'We want to ensure you fully understand the implications of deleting your account. This action is permanent and irreversible, affecting all aspects of your Vanguard experience.'|trans }}</p>
+                    <p>{{ "Once you proceed, all your personal information will be permanently erased from our systems. This includes any backup tasks you've set up, remote servers you've connected, and backup destinations you've configured."|trans }}</p>
+                    <p>{{ "You'll no longer have access to any services or features associated with your Vanguard account. It's important to note that we won't be able to recover this information once it's gone."|trans }}</p>
+                </div>
+            </div>
+            {% if has_password %}
+                <div class="flex items-center justify-end">
+                    <twig:DangerButton type="button" data-action="live#action" data-live-action-param="proceedToEligibilityCheck">
+                        {{ 'Proceed to Eligibility Check'|trans }}
+                        {{ ux_icon('hugeicons:arrow-right-03', {class: 'ml-2 inline h-5 w-5'}) }}
+                    </twig:DangerButton>
+                </div>
+            {% else %}
+                <twig:Notice type="info" :title="'Account Deletion Requires Password'|trans" :text="'You need to set a password before you can delete your account. Please request a password reset.'|trans" />
+            {% endif %}
+        </twig:FormWrapper>
+    {% elseif currentView == 'eligibility' %}
+        {% set eligible = this.eligible %}
+        {% set summary = this.accountSummary %}
+        <twig:FormWrapper :title="'Account Deletion Eligibility'|trans" :description="'We\'ll check if your account is eligible for deletion based on your current data and services.'|trans" icon="hugeicons:check-list">
+            <div class="mb-8">
+                {% if eligible %}
+                    <twig:Notice type="success" :title="'Eligible Account'|trans" :text="'Your account is eligible for deletion.'|trans" />
+                {% else %}
+                    <twig:Notice type="error" :title="'Ineligible Account'|trans" :text="'Your account is not eligible for deletion. Please remove your backup tasks, remote servers and backup destinations before proceeding.'|trans" />
+                {% endif %}
+            </div>
+            <div class="mb-8">
+                <h3 class="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">{{ 'Account Summary'|trans }}</h3>
+                <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">{{ 'Review the following summary of your account. To be eligible for deletion, all counts must be zero.'|trans }}</p>
+                <ul class="space-y-4">
+                    {% for key, item in constant('App\\Twig\\Components\\Profile\\DeleteAccountForm::SUMMARY') %}
+                        <li class="rounded-lg bg-gray-100 p-4 dark:bg-gray-800" data-summary="{{ key }}">
+                            <div class="mb-2 flex items-center justify-between">
+                                <span class="flex items-center text-gray-700 dark:text-gray-300">
+                                    {{ ux_icon(item[1], {class: 'mr-2 inline h-5 w-5'}) }}
+                                    {{ item[0]|trans }}
+                                </span>
+                                <span class="{{ summary[key] > 0 ? 'text-red-500 dark:text-red-400' : 'text-green-500 dark:text-green-400' }} font-semibold">{{ summary[key] }}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">{{ item[2]|trans }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="flex items-center justify-between">
+                <twig:SecondaryButton type="button" data-action="live#action" data-live-action-param="goBack">
+                    {{ ux_icon('hugeicons:arrow-left-03', {class: 'mr-2 h-5 w-5'}) }}
+                    {{ 'Go Back'|trans }}
+                </twig:SecondaryButton>
+                {% if eligible %}
+                    <twig:DangerButton type="button" data-action="live#action" data-live-action-param="proceedToFinalConfirmation">
+                        {{ 'Proceed to Final Confirmation'|trans }}
+                        {{ ux_icon('hugeicons:arrow-right-03', {class: 'ml-2 inline h-5 w-5'}) }}
+                    </twig:DangerButton>
+                {% endif %}
+            </div>
+        </twig:FormWrapper>
+    {% else %}
+        {% set error = this.getError('confirmationPassword') %}
+        <twig:FormWrapper :title="'Final Account Deletion Confirmation'|trans" :description="'This is your last chance to reconsider. Once confirmed, your account will be deleted.'|trans" icon="hugeicons:user-shield-01">
+            <form data-action="live#action:prevent" data-live-action-param="deleteUser">
+                <div class="mb-8">
+                    <twig:Notice type="warning" :title="'Final Warning'|trans" :text="'You are about to permanently delete your account. This action cannot be undone.'|trans" />
+                    <div class="mt-4">
+                        <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ 'Confirm Your Password'|trans }}</label>
+                        <input id="password" name="password" type="password" data-model="norender|confirmationPassword" required autocomplete="current-password"
+                            class="mt-1 block w-full rounded-[0.70rem] shadow-none focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-gray-100 {{ error ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                        {{ include('components/BackupTasks/_field_error.html.twig', {error: error}) }}
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <twig:SecondaryButton type="button" data-action="live#action" data-live-action-param="goBack">
+                        {{ ux_icon('hugeicons:arrow-left-03', {class: 'mr-2 h-5 w-5'}) }}
+                        {{ 'Go Back'|trans }}
+                    </twig:SecondaryButton>
+                    <twig:DangerButton type="submit" action="deleteUser" loadingText="Deleting...">
+                        {{ 'Permanently Delete Account'|trans }}
+                        {{ ux_icon('hugeicons:sad-01', {class: '-mt-0.5 ml-1 inline h-5 w-5'}) }}
+                    </twig:DangerButton>
+                </div>
+            </form>
+        </twig:FormWrapper>
+    {% endif %}
+</div>

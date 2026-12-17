@@ -15,8 +15,6 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class PendingPagesController extends AbstractController
 {
-    #[Route('/profile', name: 'profile', methods: ['GET'])]
-    #[Route('/profile/remove', name: 'account.remove-account', methods: ['GET'])]
     #[Route('/profile/api', name: 'profile.api', methods: ['GET'])]
     #[Route('/profile/mfa', name: 'profile.mfa', methods: ['GET'])]
     #[Route('/profile/sessions', name: 'profile.sessions', methods: ['GET'])]

@@ -30,4 +30,16 @@ final class UserDateHelper
 
         return new \DateTimeImmutable($utcTime, new \DateTimeZone('UTC'))->setTimezone(new \DateTimeZone($user->getTimezone()))->format('H:i');
     }
+
+    /**
+     * Jour de la semaine et quantième ordinal dans la langue de l'utilisateur, comme le
+     * format « dddd Do » de Carbon : « Monday 15th », « lundi 15e ».
+     */
+    public static function weekdayWithOrdinal(\DateTimeInterface $date, User $user): string
+    {
+        $ordinal = new \NumberFormatter($user->getLanguage(), \NumberFormatter::ORDINAL);
+        $day = \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone($user->getTimezone()))->format('j');
+
+        return self::format($date, $user, 'EEEE').' '.$ordinal->format((int) $day);
+    }
 }

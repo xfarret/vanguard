@@ -1,0 +1,9 @@
+{% extends 'layouts/account.html.twig' %}
+
+{% block page_title %}{{ 'My Profile'|trans }}{% endblock %}
+{% block account_content %}
+    <twig:Profile:ProfileForm />
+    <div class="mt-10 md:mt-20">
+        <twig:Profile:PasswordForm />
+    </div>
+{% endblock %}
