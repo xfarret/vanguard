@@ -1,0 +1,4 @@
+{% props active = false %}
+<a {{ attributes.defaults({class: 'block rounded text-sm font-medium transition-all duration-200 ease-in-out w-full px-2 py-2 ' ~ (active ? 'bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-100 shadow-sm' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100')}) }}>
+    {% block content %}{% endblock %}
+</a>

@@ -1,0 +1,40 @@
+{# account/partials/sidebar.blade.php de Laravel, sans la page « Experiments ». #}
+{% set route = app.current_route ?? '' %}
+{% macro section(title, first = false) %}
+    <li class="col-span-2 pb-1 {{ first ? 'pt-2' : 'pt-4' }} sm:col-span-3 lg:col-span-1">
+        <h3 class="px-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ title|trans }}</h3>
+    </li>
+{% endmacro %}
+{% macro link(route_name, label, icon, active) %}
+    <li>
+        <twig:SidebarNavLink href="{{ path(route_name) }}" :active="active">
+            <span class="flex items-center">{{ ux_icon(icon, {class: 'mr-2 h-5 w-5'}) }}<span>{{ label|trans }}</span></span>
+        </twig:SidebarNavLink>
+    </li>
+{% endmacro %}
+<nav class="w-full rounded-[0.70rem] border border-gray-200 bg-white p-2 shadow-none dark:border-gray-800/30 dark:bg-gray-800/50">
+    <ul class="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
+        {{ _self.section('Account', true) }}
+        {{ _self.link('profile', 'My Profile', 'hugeicons:user', route == 'profile') }}
+        {% if year_in_review_active() %}
+            {{ _self.link('profile.year-in-review', 'Year in Review', 'hugeicons:cheese-cake-01', route starts with 'profile.year-in-review') }}
+        {% endif %}
+        {{ _self.link('profile.api', 'API Tokens', 'hugeicons:ticket-02', route starts with 'profile.api') }}
+        {{ _self.link('profile.connections', 'Connections', 'hugeicons:puzzle', route starts with 'profile.connections') }}
+
+        {{ _self.section('Security') }}
+        {{ _self.link('profile.mfa', 'Two-Factor Auth', 'hugeicons:square-lock-02', route starts with 'profile.mfa') }}
+        {{ _self.link('profile.sessions', 'Active Sessions', 'hugeicons:gps-signal-01', route starts with 'profile.sessions') }}
+        {{ _self.link('profile.audit-logs', 'Audit Logs', 'hugeicons:license', route starts with 'profile.audit-logs') }}
+
+        {{ _self.section('Preferences') }}
+        {{ _self.link('scripts.index', 'Manage Scripts', 'hugeicons:computer', route starts with 'scripts.') }}
+        {{ _self.link('tags.index', 'Manage Tags', 'hugeicons:tags', route starts with 'tags.') }}
+        {{ _self.link('notification-streams.index', 'Notifications', 'hugeicons:notification-02', route starts with 'notification-streams.') }}
+        {{ _self.link('profile.quiet-mode', 'Quiet Mode', 'hugeicons:notification-snooze-02', route starts with 'profile.quiet-mode') }}
+
+        {{ _self.section('Support') }}
+        {{ _self.link('profile.help', 'Help Centre', 'hugeicons:mentoring', route starts with 'profile.help') }}
+        {{ _self.link('account.remove-account', 'Delete Account', 'hugeicons:user-remove-01', route == 'account.remove-account') }}
+    </ul>
+</nav>

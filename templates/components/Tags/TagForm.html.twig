@@ -1,0 +1,10 @@
+<div {{ attributes }}>
+    <twig:FormWrapper :title="(tag ? 'Update a Tag' : 'Create a Tag')|trans" :description="(tag ? 'Update a new tag that belongs to you.' : 'Add a new tag to your account.')|trans" icon="hugeicons:tags">
+        {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'submit', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.label) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.colour, {attr: {class: 'p-1'}}) }}
+            <twig:FormActions :cancelUrl="path('tags.index')" :label="tag ? 'Save changes' : 'Save'" :loadingText="tag ? 'Saving changes...' : null" />
+        {{ form_end(form) }}
+    </twig:FormWrapper>
+</div>

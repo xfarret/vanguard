@@ -1,0 +1,12 @@
+{# Boutons « enregistrer » et « annuler » au bas des formulaires de Laravel. #}
+{% props cancelUrl, label = 'Save', loadingText = null, action = 'submit' %}
+<div {{ attributes.defaults({class: 'mx-auto mt-6 max-w-3xl'}) }}>
+    <div class="flex flex-col space-y-4 sm:flex-row sm:space-x-5 sm:space-y-0">
+        <div class="w-full sm:w-4/6">
+            <twig:PrimaryButton type="submit" class="w-full justify-center" centered :action="action" :loadingText="loadingText ?? 'Saving...'">{{ label|trans }}</twig:PrimaryButton>
+        </div>
+        <div class="w-full sm:w-2/6">
+            <a href="{{ cancelUrl }}" class="block"><twig:SecondaryButton type="button" class="w-full justify-center" centered>{{ 'Cancel'|trans }}</twig:SecondaryButton></a>
+        </div>
+    </div>
+</div>

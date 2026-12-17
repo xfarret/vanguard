@@ -1,0 +1,10 @@
+{% extends 'layouts/account.html.twig' %}
+
+{% block page_title %}{{ (tag is defined ? 'Update Tag' : 'Create Tag')|trans }}{% endblock %}
+
+{% block account_content %}
+    <twig:Tags:TagForm :tag="tag ?? null" />
+    {% if tag is defined %}
+        <div class="mt-4 flex justify-end"><twig:Tags:DeleteTagButton :tag="tag" /></div>
+    {% endif %}
+{% endblock %}

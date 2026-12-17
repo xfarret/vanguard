@@ -9,6 +9,7 @@ use App\Entity\BackupTask;
 use App\Entity\RemoteServer;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twig\Attribute\AsTwigFunction;
 
@@ -30,6 +31,9 @@ final class LayoutExtension
         private readonly string $passphrase,
         #[Autowire('%kernel.project_dir%/VERSION')]
         private readonly string $versionFile,
+        #[Autowire(env: 'bool:YEAR_IN_REVIEW')]
+        private readonly bool $yearInReviewEnabled,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -65,6 +69,25 @@ final class LayoutExtension
     public function version(): string
     {
         return is_file($this->versionFile) ? trim((string) file_get_contents($this->versionFile)) : 'Unknown';
+    }
+
+    /**
+     * Le bilan de l'année est ouvert du 1er décembre au 1er janvier suivant inclus
+     * (year_in_review_active() de Laravel, qui calcule ces dates à partir de l'année en
+     * cours : le 1er janvier n'y est donc jamais compris).
+     */
+    #[AsTwigFunction('year_in_review_active')]
+    public function yearInReviewActive(): bool
+    {
+        if (!$this->yearInReviewEnabled) {
+            return false;
+        }
+
+        $now = $this->clock->now();
+        $year = (int) $now->format('Y');
+
+        return $now >= $now->setDate($year, 12, 1)->setTime(0, 0)
+            && $now <= $now->setDate($year + 1, 1, 1)->setTime(23, 59, 59);
     }
 
     /**

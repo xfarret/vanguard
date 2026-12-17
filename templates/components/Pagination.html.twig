@@ -1,0 +1,43 @@
+{# vendor/livewire/tailwind.blade.php de Laravel, avec des liens au lieu des actions Livewire. #}
+{% props page %}
+{% set route = app.current_route %}
+{% set params = app.current_route_parameters|merge(app.request.query.all) %}
+{% macro url(route, params, page, number) %}{{ path(route, params|merge({(page.pageName): number})) }}{% endmacro %}
+{% set button = 'relative inline-flex items-center px-4 py-2 text-sm font-medium bg-white border border-gray-300 leading-5 dark:bg-gray-800 dark:border-gray-600' %}
+{% if page.hasPages %}
+<nav role="navigation" aria-label="Pagination Navigation" {{ attributes.defaults({class: 'flex items-center justify-between'}) }}>
+    <div class="flex flex-1 justify-between sm:hidden">
+        {% if page.number > 1 %}<a href="{{ _self.url(route, params, page, page.number - 1) }}" class="{{ button }} rounded-md text-gray-700 dark:text-gray-300">{{ '« Previous'|trans }}</a>{% else %}<span class="{{ button }} cursor-default rounded-md text-gray-500 dark:text-gray-300">{{ '« Previous'|trans }}</span>{% endif %}
+        {% if page.number < page.lastPage %}<a href="{{ _self.url(route, params, page, page.number + 1) }}" class="{{ button }} ml-3 rounded-md text-gray-700 dark:text-gray-300">{{ 'Next »'|trans }}</a>{% else %}<span class="{{ button }} ml-3 cursor-default rounded-md text-gray-500 dark:text-gray-600">{{ 'Next »'|trans }}</span>{% endif %}
+    </div>
+    <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+        <p class="text-sm leading-5 text-gray-700 dark:text-gray-400">
+            <span>{{ 'Showing'|trans }}</span> <span class="font-medium">{{ page.firstItem }}</span>
+            <span>{{ 'to'|trans }}</span> <span class="font-medium">{{ page.lastItem }}</span>
+            <span>{{ 'of'|trans }}</span> <span class="font-medium">{{ page.total }}</span>
+            <span>{{ 'results'|trans }}</span>
+        </p>
+        <span class="relative z-0 inline-flex rounded-md shadow-sm">
+            {% if page.number > 1 %}
+                <a href="{{ _self.url(route, params, page, page.number - 1) }}" rel="prev" class="{{ button }} rounded-l-md px-2 text-gray-500" aria-label="{{ '« Previous'|trans }}"><svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" /></svg></a>
+            {% else %}
+                <span class="{{ button }} cursor-default rounded-l-md px-2 text-gray-500" aria-disabled="true"><svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" /></svg></span>
+            {% endif %}
+            {% for number in page.links %}
+                {% if number is null %}
+                    <span class="{{ button }} -ml-px cursor-default text-gray-700" aria-disabled="true">...</span>
+                {% elseif number == page.number %}
+                    <span class="{{ button }} -ml-px cursor-default text-gray-500" aria-current="page">{{ number }}</span>
+                {% else %}
+                    <a href="{{ _self.url(route, params, page, number) }}" class="{{ button }} -ml-px text-gray-700 hover:text-gray-500 dark:text-gray-400" aria-label="{{ 'Go to page :page'|trans({':page': number}) }}">{{ number }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page.number < page.lastPage %}
+                <a href="{{ _self.url(route, params, page, page.number + 1) }}" rel="next" class="{{ button }} -ml-px rounded-r-md px-2 text-gray-500" aria-label="{{ 'Next »'|trans }}"><svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg></a>
+            {% else %}
+                <span class="{{ button }} -ml-px cursor-default rounded-r-md px-2 text-gray-500" aria-disabled="true"><svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg></span>
+            {% endif %}
+        </span>
+    </div>
+</nav>
+{% endif %}
