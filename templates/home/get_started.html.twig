@@ -1,0 +1,98 @@
+{# partials/steps-to-get-started/view.blade.php de Laravel. #}
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Steps to Get Started'|trans }}{% endblock %}
+
+{% block outside_container %}
+{% set resources = user_resources(app.user) %}
+<div class="min-h-screen bg-gradient-to-b from-primary-950 to-primary-900 bg-cover py-16 text-white">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="mb-12 text-center">
+            <h2 class="mb-4 text-4xl font-bold">{{ 'Steps to Get Started'|trans }}</h2>
+            <div class="mx-auto h-1 w-20 bg-white"></div>
+            <p class="mt-4 text-lg text-gray-300">{{ 'Follow these steps to set up your backup system quickly and easily.'|trans }}</p>
+        </div>
+
+        {% if not ssh_keys_exist() %}
+            <twig:Notice type="warning" :title="'SSH Keys Required'|trans" :text="'Please generate SSH keys before proceeding with the first step.'|trans" class="mb-8" />
+        {% endif %}
+
+        {# L'étape 3 est terminée quand une tâche existe : Laravel testait les destinations, et
+           n'affichait jamais son bouton. #}
+        <div class="grid gap-8 md:grid-cols-3">
+            {% for step in [
+                {
+                    title: 'Link your first Remote Server',
+                    description: 'Get started easily with popular Linux distributions like Ubuntu and Debian. We\'ve got you covered!',
+                    icons: ['Ubuntu', 'Debian', 'Tux'],
+                    route: 'remote-servers.create',
+                    buttonText: 'Link Remote Server',
+                    done: resources.remote_servers,
+                    available: not resources.remote_servers and ssh_keys_exist(),
+                },
+                {
+                    title: 'Connect a Backup Destination',
+                    description: 'Securely store your backups in the cloud. Easy setup with S3 buckets, and support for other popular storage solutions.',
+                    icons: ['Aws', 'Upcloud', 'Gcp'],
+                    route: 'backup-destinations.create',
+                    buttonText: 'Add your Backup Destination',
+                    done: resources.backup_destinations,
+                    available: not resources.backup_destinations and resources.remote_servers,
+                },
+                {
+                    title: 'Make your first Backup Task',
+                    description: 'Effortlessly set up your Linux server backups to secure S3 buckets. Schedule for continuous data protection.',
+                    additional_info: 'Easily control when your backups run and be notified of their progress.',
+                    route: 'backup-tasks.create',
+                    buttonText: 'Create your first Backup Task',
+                    done: resources.backup_tasks,
+                    available: resources.remote_servers and resources.backup_destinations,
+                },
+            ] %}
+                <div class="transform overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg transition-all duration-300 hover:shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+                    <div class="relative flex h-full flex-col p-6">
+                        <div class="absolute right-0 top-0 mr-4 mt-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-500 text-lg font-bold text-white shadow-md">{{ loop.index }}</div>
+                        <h3 class="mb-4 text-2xl font-bold text-gray-900 dark:text-white">{{ step.title|trans }}</h3>
+                        {% if step.icons is defined %}
+                            <div class="my-6 flex justify-center space-x-6">
+                                {% for icon in step.icons %}
+                                    {{ component('Icons:' ~ icon, {class: 'h-14 w-14 transition-all duration-300 hover:scale-110 ' ~ (icon == 'Upcloud' ? 'text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-300')}) }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <p class="mb-4 flex-grow text-sm text-gray-600 dark:text-gray-400">{{ step.description|trans }}</p>
+                        {% if step.additional_info is defined %}<p class="mb-6 text-sm text-gray-600 dark:text-gray-400">{{ step.additional_info|trans }}</p>{% endif %}
+                        <div class="mt-auto">
+                            {% if step.done %}
+                                <div class="rounded-lg bg-green-100 p-3 text-sm text-green-700 dark:bg-green-800 dark:text-green-200">
+                                    <p class="flex items-center font-medium">
+                                        {{ ux_icon('hugeicons:checkmark-circle-02', {class: 'mr-2 h-5 w-5'}) }}
+                                        <span>{{ 'You have completed this step.'|trans }}</span>
+                                    </p>
+                                </div>
+                            {% elseif step.available %}
+                                <a href="{{ path(step.route) }}" class="block w-full">
+                                    <twig:PrimaryButton type="button" class="w-full justify-center bg-primary-600 transition-colors duration-300 hover:bg-primary-700">
+                                        <span>{{ step.buttonText|trans }}</span>
+                                        {{ ux_icon('hugeicons:arrow-right-02', {class: 'ml-2 inline-block h-5 w-5 transition-transform duration-300 group-hover:translate-x-1'}) }}
+                                    </twig:PrimaryButton>
+                                </a>
+                            {% else %}
+                                <twig:SecondaryButton class="w-full cursor-not-allowed justify-center opacity-50" disabled>
+                                    <span>{{ step.buttonText|trans }}</span>
+                                    {{ ux_icon('hugeicons:square-lock-02', {class: 'ml-2 inline-block h-5 w-5'}) }}
+                                </twig:SecondaryButton>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="mt-16 text-center">
+            <twig:ApplicationLogo class="mx-auto h-24 w-24 animate-pulse" />
+            <p class="mt-4 text-lg text-gray-300">{{ "You're on your way to secure, automated backups!"|trans }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

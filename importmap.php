@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * Returns the importmap for this application.
  *
@@ -34,6 +32,8 @@ return [
     '@symfony/ux-live-component' => ['path' => './vendor/symfony/ux-live-component/assets/dist/live_controller.js'],
     'app' => ['path' => './assets/app.js', 'entrypoint' => true],
     'chart.js' => ['version' => '4.6.3'],
+    'chart.js/auto' => ['version' => '4.6.3'],
     'clipboard' => ['version' => '2.0.11'],
     'tippy.js' => ['version' => '6.3.7'],
+    'tippy.js/dist/tippy.min.css' => ['version' => '6.3.7', 'type' => 'css'],
 ];

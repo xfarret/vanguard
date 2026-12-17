@@ -1,9 +1,103 @@
-{% extends 'security/layout.html.twig' %}
+{# dashboard.blade.php de Laravel. #}
+{% extends 'layouts/app.html.twig' %}
 
-{% block heading %}{{ app.user.name }}{% endblock %}
-{% block description %}{{ app.user.email }}{% endblock %}
+{% block title %}{{ 'Overview'|trans }}{% endblock %}
+{% block header %}{{ 'Overview'|trans }}{% endblock %}
 
 {% block content %}
-<p class="text-sm text-gray-600 dark:text-gray-400">Le tableau de bord sera porté à l'étape 7.</p>
-<a href="{{ logout_path() }}" class="mt-6 block w-full rounded-md bg-primary-900 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-primary-800">{{ 'Log Out'|trans }}</a>
+{% set user = app.user %}
+<div class="mb-4">
+    <div class="flex flex-col items-center rounded-[0.70rem] border bg-white p-4 transition duration-300 ease-in-out hover:shadow-md sm:flex-row sm:justify-between dark:border-gray-800/30 dark:bg-gray-800/50">
+        <div class="flex flex-col items-center sm:flex-row">
+            <div class="relative">
+                <div class="h-12 w-12 overflow-hidden rounded-full border border-primary-300 shadow-sm dark:border-primary-600">
+                    <img class="h-full w-full object-cover" src="{{ user.gravatar(100) }}" alt="{{ user.firstName }}">
+                </div>
+            </div>
+            <div class="ml-3 mt-3 text-center sm:mt-0 sm:text-left">
+                <h3 class="text-lg font-semibold leading-tight text-gray-900 dark:text-gray-100">{{ greeting(user.timezone) }}, {{ user.firstName }}!</h3>
+                <p class="mt-1 flex items-center text-sm text-gray-600 dark:text-gray-400">
+                    <span class="mr-1 flex h-1.5 w-1.5 rounded-full bg-primary-400 dark:bg-primary-500"></span>
+                    {{ ':count backup has|:count backups have'|trans({'%count%': backups_today, ':count': backups_today}) }}
+                    {{ 'been completed today'|trans }}
+                </p>
+            </div>
+        </div>
+        <div class="mt-4 flex w-full justify-center space-x-2 sm:mt-0 sm:w-auto">
+            <a href="{{ path('backup-tasks.create') }}" class="group flex flex-col items-center rounded-lg p-2 transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-gray-700">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-primary-600 transition-all duration-200 group-hover:bg-primary-200 dark:bg-primary-900/40 dark:text-primary-400 dark:group-hover:bg-primary-800/60">{{ ux_icon('hugeicons:plus-sign-circle', {class: 'h-4 w-4'}) }}</div>
+                <span class="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300">{{ 'Add Task'|trans }}</span>
+            </a>
+            <a href="{{ path('backup-tasks.index') }}" class="group flex flex-col items-center rounded-lg p-2 transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-gray-700">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-100 text-purple-600 transition-all duration-200 group-hover:bg-purple-200 dark:bg-purple-900/40 dark:text-purple-400 dark:group-hover:bg-purple-800/60">{{ ux_icon('hugeicons:archive-02', {class: 'h-4 w-4'}) }}</div>
+                <span class="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300">{{ 'View Tasks'|trans }}</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div data-controller="dashboard-charts"
+    data-dashboard-charts-success-rate-value="{{ success_rate|json_encode }}"
+    data-dashboard-charts-monthly-value="{{ monthly is empty ? '{}' : monthly|json_encode }}"
+    data-dashboard-charts-types-value="{{ types is empty ? '{}' : types|json_encode }}"
+    data-dashboard-charts-sizes-value="{{ sizes|json_encode }}"
+    data-dashboard-charts-labels-value="{{ {successRate: 'Success Rate (%)'|trans, backupTasks: 'Backup Tasks'|trans, type: 'Type'|trans}|json_encode }}">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <twig:ChartCard :title="'Backup Success Rate'|trans" :description="'Monthly backup success percentage'|trans ~ '.'" icon="hugeicons:tick-01">
+            <div class="h-64"><canvas data-dashboard-charts-target="successRate"></canvas></div>
+        </twig:ChartCard>
+        <twig:ChartCard :title="'Monthly Activity'|trans" :description="'How many backups you ran each month'|trans ~ '.'" icon="hugeicons:clock-01">
+            <div class="h-64"><canvas data-dashboard-charts-target="monthly"></canvas></div>
+        </twig:ChartCard>
+    </div>
+    <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <twig:ChartCard :title="'Backup Types'|trans" :description="'Breakdown of your file and database backups'|trans ~ '.'" icon="hugeicons:file-02">
+            <div class="h-64"><canvas data-dashboard-charts-target="types"></canvas></div>
+        </twig:ChartCard>
+        <twig:ChartCard :title="'Backup Sizes'|trans" :description="'Average size of each backup task'|trans ~ '.'" icon="hugeicons:chart">
+            <div class="h-64"><canvas data-dashboard-charts-target="sizes"></canvas></div>
+        </twig:ChartCard>
+    </div>
+</div>
+
+<div class="mt-6">
+    {% if upcoming is empty %}
+        <twig:NoContent withBackground :title="'No Upcoming Backups'|trans" :description="'You don\'t have any backups scheduled yet.'|trans">
+            <twig:block name="icon">{{ ux_icon('hugeicons:calendar-03', {class: 'inline h-16 w-16 text-primary-900 dark:text-white'}) }}</twig:block>
+            <twig:block name="action">
+                <a href="{{ path('backup-tasks.create') }}"><twig:PrimaryButton type="button" class="mt-4">{{ 'Schedule a Backup'|trans }}</twig:PrimaryButton></a>
+            </twig:block>
+        </twig:NoContent>
+    {% else %}
+        <twig:Table:Wrapper :title="'Coming Up Next'|trans" :description="'Your upcoming scheduled backups.'|trans">
+            <twig:block name="icon">{{ ux_icon('hugeicons:calendar-03', {class: 'h-6 w-6 text-primary-600 dark:text-primary-400'}) }}</twig:block>
+            <twig:Table:Header>
+                <div class="col-span-3">{{ 'Backup Name'|trans }}</div>
+                <div class="col-span-3">{{ 'Server'|trans }}</div>
+                <div class="col-span-3">{{ 'Type'|trans }}</div>
+                <div class="col-span-3">{{ 'When'|trans }}</div>
+            </twig:Table:Header>
+            <twig:Table:Body>
+                {% for item in upcoming %}
+                    {% set due = user_date(item.nextRun, 'EEEE, d MMMM y HH:mm')|capitalize_first %}
+                    {% set is_files = item.task.type == 'files' %}
+                    <twig:Table:Row>
+                        <div class="col-span-12 flex flex-col sm:col-span-3 sm:flex-row sm:items-center">
+                            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.task.label }}</p>
+                            <p class="mt-1 text-xs text-gray-500 sm:hidden dark:text-gray-400">{{ due }}</p>
+                        </div>
+                        <div class="col-span-12 mt-2 sm:col-span-3 sm:mt-0"><p class="text-sm text-gray-600 dark:text-gray-300">{{ item.task.remoteServer.label|default('') }}</p></div>
+                        <div class="col-span-12 mt-2 sm:col-span-3 sm:mt-0">
+                            <span class="{{ is_files ? 'bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100' : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-800 dark:text-cyan-100' }} inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                {{ ux_icon(is_files ? 'hugeicons:file-01' : 'hugeicons:database', {class: 'mr-1 h-4 w-4'}) }}
+                                {{ item.task.type|capitalize }}
+                            </span>
+                        </div>
+                        <div class="col-span-12 mt-2 hidden sm:col-span-3 sm:mt-0 sm:block"><p class="text-sm text-gray-600 dark:text-gray-300">{{ due }}</p></div>
+                    </twig:Table:Row>
+                {% endfor %}
+            </twig:Table:Body>
+        </twig:Table:Wrapper>
+    {% endif %}
+</div>
 {% endblock %}

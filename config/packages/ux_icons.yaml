@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schema.json
+# Icônes Hugeicons copiées de blade-hugeicons (assets/icons/hugeicons, licence MIT),
+# utilisées sans l'API Iconify : ux_icon('hugeicons:home-05').
+ux_icons:
+    default_icon_attributes: {}
+    iconify:
+        enabled: false
+
+when@prod:
+    ux_icons:
+        ignore_not_found: true

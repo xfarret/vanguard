@@ -364,6 +364,14 @@ class User implements Auditable, UserInterface, PasswordAuthenticatedUserInterfa
         return \count($parts) > 1 ? end($parts) : '';
     }
 
+    /**
+     * Avatar Gravatar de l'adresse choisie pour Gravatar, ou de l'adresse du compte.
+     */
+    public function gravatar(int $size = 80): string
+    {
+        return \sprintf('https://www.gravatar.com/avatar/%s?s=%d', md5(strtolower(trim($this->gravatarEmail ?? $this->email))), $size > 0 ? $size : 80);
+    }
+
     public function hasQuietMode(): bool
     {
         return $this->quietUntil instanceof \DateTimeImmutable;

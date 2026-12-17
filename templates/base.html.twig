@@ -1,25 +1,36 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ app.request.locale|replace({'_': '-'}) }}">
     <head>
-        <meta charset="UTF-8">
+        <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        {% block stylesheets %}
-        {% endblock %}
-
+        <title>{% block title %}{% endblock %} | {{ app_name }}</title>
+        <meta name="description" content="{{ app_name }} - Open-source backup solution for servers and applications">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ app.request.uri }}">
+        <meta property="og:title" content="{{ app_name }}">
+        <meta property="og:description" content="Open-source backup solution for servers and applications">
+        <meta property="og:image" content="{{ absolute_url(asset('og-image.jpg')) }}">
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=Poppins:400,500,600&display=swap" rel="stylesheet">
+        {% set icon_prefix = app.environment == 'dev' ? 'local-' : '' %}
+        <link rel="icon" href="{{ asset(icon_prefix ~ 'favicon.ico') }}" type="image/x-icon">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset(icon_prefix ~ 'apple-touch-icon.png') }}">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset(icon_prefix ~ 'favicon-32x32.png') }}">
+        <link rel="icon" type="image/png" sizes="16x16" href="{{ asset(icon_prefix ~ 'favicon-16x16.png') }}">
+        <link rel="manifest" href="{{ asset(icon_prefix ~ 'site.webmanifest') }}">
+        <meta name="theme-color" content="{{ app.environment == 'dev' ? '#ffffff' : '#020617' }}">
+        {# Avant le rendu, pour éviter un éclair du thème clair. #}
+        <script>
+            if (localStorage.theme === 'dark' || (!localStorage.theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        </script>
+        {% block stylesheets %}{% endblock %}
         {% block javascripts %}
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
-
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
     </head>
-    <body>
+    <body class="font-sans antialiased">
         {% block body %}{% endblock %}
     </body>
 </html>

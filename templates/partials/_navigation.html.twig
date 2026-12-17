@@ -1,0 +1,159 @@
+{# livewire/layout/navigation.blade.php de Laravel, sans la recherche Spotlight ni les liens Pulse et Horizon. #}
+{% set user = app.user %}
+{% set resources = user_resources(user) %}
+{% set route = app.request.attributes.get('_route') %}
+<nav class="border-b border-primary-700 bg-gradient-to-r from-primary-900 to-primary-800" data-controller="toggle">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex h-16 justify-between">
+            <div class="flex">
+                <div class="flex flex-shrink-0 items-center">
+                    <a href="{{ path('overview') }}"><twig:ApplicationLogo class="block h-6 w-auto text-primary-300" /></a>
+                </div>
+                <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                    <twig:NavLink href="{{ path('overview') }}" :active="route == 'overview'">
+                        {{ ux_icon('hugeicons:' ~ (resources.backup_tasks ? 'book-open-01' : 'rocket-01'), {class: 'mr-2 h-5 w-5'}) }}
+                        {{ (resources.backup_tasks ? 'Overview' : 'Get Started')|trans }}
+                    </twig:NavLink>
+                    {% if resources.backup_tasks %}
+                        <twig:NavLink href="{{ path('backup-tasks.index') }}" :active="route starts with 'backup-tasks.'">
+                            {{ ux_icon('hugeicons:archive-02', {class: 'mr-2 h-5 w-5'}) }}
+                            {{ 'Backup Tasks'|trans }}
+                        </twig:NavLink>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="hidden sm:ml-6 sm:flex sm:items-center">
+                <div class="flex items-center space-x-4">
+                    {% if resources.backup_destinations %}
+                        <twig:NavLink href="{{ path('backup-destinations.index') }}" :active="route starts with 'backup-destinations.'">
+                            {{ ux_icon('hugeicons:folder-cloud', {class: 'mr-2 h-5 w-5'}) }}
+                            {{ 'Destinations'|trans }}
+                        </twig:NavLink>
+                    {% endif %}
+                    {% if resources.remote_servers %}
+                        <twig:NavLink href="{{ path('remote-servers.index') }}" :active="route starts with 'remote-servers.'">
+                            {{ ux_icon('hugeicons:hard-drive', {class: 'mr-2 h-5 w-5'}) }}
+                            {{ 'Servers'|trans }}
+                        </twig:NavLink>
+                    {% endif %}
+                </div>
+
+                <div class="relative ml-3">
+                    <twig:Dropdown align="right" width="w-52">
+                        <twig:block name="trigger">
+                            <button type="button" class="flex items-center text-sm font-medium text-primary-200 transition duration-150 ease-in-out hover:text-primary-100 focus:outline-none">
+                                <div class="relative mr-3"><img class="h-8 w-8 rounded-full object-cover" src="{{ user.gravatar }}" alt="{{ user.name }}"></div>
+                                <span>{{ user.firstName }}</span>
+                                <svg class="-mr-0.5 ml-2 h-4 w-4 transition-transform duration-200" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M18 9.00005C18 9.00005 13.5811 15 12 15C10.4188 15 6 9 6 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                        </twig:block>
+                        <twig:block name="content">
+                            {% for item in [
+                                {route: 'profile', icon: 'user', label: 'My Profile'},
+                                {route: 'notification-streams.index', icon: 'notification-02', label: 'Notifications'},
+                                {route: 'statistics', icon: 'analytics-01', label: 'Statistics'},
+                                {route: 'profile.api', icon: 'ticket-02', label: 'API Tokens'},
+                                null,
+                                {route: 'profile.mfa', icon: 'square-lock-01', label: 'Security Settings'},
+                                {route: 'profile.help', icon: 'mentoring', label: 'Get Help'},
+                                null,
+                            ] %}
+                                {% if item is null %}
+                                    <div class="my-1 border-t border-gray-200 dark:border-gray-600"></div>
+                                {% else %}
+                                    <twig:DropdownLink href="{{ path(item.route) }}">
+                                        {{ ux_icon('hugeicons:' ~ item.icon, {class: 'mr-2 inline h-5 w-5 text-primary-800 dark:text-white'}) }}
+                                        {{ item.label|trans }}
+                                    </twig:DropdownLink>
+                                {% endif %}
+                            {% endfor %}
+                            <twig:DropdownLink tag="button" type="button" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="theme-switcher">
+                                {{ ux_icon('hugeicons:paint-board', {class: 'mr-2 inline h-5 w-5 text-primary-800 dark:text-white'}) }}
+                                {{ 'Appearance'|trans }}
+                            </twig:DropdownLink>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <div class="my-1 border-t border-gray-200 dark:border-gray-600"></div>
+                                {% for item in [
+                                    {route: 'admin.ip-checker', icon: 'internet-antenna-02', label: 'IP Checker'},
+                                    {route: 'admin.users', icon: 'user-multiple-02', label: 'Users'},
+                                    {route: 'admin.instance-details', icon: 'database-locked', label: 'Instance Details'},
+                                ] %}
+                                    <twig:DropdownLink href="{{ path(item.route) }}">
+                                        {{ ux_icon('hugeicons:' ~ item.icon, {class: 'mr-2 inline h-5 w-5 text-primary-800 dark:text-white'}) }}
+                                        {{ item.label|trans }}
+                                    </twig:DropdownLink>
+                                {% endfor %}
+                            {% endif %}
+                            <div class="my-1 border-t border-gray-200 dark:border-gray-600"></div>
+                            <twig:DropdownLink href="{{ logout_path() }}" data-turbo="false">
+                                {{ ux_icon('hugeicons:logout-03', {class: 'mr-2 inline h-5 w-5 text-primary-800 dark:text-white'}) }}
+                                {{ 'Log Out'|trans }}
+                            </twig:DropdownLink>
+                        </twig:block>
+                    </twig:Dropdown>
+                </div>
+            </div>
+
+            <div class="flex items-center sm:hidden">
+                <button type="button" data-action="toggle#toggle" class="inline-flex items-center justify-center rounded-md p-2 text-primary-300 hover:bg-primary-700 hover:text-primary-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500" aria-controls="mobile-menu">
+                    <span class="sr-only">Open main menu</span>
+                    <svg data-toggle-target="content" class="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <svg data-toggle-target="content" class="hidden h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div data-toggle-target="content" class="hidden sm:hidden" id="mobile-menu">
+        <div class="space-y-1 pb-3 pt-2">
+            <twig:ResponsiveNavLink href="{{ path('overview') }}" :active="route == 'overview'">
+                {{ ux_icon('hugeicons:' ~ (resources.backup_tasks ? 'book-open-01' : 'rocket-01'), {class: 'mr-2 inline h-5 w-5'}) }}
+                {{ (resources.backup_tasks ? 'Overview' : 'Get Started')|trans }}
+            </twig:ResponsiveNavLink>
+            {% for item in [
+                {show: resources.backup_tasks, route: 'backup-tasks.index', prefix: 'backup-tasks.', icon: 'archive-02', label: 'Backup Tasks'},
+                {show: resources.backup_destinations, route: 'backup-destinations.index', prefix: 'backup-destinations.', icon: 'folder-cloud', label: 'Destinations'},
+                {show: resources.remote_servers, route: 'remote-servers.index', prefix: 'remote-servers.', icon: 'hard-drive', label: 'Servers'},
+            ] %}
+                {% if item.show %}
+                    <twig:ResponsiveNavLink href="{{ path(item.route) }}" :active="route starts with item.prefix">
+                        {{ ux_icon('hugeicons:' ~ item.icon, {class: 'mr-2 inline h-5 w-5'}) }}
+                        {{ item.label|trans }}
+                    </twig:ResponsiveNavLink>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <div class="border-t border-primary-700 pb-1 pt-4">
+            <div class="flex items-center px-4">
+                <div class="flex-shrink-0"><img class="h-10 w-10 rounded-full" src="{{ user.gravatar }}" alt="{{ user.name }}"></div>
+                <div class="ml-3">
+                    <div class="text-base font-medium text-primary-100">{{ user.name }}</div>
+                    <div class="text-sm font-medium text-primary-300">{{ user.email }}</div>
+                </div>
+            </div>
+            <div class="mt-3 space-y-1">
+                {% for item in [
+                    {route: 'profile', icon: 'user', label: 'My Profile'},
+                    {route: 'tags.index', icon: 'tags', label: 'Tags'},
+                    {route: 'notification-streams.index', icon: 'notification-02', label: 'Notifications'},
+                    {route: 'statistics', icon: 'analytics-01', label: 'Statistics'},
+                    {route: 'profile.api', icon: 'ticket-02', label: 'API Tokens'},
+                    {route: 'profile.mfa', icon: 'square-lock-01', label: 'Security Settings'},
+                    {route: 'profile.help', icon: 'mentoring', label: 'Get Help'},
+                ]|merge(is_granted('ROLE_ADMIN') ? [{route: 'admin.instance-details', icon: 'database-locked', label: 'Instance Details'}] : []) %}
+                    <twig:ResponsiveNavLink href="{{ path(item.route) }}">
+                        {{ ux_icon('hugeicons:' ~ item.icon, {class: 'mr-2 inline h-5 w-5'}) }}
+                        {{ item.label|trans }}
+                    </twig:ResponsiveNavLink>
+                {% endfor %}
+            </div>
+            <twig:ResponsiveNavLink href="{{ logout_path() }}" data-turbo="false">
+                {{ ux_icon('hugeicons:logout-03', {class: 'mr-2 inline h-5 w-5 text-gray-50'}) }}
+                {{ 'Log Out'|trans }}
+            </twig:ResponsiveNavLink>
+            <div class="mt-3 px-4">{% include 'partials/_responsive_theme_switcher.html.twig' %}</div>
+        </div>
+    </div>
+    {% include 'partials/_theme_switcher.html.twig' %}
+</nav>

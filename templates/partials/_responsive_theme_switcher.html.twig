@@ -1,0 +1,13 @@
+<div data-controller="theme" class="border-t border-gray-700 px-4 py-3">
+    <div class="mb-2 flex items-center justify-between">
+        <span class="text-sm font-medium text-gray-300">{{ 'Theme'|trans }}</span>
+    </div>
+    <div class="flex space-x-2">
+        {% for option in [{value: 'light', icon: 'sun-02', label: 'Light'}, {value: 'dark', icon: 'moon-02', label: 'Dark'}, {value: 'system', icon: 'computer', label: 'System'}] %}
+            <button type="button" data-theme-target="option" data-action="theme#set" data-theme-value-param="{{ option.value }}" class="flex-1 rounded-md bg-gray-600 px-3 py-2 text-sm font-medium text-white transition-colors duration-200 data-[selected=true]:bg-primary-600">
+                {{ ux_icon('hugeicons:' ~ option.icon, {class: 'mx-auto h-5 w-5'}) }}
+                <span class="sr-only">{{ option.label|trans }}</span>
+            </button>
+        {% endfor %}
+    </div>
+</div>

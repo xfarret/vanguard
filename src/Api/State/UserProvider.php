@@ -45,7 +45,7 @@ final readonly class UserProvider implements ProviderInterface
                 'first_name' => $user->getFirstName(),
                 'last_name' => $user->getLastName(),
                 'email' => $user->getEmail(),
-                'avatar_url' => \sprintf('https://www.gravatar.com/avatar/%s?s=200', md5(strtolower(trim($user->getGravatarEmail() ?? $user->getEmail())))),
+                'avatar_url' => $user->gravatar(200),
             ],
             [
                 'timezone' => $user->getTimezone(),

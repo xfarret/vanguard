@@ -1,0 +1,11 @@
+{# Composant x-dropdown de Laravel : blocs « trigger » et « content ». #}
+{% props align = 'right', width = 'w-48', contentClasses = 'bg-white py-1 dark:bg-gray-800' %}
+{% set alignment = align == 'left' ? 'start-0 origin-top-left' : (align == 'top' ? 'origin-top' : 'end-0 origin-top-right') %}
+<div {{ attributes.defaults({class: 'relative'}) }} data-controller="dropdown" data-action="click@window->dropdown#closeOutside keydown.esc@window->dropdown#close">
+    <div data-action="click->dropdown#toggle">{% block trigger %}{% endblock %}</div>
+    <div class="{{ width }} {{ alignment }} absolute z-50 mt-2 hidden rounded-[0.70rem] shadow-lg" data-dropdown-target="menu" data-action="click->dropdown#close">
+        <div class="{{ contentClasses }} overflow-hidden rounded-[0.70rem] p-2.5 ring-1 ring-black ring-opacity-5">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>

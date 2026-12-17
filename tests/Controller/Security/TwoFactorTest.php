@@ -139,7 +139,7 @@ final class TwoFactorTest extends WebTestCase
         self::assertNotNull($email);
         self::assertEmailHeaderSame($email, 'Subject', 'You are running low on backup codes!');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('[role="alert"]', 'You only have 2 unused recovery codes left. Consider generating new ones.');
+        self::assertSelectorTextContains('[data-toaster-target="list"]', 'You only have 2 unused recovery codes left. Consider generating new ones.');
     }
 
     public function testNoRemainingRecoveryCodeSendsAWarning(): void

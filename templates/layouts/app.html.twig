@@ -1,0 +1,40 @@
+{#
+ # Gabarit des pages connectées (layouts/app.blade.php de Laravel). Blocs : title,
+ # header, action, content, et outside_container pour une page sans conteneur.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    {% include 'partials/_missing_keys.html.twig' %}
+    <div class="min-h-screen bg-primary-100 dark:bg-gray-900">
+        {% include 'partials/_navigation.html.twig' %}
+        {% include 'partials/_quiet_mode_banner.html.twig' %}
+        {% include 'partials/_breadcrumbs.html.twig' %}
+        {% if block('header') is defined and block('header')|trim is not empty %}
+            <header>
+                <div class="mx-auto">
+                    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+                        <div class="flex min-h-[48px] items-center justify-between">
+                            <div class="text-2xl font-semibold leading-tight text-gray-800 dark:text-gray-200">{{ block('header') }}</div>
+                            <div class="flex items-center">
+                                <div class="hidden md:block">{{ block('action') ?? '' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+        {% endif %}
+        <main>
+            {% block outside_container %}
+                <div class="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
+                    <div class="block w-full md:hidden">{% block action %}{% endblock %}</div>
+                    {% block content %}{% endblock %}
+                </div>
+            {% endblock %}
+        </main>
+    </div>
+    {% include 'partials/_toaster.html.twig' %}
+    {% include 'partials/_footer.html.twig' %}
+{% endblock %}
+
+{% block header %}{% endblock %}

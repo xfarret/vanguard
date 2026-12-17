@@ -24,7 +24,7 @@ final class UserLanguageTest extends WebTestCase
 
         $client->request('GET', '/overview');
 
-        self::assertSelectorTextContains('a', 'Log ud');
+        self::assertSelectorTextContains('a[href^="/logout"]', 'Log ud');
     }
 
     public function testAnUnknownLanguageFallsBackToEnglish(): void
@@ -34,6 +34,6 @@ final class UserLanguageTest extends WebTestCase
 
         $client->request('GET', '/overview');
 
-        self::assertSelectorTextContains('a', 'Log Out');
+        self::assertSelectorTextContains('a[href^="/logout"]', 'Log Out');
     }
 }

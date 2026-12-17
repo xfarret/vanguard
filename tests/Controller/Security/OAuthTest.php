@@ -66,7 +66,7 @@ final class OAuthTest extends WebTestCase
         self::assertSame('mock-refresh-token', $connection->getRefreshToken());
         $client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[role="alert"]', 'Account created and authenticated via '.ucfirst($provider).'.');
+        self::assertSelectorTextContains('[data-toaster-target="list"]', 'Account created and authenticated via '.ucfirst($provider).'.');
     }
 
     #[DataProvider('providers')]
