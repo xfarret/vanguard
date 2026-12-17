@@ -26,7 +26,7 @@ final class AdminVoter extends Voter
         #[Autowire('%env(ADMIN_EMAIL_ADDRESSES)%')]
         string $adminEmails,
     ) {
-        $this->adminEmails = explode(',', $adminEmails);
+        $this->adminEmails = array_values(array_filter(explode(',', $adminEmails), static fn (string $email): bool => '' !== $email));
     }
 
     public function isAdmin(User $user): bool
