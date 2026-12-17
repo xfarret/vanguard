@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Service\AuditLogService;
 use App\Service\TwoFactorService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -52,6 +54,32 @@ final class ProfileController extends AbstractController
     public function sessions(): Response
     {
         return $this->render('profile/sessions.html.twig');
+    }
+
+    #[Route('/profile/audit-logs', name: 'profile.audit-logs', methods: ['GET'])]
+    public function auditLogs(): Response
+    {
+        return $this->render('profile/audit_logs.html.twig');
+    }
+
+    /**
+     * Export du journal d'audit (export() de AuditLogPage), avec la recherche en cours.
+     */
+    #[Route('/profile/audit-logs/export', name: 'profile.audit-logs.export', methods: ['GET'])]
+    public function exportAuditLogs(
+        #[CurrentUser] User $user,
+        AuditLogService $auditLogService,
+        #[MapQueryParameter] string $search = '',
+        #[MapQueryParameter] string $format = 'csv',
+    ): Response {
+        if (!\in_array($format, AuditLogService::EXPORT_FORMATS, true)) {
+            throw $this->createNotFoundException('Unknown export format.');
+        }
+
+        $response = new Response($auditLogService->export($user, $search, $format), Response::HTTP_OK, ['Content-Type' => 'csv' === $format ? 'text/csv; charset=UTF-8' : 'application/json']);
+        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, 'audit_logs.'.$format));
+
+        return $response;
     }
 
     /**

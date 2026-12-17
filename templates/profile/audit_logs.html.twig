@@ -1,0 +1,6 @@
+{% extends 'layouts/account.html.twig' %}
+
+{% block page_title %}{{ 'Audit Logs'|trans }}{% endblock %}
+{% block account_content %}
+    <twig:Profile:AuditLogTable />
+{% endblock %}

@@ -17,7 +17,6 @@ final class PendingPagesController extends AbstractController
 {
     #[Route('/profile/quiet-mode', name: 'profile.quiet-mode', methods: ['GET'])]
     #[Route('/profile/help', name: 'profile.help', methods: ['GET'])]
-    #[Route('/profile/audit-logs', name: 'profile.audit-logs', methods: ['GET'])]
     #[Route('/profile/year-in-review', name: 'profile.year-in-review', methods: ['GET'])]
     public function __invoke(): Response
     {
