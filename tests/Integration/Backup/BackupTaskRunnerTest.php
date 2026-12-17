@@ -12,6 +12,7 @@ use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Remote\RemoteCommands;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
+use App\Mercure\LiveUpdates;
 use App\Notification\BackupTaskNotifier;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskData;
@@ -27,6 +28,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
+use Symfony\Component\Mercure\MockHub;
+use Symfony\Component\Mercure\Update;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -44,8 +48,18 @@ final class BackupTaskRunnerTest extends KernelTestCase
 
     private bool $connectionRefused = false;
 
+    private MockHub $hub;
+
+    /** @var list<Update> */
+    private array $updates = [];
+
     protected function setUp(): void
     {
+        $this->hub = new MockHub('http://mercure.test/.well-known/mercure', new StaticTokenProvider('token'), function (Update $update): string {
+            $this->updates[] = $update;
+
+            return 'id';
+        });
         $this->clock = new MockClock('2026-12-16 10:20:30', 'UTC');
         $this->sftp = new FakeSftpClient();
         $this->sftp->directories[] = '/var/www';
@@ -90,6 +104,26 @@ final class BackupTaskRunnerTest extends KernelTestCase
         self::assertSame('maintenance', $script?->getOutput());
         self::assertNotNull($script->getSuccessfulAt());
         self::assertQueuedEmailCount(0);
+
+        // Les événements Reverb de Laravel, dans le même ordre.
+        $id = $task->getId();
+        $first = array_shift($this->updates);
+        self::assertSame(['/backup-tasks/'.$id.'/logs'], $first?->getTopics());
+        self::assertSame(['logId' => $log->getId()], json_decode($first->getData(), true));
+        self::assertTrue($first->isPrivate());
+        $second = array_shift($this->updates);
+        self::assertSame(['/backup-tasks/'.$id], $second?->getTopics());
+        self::assertSame('{"status":"running"}', $second->getData());
+        $last = array_pop($this->updates);
+        self::assertSame(['/backup-tasks/'.$id], $last?->getTopics());
+        self::assertSame('{"status":"ready"}', $last->getData());
+        self::assertNotEmpty($this->updates);
+        foreach ($this->updates as $update) {
+            self::assertSame(['/backup-tasks/'.$id.'/log'], $update->getTopics());
+        }
+        $lastOutput = json_decode(end($this->updates)->getData(), true);
+        self::assertIsArray($lastOutput);
+        self::assertSame($result->output, $lastOutput['logOutput']);
     }
 
     public function testItRecordsAFailedBackup(): void
@@ -129,7 +163,7 @@ final class BackupTaskRunnerTest extends KernelTestCase
         };
         $engine = new BackupEngine($connector, new FakeDestination(), new RemoteCommands(new NullLogger(), $settings), $this->clock, new NullLogger(), $settings);
 
-        return new BackupTaskRunner($engine, new BackupRequestFactory(), $this->entityManager(), $this->clock, self::getContainer()->get(BackupTaskNotifier::class));
+        return new BackupTaskRunner($engine, new BackupRequestFactory(), $this->entityManager(), $this->clock, self::getContainer()->get(BackupTaskNotifier::class), new LiveUpdates($this->hub, new NullLogger()));
     }
 
     /**

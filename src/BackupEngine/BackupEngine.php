@@ -32,6 +32,8 @@ final class BackupEngine
 
     private ?int $size = null;
 
+    private ?BackupObserver $observer = null;
+
     public function __construct(
         private readonly SshConnector $sshConnector,
         private readonly DestinationFactory $destinationFactory,
@@ -46,11 +48,11 @@ final class BackupEngine
     {
         $this->output = '';
         $this->size = null;
+        $this->observer = $observer;
         $startedAt = microtime(true);
         $this->logger->info('Starting backup task: '.$request->taskId);
 
         $this->log($request, 'Backup task initiated.');
-        $observer->onOutput($this->output);
         $fileName = null;
         $error = null;
         try {
@@ -62,8 +64,10 @@ final class BackupEngine
             $error = $throwable;
             $this->output .= 'Error in backup process: '.$throwable->getMessage()."\n";
             $this->logger->error(\sprintf('Error in backup process for task %d: %s', $request->taskId, $throwable->getMessage()), ['exception' => $throwable]);
+            $observer->onOutput($this->output);
+        } finally {
+            $this->observer = null;
         }
-        $observer->onOutput($this->output);
 
         return new BackupResult(!$error instanceof \Throwable, $this->output, microtime(true) - $startedAt, $this->size, $error instanceof \Throwable ? null : $fileName, $error);
     }
@@ -244,5 +248,7 @@ final class BackupEngine
     {
         $timestamp = $this->clock->now()->setTimezone(new \DateTimeZone($request->timezone))->format('d-m-Y H:i:s');
         $this->output .= '['.$timestamp.'] '.$message."\n";
+        // Laravel n'enregistrait le journal qu'au début et à la fin de la sauvegarde.
+        $this->observer?->onOutput($this->output);
     }
 }

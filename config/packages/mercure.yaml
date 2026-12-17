@@ -10,3 +10,13 @@ mercure:
                     iss: '%env(MERCURE_JWT_ISSUER)%'
                     sub: 'app'
                     client_id: 'app'
+
+# Les tests publient sans hub : la CI n'en a pas.
+when@test:
+    mercure:
+        hubs:
+            default:
+                http_client: mercure.test_http_client
+    services:
+        mercure.test_http_client:
+            class: Symfony\Component\HttpClient\MockHttpClient

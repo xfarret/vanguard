@@ -80,7 +80,10 @@ final class BackupEngineTest extends TestCase
         self::assertSame([['remotePath' => '/tmp/'.self::FILE_NAME, 'fileName' => self::FILE_NAME, 'storagePath' => 'backups/site']], $this->destination->uploads);
         self::assertArrayNotHasKey('/tmp/'.self::FILE_NAME, $this->sftp->files);
         self::assertSame(1, $this->observer->reachable);
-        self::assertSame([self::TIME."Backup task initiated.\n", $result->output], $this->observer->outputs);
+        // Le journal est signalé à chaque ligne, pour la diffusion en direct.
+        self::assertCount(8, $this->observer->outputs);
+        self::assertSame(self::TIME."Backup task initiated.\n", $this->observer->outputs[0]);
+        self::assertSame($result->output, end($this->observer->outputs));
         self::assertGreaterThan(0, $this->observer->progress);
         self::assertSame([], $this->destination->patterns);
     }

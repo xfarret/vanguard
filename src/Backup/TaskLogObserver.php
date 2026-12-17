@@ -9,12 +9,13 @@ use App\BackupEngine\Model\ScriptSettings;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskLog;
 use App\Entity\RemoteServer;
+use App\Mercure\LiveUpdates;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Enregistre en base ce que le moteur signale pendant une sauvegarde. La diffusion en
- * direct du journal (Mercure) viendra à l'étape 4.
+ * Enregistre en base ce que le moteur signale pendant une sauvegarde, et diffuse le journal
+ * en direct sur Mercure.
  */
 final readonly class TaskLogObserver implements BackupObserver
 {
@@ -23,12 +24,14 @@ final readonly class TaskLogObserver implements BackupObserver
         private BackupTaskLog $log,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private LiveUpdates $liveUpdates,
         private ?\Closure $heartbeat = null,
     ) {
     }
 
     public function onOutput(string $output): void
     {
+        $this->liveUpdates->backupTaskLogOutput($this->log, $output);
         $this->log->setOutput($output);
         $this->entityManager->flush();
         $this->beat();

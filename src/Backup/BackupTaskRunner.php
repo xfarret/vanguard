@@ -9,6 +9,7 @@ use App\BackupEngine\Model\BackupResult;
 use App\Entity\BackupTask;
 use App\Entity\BackupTaskData;
 use App\Entity\BackupTaskLog;
+use App\Mercure\LiveUpdates;
 use App\Notification\BackupTaskNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -26,6 +27,7 @@ final readonly class BackupTaskRunner
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private BackupTaskNotifier $notifier,
+        private LiveUpdates $liveUpdates,
     ) {
     }
 
@@ -42,12 +44,15 @@ final readonly class BackupTaskRunner
         $task->setStatus(BackupTask::STATUS_RUNNING);
         $this->entityManager->persist($log);
         $this->entityManager->flush();
+        $this->liveUpdates->backupTaskLogCreated($log);
+        $this->liveUpdates->backupTaskStatusChanged($task);
 
         try {
-            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->entityManager, $this->clock, $heartbeat));
+            $result = $this->engine->run($this->requestFactory->create($task), new TaskLogObserver($task, $log, $this->entityManager, $this->clock, $this->liveUpdates, $heartbeat));
         } finally {
             $task->setStatus(BackupTask::STATUS_READY);
             $this->entityManager->flush();
+            $this->liveUpdates->backupTaskStatusChanged($task);
         }
 
         $now = $this->clock->now();

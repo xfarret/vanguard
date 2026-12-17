@@ -289,9 +289,12 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 
 ### Logs en direct : Mercure (remplace Reverb)
 
-- [ ] Publication des lignes de log pendant la sauvegarde, et du statut de la tâche, sur un topic par tâche (`/backup-tasks/{id}`)
-- [ ] Topics privés : jeton JWT d'abonnement limité aux tâches de l'utilisateur
-- [ ] Remplace les événements `StreamBackupTaskLogEvent`, `CreatedBackupTaskLog`, `BackupTaskStatusChanged` et les canaux de `routes/channels.php`
+- [x] Publication du journal à chaque ligne pendant la sauvegarde (`/backup-tasks/{id}/log`), du statut de la tâche (`/backup-tasks/{id}`) et de la création d'un journal (`/backup-tasks/{id}/logs`) par `App\Mercure\LiveUpdates`. Mêmes données que les événements Laravel (`logOutput`, `status`, `logId`). Une publication qui échoue est journalisée et n'arrête pas la sauvegarde
+- [x] Topics privés : `App\Mercure\SubscriberToken` donne un jeton d'abonnement (ou une autorisation pour `Authorization::setCookie()`) limité aux tâches, serveurs et destinations de l'utilisateur. Vérifié sur le hub local : un abonné ne reçoit pas les tâches absentes de son jeton. Les pages l'utiliseront à l'étape 7
+- [x] Remplace les événements `StreamBackupTaskLogEvent`, `CreatedBackupTaskLog`, `BackupTaskStatusChanged` et les canaux de `routes/channels.php`. `RemoteServerConnectivityStatusChanged` et `BackupDestinationConnectionCheck` ont leur méthode, appelée par les contrôles de connexion
+- [x] En test, le hub publie par un `MockHttpClient` (`config/packages/mercure.yaml`) : la CI n'a pas de hub
+
+Écart avec Laravel, couvert par les tests : Laravel n'enregistrait et ne diffusait le journal qu'au début et à la fin de la sauvegarde. Le moteur le signale maintenant à chaque ligne (`BackupObserver::onOutput()`), ce qui prolonge aussi les verrous de l'étape 3 à chaque ligne.
 
 ### Workers : Messenger (remplace Horizon)
 
