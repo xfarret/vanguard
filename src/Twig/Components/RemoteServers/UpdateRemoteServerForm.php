@@ -32,7 +32,7 @@ final class UpdateRemoteServerForm extends AbstractController
     public RemoteServer $server;
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function submit(EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->server);
 

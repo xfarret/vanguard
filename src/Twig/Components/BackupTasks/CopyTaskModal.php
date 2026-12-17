@@ -78,7 +78,7 @@ final class CopyTaskModal
     public function taskSelected(): void
     {
         $task = $this->selectedTask();
-        if (!$task instanceof \App\Entity\BackupTask) {
+        if (null === $task) {
             return;
         }
         $this->frequency = $task->getFrequency() ?? BackupTask::FREQUENCY_DAILY;
@@ -93,7 +93,7 @@ final class CopyTaskModal
     {
         $this->validate();
         $original = $this->selectedTask();
-        if (!$original instanceof \App\Entity\BackupTask) {
+        if (null === $original) {
             throw new \LogicException('La validation garantit une tâche de l\'utilisateur.');
         }
 
@@ -122,7 +122,7 @@ final class CopyTaskModal
             return;
         }
         $original = $this->selectedTask();
-        if (!$original instanceof \App\Entity\BackupTask) {
+        if (null === $original) {
             $context->buildViolation('The selected backup task is invalid.')->atPath('taskId')->addViolation();
 
             return;

@@ -51,7 +51,7 @@ final readonly class ApiExceptionListener
             $exception instanceof HttpExceptionInterface => new JsonResponse(['message' => self::message($exception, $request)], $exception->getStatusCode(), $exception->getHeaders()),
             default => null,
         };
-        if ($response instanceof \Symfony\Component\HttpFoundation\JsonResponse) {
+        if (null !== $response) {
             $event->setResponse($response);
         }
     }

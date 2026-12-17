@@ -51,7 +51,7 @@ final readonly class BackupTaskLogResource
             (int) $log->getBackupTask()->getId(),
             $log->getOutput(),
             ApiDate::raw($log->getFinishedAt()),
-            $log->getSuccessfulAt() instanceof \DateTimeImmutable ? 'successful' : 'failed',
+            null !== $log->getSuccessfulAt() ? 'successful' : 'failed',
             ApiDate::iso($log->getCreatedAt()),
         );
     }

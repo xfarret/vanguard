@@ -53,7 +53,7 @@ final readonly class TrustedDeviceManager implements TrustedDeviceManagerInterfa
         }
         $lastAt = $user->getLastTwoFactorAt();
 
-        return !$lastAt instanceof \DateTimeImmutable || $lastAt < $this->clock->now()->modify(self::MAXIMUM_AGE);
+        return null === $lastAt || $lastAt < $this->clock->now()->modify(self::MAXIMUM_AGE);
     }
 
     private static function isDifferentNetwork(?string $currentIp, ?string $lastIp): bool

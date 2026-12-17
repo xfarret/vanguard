@@ -112,7 +112,7 @@ final class TagsTest extends WebTestCase
         $client = self::createClient();
         $component = $this->createLiveComponent('Tags:TagForm', client: $client)->actingAs(UserFactory::createOne());
 
-        $this->expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['tag' => ['label' => '']], 'submit'), 'Please enter a label.');
+        $this->expectValidationError(fn () => $component->submitForm(['tag' => ['label' => '']], 'submit'), 'Please enter a label.');
         TagFactory::assert()->empty();
     }
 
@@ -121,7 +121,7 @@ final class TagsTest extends WebTestCase
         $client = self::createClient();
         $component = $this->createLiveComponent('Tags:TagForm', client: $client)->actingAs(UserFactory::createOne());
 
-        $this->expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['tag' => ['label' => 'My first tag!', 'colour' => '#123-not-a-valid-colour']], 'submit'), 'The colour must be a valid hex color code (e.g., #d37445 or #f60).');
+        $this->expectValidationError(fn () => $component->submitForm(['tag' => ['label' => 'My first tag!', 'colour' => '#123-not-a-valid-colour']], 'submit'), 'The colour must be a valid hex color code (e.g., #d37445 or #f60).');
         TagFactory::assert()->empty();
     }
 
@@ -144,7 +144,7 @@ final class TagsTest extends WebTestCase
         $tag = TagFactory::createOne(['label' => 'Old Tag']);
 
         $component = $this->createLiveComponent('Tags:TagForm', ['tag' => $tag], $client)->actingAs(UserFactory::createOne());
-        $this->expectForbidden(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['tag' => ['label' => 'New Tag']], 'submit'));
+        $this->expectForbidden(fn () => $component->submitForm(['tag' => ['label' => 'New Tag']], 'submit'));
 
         TagFactory::assert()->exists(['id' => $tag->getId(), 'label' => 'Old Tag']);
     }
@@ -167,7 +167,7 @@ final class TagsTest extends WebTestCase
         $tag = TagFactory::createOne();
 
         $component = $this->createLiveComponent('Tags:DeleteTagButton', ['tag' => $tag], $client)->actingAs(UserFactory::createOne());
-        $this->expectForbidden(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->call('delete'));
+        $this->expectForbidden(fn () => $component->call('delete'));
 
         TagFactory::assert()->exists(['id' => $tag->getId()]);
     }

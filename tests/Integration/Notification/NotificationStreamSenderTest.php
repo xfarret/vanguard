@@ -63,7 +63,7 @@ final class NotificationStreamSenderTest extends KernelTestCase
     public function testADiscordErrorIsReported(): void
     {
         $this->expectException(TransportException::class);
-        $this->expectExceptionMessageIsOrContains('Invalid Webhook Token');
+        $this->expectExceptionMessage('Invalid Webhook Token');
 
         $this->sender(new JsonMockResponse(['message' => 'Invalid Webhook Token', 'code' => 50027], ['http_code' => 401]))
             ->send($this->stream(NotificationStream::TYPE_DISCORD, self::DISCORD_URL), $this->log(successful: false));
@@ -87,7 +87,7 @@ final class NotificationStreamSenderTest extends KernelTestCase
     public function testASlackErrorIsReported(): void
     {
         $this->expectException(TransportException::class);
-        $this->expectExceptionMessageIsOrContains('Slack webhook failed: invalid_token');
+        $this->expectExceptionMessage('Slack webhook failed: invalid_token');
 
         $this->sender(new MockResponse('invalid_token', ['http_code' => 403]))
             ->send($this->stream(NotificationStream::TYPE_SLACK, self::SLACK_URL), $this->log(successful: true));
@@ -165,7 +165,7 @@ final class NotificationStreamSenderTest extends KernelTestCase
 
     public function testTelegramNeedsABotToken(): void
     {
-        $this->expectExceptionMessageIsOrContains('Telegram bot token is not configured.');
+        $this->expectExceptionMessage('Telegram bot token is not configured.');
 
         $this->sender(new MockResponse())
             ->send($this->stream(NotificationStream::TYPE_TELEGRAM, '123456'), $this->log(successful: true));

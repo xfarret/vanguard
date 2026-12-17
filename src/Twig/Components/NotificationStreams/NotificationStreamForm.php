@@ -67,9 +67,9 @@ final class NotificationStreamForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(EntityManagerInterface $entityManager, ClockInterface $clock, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function submit(EntityManagerInterface $entityManager, ClockInterface $clock, TranslatorInterface $translator): Response
     {
-        if ($this->stream instanceof \App\Entity\NotificationStream) {
+        if (null !== $this->stream) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->stream);
         }
 
@@ -80,14 +80,14 @@ final class NotificationStreamForm extends AbstractController
             throw new \LogicException('Le formulaire rend les données du flux et la page demande un utilisateur connecté.');
         }
 
-        if (!$this->stream instanceof \App\Entity\NotificationStream) {
+        if (null === $this->stream) {
             $entityManager->persist($data->applyTo((new NotificationStream())->setUser($user), $clock));
         } else {
             $data->applyTo($this->stream, $clock);
         }
         $entityManager->flush();
 
-        $this->addFlash('success', $translator->trans($this->stream instanceof \App\Entity\NotificationStream ? 'Notification stream has been updated.' : 'Notification stream has been added.'));
+        $this->addFlash('success', $translator->trans(null === $this->stream ? 'Notification stream has been added.' : 'Notification stream has been updated.'));
 
         return $this->redirectToRoute('notification-streams.index');
     }
@@ -99,7 +99,7 @@ final class NotificationStreamForm extends AbstractController
     {
         return $this->createForm(
             NotificationStreamType::class,
-            $this->stream instanceof \App\Entity\NotificationStream ? NotificationStreamData::fromEntity($this->stream) : new NotificationStreamData(),
+            null === $this->stream ? new NotificationStreamData() : NotificationStreamData::fromEntity($this->stream),
             ['telegram' => '' !== $this->telegramBotId],
         );
     }

@@ -24,7 +24,7 @@ final readonly class UserLanguageListener
     public function __construct(
         private Security $security,
         private LocaleSwitcher $localeSwitcher,
-        #[Autowire(param: 'app.available_languages')]
+        #[Autowire('%app.available_languages%')]
         private array $availableLanguages,
     ) {
     }
@@ -34,7 +34,7 @@ final readonly class UserLanguageListener
      * langue de la requête et du traducteur.
      */
     #[AsEventListener(event: KernelEvents::REQUEST, priority: 7)]
-    public function __invoke(): void
+    public function __invoke(RequestEvent $event): void
     {
         $user = $this->security->getUser();
         if ($user instanceof User && isset($this->availableLanguages[$user->getLanguage()])) {

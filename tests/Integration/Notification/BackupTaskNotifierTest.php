@@ -141,7 +141,7 @@ final class BackupTaskNotifierTest extends KernelTestCase
         // L'URL est refusée par le sender : le message passe par le handler, est rejoué,
         // puis l'échec est rendu.
         $this->expectException(HandlerFailedException::class);
-        $this->expectExceptionMessageIsOrContains('Invalid Discord webhook URL.');
+        $this->expectExceptionMessage('Invalid Discord webhook URL.');
         self::consumeQueuedMessages('async');
     }
 
@@ -170,7 +170,7 @@ final class BackupTaskNotifierTest extends KernelTestCase
 
     private function stream(string $type, string $value, bool $onSuccess = false, bool $onFailure = false, ?\App\Entity\User $user = null): NotificationStream
     {
-        $stream = NotificationStreamFactory::createOne(['type' => $type, 'value' => $value] + ($user instanceof \App\Entity\User ? ['user' => $user] : []));
+        $stream = NotificationStreamFactory::createOne(['type' => $type, 'value' => $value] + (null === $user ? [] : ['user' => $user]));
         $stream->setNotificationPreferences($onSuccess, $onFailure);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 

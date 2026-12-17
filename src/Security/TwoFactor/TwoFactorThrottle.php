@@ -46,7 +46,7 @@ final readonly class TwoFactorThrottle
     public function onFailure(LoginFailureEvent $event): void
     {
         $passport = $event->getPassport();
-        if ($passport instanceof \Symfony\Component\Security\Http\Authenticator\Passport\Passport && $passport->hasBadge(TwoFactorCodeCredentials::class)) {
+        if (null !== $passport && $passport->hasBadge(TwoFactorCodeCredentials::class)) {
             $this->limiter->create($this->key($passport->getUser()))->consume();
         }
     }

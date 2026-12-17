@@ -41,10 +41,10 @@ final class OAuthAuthenticator extends AbstractAuthenticator
 
     public function supports(Request $request): bool
     {
-        return 'oauth_callback' === $request->attributes->get('_route') && !$this->security->getUser() instanceof \Symfony\Component\Security\Core\User\UserInterface;
+        return 'oauth_callback' === $request->attributes->get('_route') && null === $this->security->getUser();
     }
 
-    public function authenticate(Request $request): \Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport
+    public function authenticate(Request $request): Passport
     {
         $provider = $request->attributes->getString('provider');
         try {
@@ -63,7 +63,7 @@ final class OAuthAuthenticator extends AbstractAuthenticator
         return new SelfValidatingPassport(new UserBadge($user->getUserIdentifier(), static fn () => $user));
     }
 
-    public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response
     {
         $message = $request->attributes->get(self::MESSAGE_ATTRIBUTE);
         if (\is_string($message)) {
@@ -73,7 +73,7 @@ final class OAuthAuthenticator extends AbstractAuthenticator
         return new RedirectResponse($this->urlGenerator->generate('overview'));
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         $message = $exception instanceof OAuthException || $exception instanceof CustomUserMessageAccountStatusException
             ? $exception->getMessageKey()

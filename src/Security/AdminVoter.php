@@ -23,7 +23,7 @@ final class AdminVoter extends Voter
     private readonly array $adminEmails;
 
     public function __construct(
-        #[Autowire(env: 'ADMIN_EMAIL_ADDRESSES')]
+        #[Autowire('%env(ADMIN_EMAIL_ADDRESSES)%')]
         string $adminEmails,
     ) {
         $this->adminEmails = array_values(array_filter(explode(',', $adminEmails), static fn (string $email): bool => '' !== $email));

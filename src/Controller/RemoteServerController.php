@@ -45,7 +45,7 @@ final class RemoteServerController extends AbstractController
     #[Route('/edit/{remoteServer}', name: 'remote-servers.edit', methods: ['GET'])]
     public function edit(RemoteServer $remoteServer): Response
     {
-        if ($remoteServer->getMarkedForDeletionAt() instanceof \DateTimeImmutable) {
+        if (null !== $remoteServer->getMarkedForDeletionAt()) {
             throw $this->createNotFoundException();
         }
         $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $remoteServer);

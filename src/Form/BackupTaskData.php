@@ -104,7 +104,7 @@ final class BackupTaskData
     public ?string $frequency = BackupTask::FREQUENCY_DAILY;
 
     #[Assert\When('!this.useCustomCron and this.frequency == "weekly"', constraints: [new Assert\NotNull(), new Assert\Range(min: 0, max: 6)], groups: ['step4'])]
-    public ?int $weeklyDay;
+    public ?int $weeklyDay = null;
 
     #[Assert\When('!this.useCustomCron', constraints: [
         new Assert\NotBlank(message: 'Please select a time to run the backup task.'),
@@ -191,7 +191,7 @@ final class BackupTaskData
             ->setExcludedDatabaseTables($this->excludedDatabaseTables)
             ->setAppendedFileName($this->appendedFileName)
             ->setStorePath($this->storePath);
-        if ($this->backupDestination instanceof \App\Entity\BackupDestination) {
+        if (null !== $this->backupDestination) {
             $task->setBackupDestination($this->backupDestination);
         }
         if (null !== $this->encryptionPassword && '' !== $this->encryptionPassword) {
@@ -218,11 +218,11 @@ final class BackupTaskData
     #[Assert\Callback(groups: ['step4'])]
     public function validateRunTime(ExecutionContextInterface $context): void
     {
-        if (!$this->remoteServer instanceof \App\Entity\RemoteServer || ($this->useCustomCron ? null === $this->cronExpression : null === $this->timeToRun)) {
+        if (null === $this->remoteServer || ($this->useCustomCron ? null === $this->cronExpression : null === $this->timeToRun)) {
             return;
         }
 
-        $candidate = $this->applyTo($this->task instanceof \App\Entity\BackupTask ? clone $this->task : new BackupTask());
+        $candidate = $this->applyTo(null === $this->task ? new BackupTask() : clone $this->task);
         $violations = $context->getValidator()->validate($candidate, new UniqueRunTimePerServer());
         foreach ($violations as $violation) {
             $context->buildViolation((string) $violation->getMessage())

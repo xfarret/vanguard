@@ -182,7 +182,7 @@ final class RemoteServersTest extends WebTestCase
         $client = $this->clientWithStubbedSsh();
         $component = $this->createLiveComponent('RemoteServers:CreateRemoteServerForm', client: $client)->actingAs(UserFactory::createOne());
 
-        $this->expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['remote_server' => $values], 'submit'), $message);
+        $this->expectValidationError(fn () => $component->submitForm(['remote_server' => $values], 'submit'), $message);
         RemoteServerFactory::assert()->empty();
     }
 
@@ -192,7 +192,7 @@ final class RemoteServersTest extends WebTestCase
         $existing = RemoteServerFactory::createOne();
         $component = $this->createLiveComponent('RemoteServers:CreateRemoteServerForm', client: $client)->actingAs(UserFactory::createOne());
 
-        $this->expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['remote_server' => ['label' => 'Test', 'ipAddress' => $existing->getIpAddress()]], 'submit'), 'This remote server has already been added.');
+        $this->expectValidationError(fn () => $component->submitForm(['remote_server' => ['label' => 'Test', 'ipAddress' => $existing->getIpAddress()]], 'submit'), 'This remote server has already been added.');
     }
 
     public function testAServerManagementProviderSetsTheUsername(): void
@@ -230,7 +230,7 @@ final class RemoteServersTest extends WebTestCase
         $server = RemoteServerFactory::createOne(['user' => $user]);
         $component = $this->createLiveComponent('RemoteServers:UpdateRemoteServerForm', ['server' => $server], $client)->actingAs($user);
 
-        $this->expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['remote_server' => ['username' => '']], 'submit'), 'Please enter a username for this remote server.');
+        $this->expectValidationError(fn () => $component->submitForm(['remote_server' => ['username' => '']], 'submit'), 'Please enter a username for this remote server.');
     }
 
     public function testAnotherUserCannotUpdateTheServer(): void

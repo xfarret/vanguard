@@ -40,9 +40,9 @@ final readonly class NotificationStreamSender
         private HttpClientInterface $client,
         private UrlHelper $urlHelper,
         private Packages $packages,
-        #[Autowire(env: 'APP_NAME')]
+        #[Autowire('%env(APP_NAME)%')]
         private string $appName,
-        #[Autowire(env: 'TELEGRAM_BOT_TOKEN')]
+        #[Autowire('%env(TELEGRAM_BOT_TOKEN)%')]
         private string $telegramBotToken,
     ) {
     }
@@ -176,7 +176,7 @@ final readonly class NotificationStreamSender
 
     private static function isSuccessful(BackupTaskLog $log): bool
     {
-        return $log->getSuccessfulAt() instanceof \DateTimeImmutable;
+        return null !== $log->getSuccessfulAt();
     }
 
     private static function resultSentence(BackupTaskLog $log): string

@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Authorization\OAuth2ScopeVoter;
  */
 final class ApiAccessDeniedHandler implements AccessDeniedHandlerInterface
 {
-    public function handle(Request $request, AccessDeniedException $accessDeniedException): \Symfony\Component\HttpFoundation\JsonResponse
+    public function handle(Request $request, AccessDeniedException $accessDeniedException): Response
     {
         $abilities = [];
         foreach ($accessDeniedException->getAttributes() as $attribute) {

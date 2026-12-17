@@ -14,7 +14,7 @@ final class ApiDate
      */
     public static function iso(?\DateTimeInterface $date): ?string
     {
-        return $date instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z') : null;
+        return null !== $date ? \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z') : null;
     }
 
     /**

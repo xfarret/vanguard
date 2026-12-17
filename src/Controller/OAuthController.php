@@ -28,7 +28,7 @@ final class OAuthController extends AbstractController
     }
 
     #[Route('', name: 'oauth_redirect', methods: ['GET'])]
-    public function redirectToProvider(string $provider): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function redirectToProvider(string $provider): Response
     {
         return $this->providers->redirect($provider);
     }
@@ -37,7 +37,7 @@ final class OAuthController extends AbstractController
      * Un utilisateur connecté lie un compte à son profil.
      */
     #[Route('/callback', name: 'oauth_callback', methods: ['GET'])]
-    public function callback(string $provider, #[CurrentUser] ?User $user, OAuthAccounts $accounts, LoggerInterface $logger): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function callback(string $provider, #[CurrentUser] ?User $user, OAuthAccounts $accounts, LoggerInterface $logger): Response
     {
         if (!$user instanceof User) {
             throw new NotFoundHttpException();

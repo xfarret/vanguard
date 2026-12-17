@@ -43,7 +43,7 @@ final class FakeOAuthClient implements OAuth2ClientInterface
      */
     public function getAccessToken(array $options = []): AccessToken
     {
-        if (!$this->owner instanceof \League\OAuth2\Client\Provider\ResourceOwnerInterface) {
+        if (null === $this->owner) {
             throw new InvalidStateException('Invalid state');
         }
 

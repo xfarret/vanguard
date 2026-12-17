@@ -32,7 +32,7 @@ final readonly class UpcomingBackupTasks
         $upcoming = [];
         foreach ($this->tasks->findBy(['user' => $user, 'pausedAt' => null], ['id' => 'ASC']) as $task) {
             $nextRun = $this->schedule->nextRunAfter($task, $now)?->setTimezone($timezone);
-            if ($nextRun instanceof \DateTimeImmutable) {
+            if (null !== $nextRun) {
                 $upcoming[] = ['task' => $task, 'nextRun' => $nextRun];
             }
         }

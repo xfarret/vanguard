@@ -28,15 +28,15 @@ final readonly class SanctumTokenHandler implements AccessTokenHandlerInterface
     public function getUserBadgeFrom(#[\SensitiveParameter] string $accessToken): UserBadge
     {
         $token = $this->tokens->findByPlainTextToken($accessToken);
-        $user = $token instanceof \App\Entity\PersonalAccessToken ? $this->tokens->owner($token) : null;
+        $user = null !== $token ? $this->tokens->owner($token) : null;
         $now = $this->clock->now();
-        if (!$token instanceof \App\Entity\PersonalAccessToken || !$user instanceof \App\Entity\User || ($token->getExpiresAt() ?? $now) < $now) {
+        if (null === $token || null === $user || ($token->getExpiresAt() ?? $now) < $now) {
             throw new BadCredentialsException('Invalid credentials.');
         }
 
         $token->setLastUsedAt($now);
         $this->entityManager->flush();
 
-        return new UserBadge($user->getUserIdentifier(), static fn (): \App\Entity\User => $user, ['scope' => TokenAbilities::scopes($token->getAbilities())]);
+        return new UserBadge($user->getUserIdentifier(), static fn () => $user, ['scope' => TokenAbilities::scopes($token->getAbilities())]);
     }
 }

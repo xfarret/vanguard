@@ -31,7 +31,7 @@ final class DeleteRemoteServerForm extends AbstractController
     public RemoteServer $server;
 
     #[LiveAction]
-    public function delete(EntityManagerInterface $entityManager, MessageBusInterface $bus, ClockInterface $clock, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function delete(EntityManagerInterface $entityManager, MessageBusInterface $bus, ClockInterface $clock, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->server);
 

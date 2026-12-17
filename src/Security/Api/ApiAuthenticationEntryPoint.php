@@ -16,12 +16,12 @@ use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface
  */
 final class ApiAuthenticationEntryPoint implements AuthenticationEntryPointInterface, AuthenticationFailureHandlerInterface
 {
-    public function start(Request $request, ?AuthenticationException $authException = null): \Symfony\Component\HttpFoundation\JsonResponse
+    public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
         return self::unauthenticated();
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): \Symfony\Component\HttpFoundation\JsonResponse
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         return self::unauthenticated();
     }

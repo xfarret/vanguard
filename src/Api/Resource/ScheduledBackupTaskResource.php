@@ -16,7 +16,7 @@ use App\Api\State\ScheduledBackupTaskProvider;
 #[ApiResource(
     shortName: 'ScheduledBackupTask',
     // Avant /backup-tasks/{id}, qui correspondrait aussi.
-    operations: [new GetCollection(uriTemplate: '/backup-tasks/upcoming', paginationEnabled: false, routePriority: 1)],
+    operations: [new GetCollection(uriTemplate: '/backup-tasks/upcoming', routePriority: 1, paginationEnabled: false)],
     provider: ScheduledBackupTaskProvider::class,
 )]
 final readonly class ScheduledBackupTaskResource

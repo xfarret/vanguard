@@ -23,10 +23,10 @@ final class ConnectionCheckerIntegrationTest extends TestCase
         DockerServices::skipUnlessAvailable($this);
     }
 
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testTheBackupTargetIsReachable(): void
     {
         $this->checker()->checkServer(DockerServices::target());
+        $this->addToAssertionCount(1);
     }
 
     public function testAClosedPortIsUnreachable(): void
@@ -35,10 +35,10 @@ final class ConnectionCheckerIntegrationTest extends TestCase
         $this->checker()->checkServer(new ServerSettings(DockerServices::HOST, 1, 'vanguard'));
     }
 
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testGarageIsReachable(): void
     {
         $this->checker()->checkDestination(DockerServices::garage());
+        $this->addToAssertionCount(1);
     }
 
     public function testGarageRefusesAWrongKey(): void
@@ -46,7 +46,7 @@ final class ConnectionCheckerIntegrationTest extends TestCase
         $garage = DockerServices::garage();
 
         $this->expectException(DestinationException::class);
-        $this->expectExceptionMessageIsOrContains('Failed to list buckets');
+        $this->expectExceptionMessage('Failed to list buckets');
         $this->checker()->checkDestination(new DestinationSettings(
             type: $garage->type,
             label: $garage->label,
@@ -59,10 +59,10 @@ final class ConnectionCheckerIntegrationTest extends TestCase
         ));
     }
 
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testTheSftpDestinationIsWritable(): void
     {
         $this->checker()->checkDestination(DockerServices::sftp());
+        $this->addToAssertionCount(1);
     }
 
     private function checker(): ConnectionChecker

@@ -73,8 +73,8 @@ final readonly class Breadcrumbs
     {
         $request = $this->requestStack->getMainRequest();
         $route = $request?->attributes->getString('_route');
-        if (!$request instanceof \Symfony\Component\HttpFoundation\Request || 'overview' === $route) {
-            return $request instanceof \Symfony\Component\HttpFoundation\Request ? [$this->overview()] : [];
+        if (null === $request || 'overview' === $route) {
+            return null === $request ? [] : [$this->overview()];
         }
 
         $trail = [];
