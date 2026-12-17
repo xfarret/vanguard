@@ -45,7 +45,7 @@ class BackupDestinationController extends Controller
         $validated = $this->validateBackupDestination($request);
         $backupDestination = BackupDestination::create($validated + ['user_id' => $user->getAttribute('id')]);
 
-        return (new BackupDestinationResource($backupDestination))
+        return new BackupDestinationResource($backupDestination)
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }

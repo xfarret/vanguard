@@ -113,17 +113,17 @@ abstract class Backup
                 $client = $backupDestination->getS3Client();
                 $bucketName = $backupDestination->getAttribute('s3_bucket_name');
 
-                return (new S3($client, $bucketName))->streamFiles($sftp, $remotePath, $fileName, $storagePath);
+                return new S3($client, $bucketName)->streamFiles($sftp, $remotePath, $fileName, $storagePath);
             case BackupConstants::DRIVER_LOCAL:
                 if ($storagePath === null) {
                     throw new RuntimeException('A store path is required for a local backup destination.');
                 }
 
-                return (new Local($sftp, $storagePath))->streamFiles($sftp, $remotePath, $fileName, $storagePath);
+                return new Local($sftp, $storagePath)->streamFiles($sftp, $remotePath, $fileName, $storagePath);
             case BackupConstants::DRIVER_SFTP:
                 $destinationSftp = $this->createSftpConnector()->connect($backupDestination);
 
-                return (new Sftp($destinationSftp, (string) $backupDestination->getAttribute('sftp_path')))
+                return new Sftp($destinationSftp, (string) $backupDestination->getAttribute('sftp_path'))
                     ->streamFiles($sftp, $remotePath, $fileName, $storagePath);
             default:
                 throw new RuntimeException('Unsupported destination driver: ' . $destinationDriver);

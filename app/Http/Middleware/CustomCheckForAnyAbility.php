@@ -102,12 +102,6 @@ class CustomCheckForAnyAbility extends SanctumCheckForAnyAbility
             return false;
         }
 
-        foreach ($abilities as $ability) {
-            if ($user->tokenCan($ability)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($abilities, fn (string $ability) => $user->tokenCan($ability));
     }
 }

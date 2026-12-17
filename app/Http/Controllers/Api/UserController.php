@@ -36,6 +36,6 @@ class UserController extends Controller
             return response()->json(['message' => 'The requested operation requires a valid authentication token.'], 401);
         }
 
-        return (new UserResource($user))->response();
+        return new UserResource($user)->response();
     }
 }

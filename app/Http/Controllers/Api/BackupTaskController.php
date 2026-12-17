@@ -72,7 +72,7 @@ class BackupTaskController extends Controller
 
         $backupTask = BackupTask::create($validated);
 
-        return (new BackupTaskResource($backupTask))
+        return new BackupTaskResource($backupTask)
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }

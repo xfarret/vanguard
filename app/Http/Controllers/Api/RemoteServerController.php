@@ -62,7 +62,7 @@ class RemoteServerController extends Controller
             'connectivity_status' => RemoteServer::STATUS_UNKNOWN,
         ]);
 
-        return (new RemoteServerResource($remoteServer))
+        return new RemoteServerResource($remoteServer)
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }

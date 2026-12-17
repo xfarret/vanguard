@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Config;
 test('backup jobs take their timeout from the configuration', function (string $jobClass): void {
     Config::set('backup.job_timeout', 7200);
 
-    expect((new $jobClass(1))->timeout)->toBe(7200);
+    expect(new $jobClass(1)->timeout)->toBe(7200);
 })->with([
     'database' => RunDatabaseBackupTaskJob::class,
     'files' => RunFileBackupTaskJob::class,

@@ -28,5 +28,5 @@ it('calls the sendTelegramNotification method', function (): void {
     $mock = Mockery::mock(BackupTask::class);
     $backup_task_log = BackupTaskLog::factory()->create();
     $mock->shouldReceive('sendTelegramNotification')->with($backup_task_log, 'TelegramID')->once();
-    (new SendTelegramNotificationJob($mock, $backup_task_log, 'TelegramID'))->handle();
+    new SendTelegramNotificationJob($mock, $backup_task_log, 'TelegramID')->handle();
 });

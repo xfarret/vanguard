@@ -55,7 +55,7 @@ class TagController extends Controller
 
         $tag = Tag::create($validated + ['user_id' => $user->getAttribute('id')]);
 
-        return (new TagResource($tag))
+        return new TagResource($tag)
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }

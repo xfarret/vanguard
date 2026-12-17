@@ -73,11 +73,11 @@ describe('connector', function (): void {
         $sftp->shouldReceive('login')->andReturn(true);
         $port = null;
 
-        (new SftpConnector(function (string $host, int $p) use ($sftp, &$port): SFTPInterface {
+        new SftpConnector(function (string $host, int $p) use ($sftp, &$port): SFTPInterface {
             $port = $p;
 
             return $sftp;
-        }))->connect($this->destination);
+        })->connect($this->destination);
 
         expect($port)->toBe(22);
     });
@@ -87,20 +87,20 @@ describe('connector', function (): void {
         $sftp->shouldReceive('login')->andReturn(false);
         $sftp->shouldReceive('getLastError')->andReturn('Permission denied');
 
-        (new SftpConnector(fn (): SFTPInterface => $sftp))->connect($this->destination);
+        new SftpConnector(fn (): SFTPInterface => $sftp)->connect($this->destination);
     })->throws(SFTPConnectionException::class, 'authorized_keys');
 
     it('throws when the server cannot be reached', function (): void {
         $sftp = Mockery::mock(SFTPInterface::class);
         $sftp->shouldReceive('login')->andThrow(new UnexpectedValueException('Cannot connect to backup.example.com:2222'));
 
-        (new SftpConnector(fn (): SFTPInterface => $sftp))->connect($this->destination);
+        new SftpConnector(fn (): SFTPInterface => $sftp)->connect($this->destination);
     })->throws(SFTPConnectionException::class, 'Cannot connect');
 
     it('refuses a destination that is not an SFTP one', function (): void {
         $s3 = BackupDestination::factory()->create();
 
-        (new SftpConnector(fn (): SFTPInterface => Mockery::mock(SFTPInterface::class)))->connect($s3);
+        new SftpConnector(fn (): SFTPInterface => Mockery::mock(SFTPInterface::class))->connect($s3);
     })->throws(SFTPConnectionException::class);
 });
 

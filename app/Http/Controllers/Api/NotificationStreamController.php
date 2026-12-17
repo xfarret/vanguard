@@ -63,7 +63,7 @@ class NotificationStreamController extends Controller
 
         $notificationStream = NotificationStream::create($validated);
 
-        return (new NotificationStreamResource($notificationStream))
+        return new NotificationStreamResource($notificationStream)
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }

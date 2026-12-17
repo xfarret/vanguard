@@ -153,7 +153,7 @@ class AuditLogPage extends Component
         if ($handle === false) {
             return;
         }
-        fputcsv($handle, ['Action', 'User', 'Date']);
+        fputcsv($handle, ['Action', 'User', 'Date'], escape: '\\');
 
         foreach ($logs as $log) {
             $user = Auth::user();
@@ -162,7 +162,7 @@ class AuditLogPage extends Component
                 $log->message,
                 $log->user_name,
                 Carbon::parse($log->created_at)->timezone($timezone)->toDateTimeString(),
-            ]);
+            ], escape: '\\');
         }
 
         fclose($handle);
