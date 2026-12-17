@@ -56,6 +56,12 @@ final class ProfileController extends AbstractController
         return $this->render('profile/sessions.html.twig');
     }
 
+    #[Route('/profile/quiet-mode', name: 'profile.quiet-mode', methods: ['GET'])]
+    public function quietMode(): Response
+    {
+        return $this->render('profile/quiet_mode.html.twig');
+    }
+
     #[Route('/profile/audit-logs', name: 'profile.audit-logs', methods: ['GET'])]
     public function auditLogs(): Response
     {

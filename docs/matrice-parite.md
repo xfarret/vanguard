@@ -137,7 +137,7 @@ Fichiers à réécrire, par étape du plan (un fichier qui couvre deux étapes e
 | [ ] | `Feature/Profile/HelpPageTest.php` | 2 | Interface (profil) | 7 | À réécrire |  |
 | [x] | `Feature/Profile/MFATest.php` | 11 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/TwoFactorTest` |
 | [x] | `Feature/Profile/ProfileTest.php` | 26 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/ProfileTest`. Les tests des méthodes privées (langue, options de pagination) vérifient le rendu |
-| [ ] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire |  |
+| [x] | `Feature/Profile/QuietModeTest.php` | 6 | Interface (profil) | 7 | À réécrire | `tests/Controller/Ui/Profile/QuietModeTest` |
 | [x] | `Feature/Profile/SessionTest.php` | 6 | Sécurité / Interface | 5, 7 | À réécrire | `tests/Controller/Ui/Profile/SessionsTest`. Le test du pilote de session « file » devient le test de l'avertissement, toujours affiché |
 | [ ] | `Feature/Profile/YearInReviewTest.php` | 3 | Interface | 7 | À réécrire | « Year in review » gardé |
 | [x] | `Feature/RemoteServers/Actions/CheckRemoteServerConnectionTest.php` | 3 | Contrôles de connexion | 2, 4 | À réécrire | `ConnectionCheckerTest`, `tests/Integration/Service/Connection/ConnectionCheckServiceTest` |
