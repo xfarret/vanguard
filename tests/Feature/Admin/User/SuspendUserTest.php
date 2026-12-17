@@ -31,6 +31,8 @@ test('A user can be suspended temporarily', function (): void {
 });
 
 test('A user can be suspended permanently', function (): void {
+    // suspended_at is compared to now(), to the second: the clock must not move during the test.
+    $this->freezeSecond();
     Config::set('auth.admin_email_addresses', ['admin@email.com']);
     $adminUser = User::factory()->create(['email' => 'admin@email.com']);
 

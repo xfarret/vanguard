@@ -273,7 +273,8 @@ it('returns zero tasks when no backup logs exist in the date range', function ()
 });
 
 it('generates a mobile api token', function (): void {
-
+    // mobile_at is compared to now(), to the second: the clock must not move during the test.
+    $this->freezeSecond();
     $user = User::factory()->create();
 
     $user->createMobileToken('Test Token');

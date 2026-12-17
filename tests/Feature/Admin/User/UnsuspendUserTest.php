@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Models\UserSuspension;
 
 test('A suspended user can be unsuspended', function (): void {
+    // lifted_at is compared to now(), to the second: the clock must not move during the test.
+    $this->freezeSecond();
     Config::set('auth.admin_email_addresses', ['admin@email.com']);
     $adminUser = User::factory()->create(['email' => 'admin@email.com']);
 
