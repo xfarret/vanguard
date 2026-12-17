@@ -4,6 +4,7 @@ import { Controller } from '@hotwired/stimulus';
  * Fenêtre modale (composant x-modal de Laravel). Elle s'ouvre avec l'événement
  * « open-modal » dont le détail est son nom, comme $dispatch('open-modal', 'nom') :
  * voir le contrôleur modal-trigger. Échap, le fond et le bouton de fermeture la ferment.
+ * Un composant Live envoie le nom dans un objet : dispatchBrowserEvent('close-modal', {name}).
  */
 export default class extends Controller {
     static values = { name: String, show: Boolean };
@@ -15,13 +16,13 @@ export default class extends Controller {
     }
 
     openFromEvent(event) {
-        if (event.detail === this.nameValue) {
+        if (this.isNamed(event)) {
             this.open();
         }
     }
 
     closeFromEvent(event) {
-        if (event.detail === this.nameValue) {
+        if (this.isNamed(event)) {
             this.close();
         }
     }
@@ -38,6 +39,10 @@ export default class extends Controller {
         }
         this.element.classList.add('hidden');
         document.body.classList.remove('overflow-y-hidden');
+    }
+
+    isNamed(event) {
+        return event.detail === this.nameValue || event.detail?.name === this.nameValue;
     }
 
     disconnect() {

@@ -25,9 +25,11 @@ final readonly class LiveUpdatesExtension
     /**
      * Un hub sur un autre domaine que l'application ne peut pas recevoir le cookie : la page
      * s'affiche sans mises à jour en direct.
+     *
+     * @param string|list<string> $topics
      */
     #[AsTwigFunction('mercure_authorize')]
-    public function authorize(string $topic): void
+    public function authorize(string|array $topics): void
     {
         $request = $this->requestStack->getMainRequest();
         if (null === $request) {
@@ -35,9 +37,9 @@ final readonly class LiveUpdatesExtension
         }
 
         try {
-            $this->authorization->setCookie($request, [$topic]);
+            $this->authorization->setCookie($request, (array) $topics);
         } catch (\RuntimeException $exception) {
-            $this->logger->warning('Unable to authorize the Mercure subscription to {topic}: {error}', ['topic' => $topic, 'error' => $exception->getMessage()]);
+            $this->logger->warning('Unable to authorize the Mercure subscription to {topic}: {error}', ['topic' => implode(', ', (array) $topics), 'error' => $exception->getMessage()]);
         }
     }
 }

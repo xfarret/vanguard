@@ -1,0 +1,21 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'Backup Tasks'|trans }}{% endblock %}
+{% block header %}{{ 'Backup Tasks'|trans }}{% endblock %}
+
+{% block action %}
+    {% if hasTasks %}
+        <div class="flex space-x-2">
+            <twig:SecondaryButton type="button" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="copy-backup-task" title="{{ 'Copy Backup Task'|trans }}">
+                {{ ux_icon('hugeicons:clipboard', {class: 'h-5 w-5'}) }}<span class="sr-only">{{ 'Copy Backup Task'|trans }}</span>
+            </twig:SecondaryButton>
+            <a href="{{ path('backup-tasks.create') }}"><twig:PrimaryButton centered>{{ 'Add Backup Task'|trans }}</twig:PrimaryButton></a>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <twig:BackupTasks:TaskTable />
+    {% if hasTasks %}<twig:BackupTasks:HistoryTable />{% endif %}
+    <twig:BackupTasks:CopyTaskModal />
+{% endblock %}

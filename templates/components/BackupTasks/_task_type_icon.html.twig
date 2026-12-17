@@ -1,0 +1,8 @@
+<div class="flex-shrink-0">
+    <div class="group relative" title="{{ (task.type == 'files' ? 'Files Task' : 'Database Task')|trans }}">
+        <div class="{{ task.type == 'files' ? 'from-purple-300 to-purple-400 dark:from-purple-600 dark:to-purple-700' : 'from-cyan-300 to-cyan-400 dark:from-cyan-600 dark:to-cyan-700' }} absolute inset-0 rotate-3 transform rounded-lg bg-gradient-to-br transition-all duration-300 group-hover:rotate-6 group-hover:scale-105"></div>
+        <div class="relative rounded-lg bg-white p-2 shadow-sm transition-all duration-300 group-hover:shadow-md dark:bg-gray-800">
+            {{ ux_icon(task.type == 'files' ? 'hugeicons:file-01' : 'hugeicons:database', {class: task.type == 'files' ? 'h-5 w-5 text-purple-600 dark:text-purple-400' : 'h-5 w-5 text-cyan-600 dark:text-cyan-400'}) }}
+        </div>
+    </div>
+</div>

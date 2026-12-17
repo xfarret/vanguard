@@ -1,0 +1,45 @@
+{% if blocker %}
+    <twig:SecondaryButton type="button" class="cursor-not-allowed bg-opacity-50 !p-2" disabled title="{{ blocker|trans }}">
+        <span class="sr-only">{{ blocker|trans }}</span>{{ ux_icon(task.status == 'running' ? 'hugeicons:stop' : 'hugeicons:play', {class: 'h-4 w-4'}) }}
+    </twig:SecondaryButton>
+{% else %}
+    <twig:SecondaryButton type="button" class="!p-2" title="{{ 'Click to run this task'|trans }}" data-action="live#action" data-live-action-param="run">
+        <span class="sr-only">{{ 'Run Task'|trans }}</span>{{ ux_icon('hugeicons:play', {class: 'h-4 w-4'}) }}
+    </twig:SecondaryButton>
+{% endif %}
+{% if task.paused %}
+    <twig:DangerButton type="button" class="!p-2" title="{{ 'Click to enable this task'|trans }}" data-action="live#action" data-live-action-param="togglePause">
+        <span class="sr-only">{{ 'Task Paused'|trans }}</span>{{ ux_icon('hugeicons:four-finger-03', {class: 'h-4 w-4'}) }}
+    </twig:DangerButton>
+{% elseif task.status == 'running' %}
+    <twig:SecondaryButton type="button" class="cursor-not-allowed bg-gray-50 !p-2" disabled title="{{ 'Pause this task'|trans }}">
+        <span class="sr-only">{{ 'Task Not Paused'|trans }}</span>{{ ux_icon('hugeicons:four-finger-03', {class: 'h-4 w-4'}) }}
+    </twig:SecondaryButton>
+{% else %}
+    <twig:SecondaryButton type="button" class="!p-2" title="{{ 'Click to disable this task'|trans }}" data-action="live#action" data-live-action-param="togglePause">
+        <span class="sr-only">{{ 'Task Not Paused'|trans }}</span>{{ ux_icon('hugeicons:four-finger-03', {class: 'h-4 w-4'}) }}
+    </twig:SecondaryButton>
+{% endif %}
+{% if withFavourite %}
+    {% if task.favouritedAt %}
+        <twig:PrimaryButton type="button" class="bg-amber-50 !p-2" title="{{ 'Click to unpin this task'|trans }}" data-action="live#action" data-live-action-param="toggleFavourite">
+            <span class="sr-only">{{ 'Task Unpinned'|trans }}</span>{{ ux_icon('hugeicons:pin-off', {class: 'h-4 w-4'}) }}
+        </twig:PrimaryButton>
+    {% else %}
+        <twig:SecondaryButton type="button" class="!p-2" title="{{ 'Click to pin this task'|trans }}" data-action="live#action" data-live-action-param="toggleFavourite">
+            <span class="sr-only">{{ 'Task Pinned'|trans }}</span>{{ ux_icon('hugeicons:pin', {class: 'h-4 w-4'}) }}
+        </twig:SecondaryButton>
+    {% endif %}
+{% endif %}
+{% set item = 'flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-600' %}
+<twig:Dropdown width="w-48" contentClasses="bg-white py-1 dark:bg-gray-700">
+    <twig:block name="trigger">
+        <twig:SecondaryButton type="button" class="!p-2">{{ ux_icon('hugeicons:more-vertical-circle-01', {class: 'h-4 w-4'}) }}<span class="sr-only">{{ 'More Actions'|trans }}</span></twig:SecondaryButton>
+    </twig:block>
+    <twig:block name="content">
+        <button type="button" class="{{ item }}" {{ latestLog is null ? 'disabled' }} data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="backup-task-{{ task.id }}">{{ ux_icon('hugeicons:license', {class: 'mr-2 h-4 w-4'}) }}{{ 'View Log'|trans }}</button>
+        <button type="button" class="{{ item }}" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="view-scripts-{{ task.id }}">{{ ux_icon('hugeicons:computer', {class: 'mr-2 h-4 w-4'}) }}{{ 'View Scripts'|trans }}</button>
+        <button type="button" class="{{ item }}" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="webhook-modal-{{ task.id }}">{{ ux_icon('hugeicons:link-03', {class: 'mr-2 h-4 w-4'}) }}{{ 'Webhook URL'|trans }}</button>
+        <a href="{{ path('backup-tasks.edit', {backupTask: task.id}) }}" class="{{ item }}">{{ ux_icon('hugeicons:task-edit-01', {class: 'mr-2 h-4 w-4'}) }}{{ 'Edit Task'|trans }}</a>
+    </twig:block>
+</twig:Dropdown>

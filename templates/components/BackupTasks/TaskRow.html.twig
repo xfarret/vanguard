@@ -1,0 +1,198 @@
+{% set statusTopic = '/backup-tasks/' ~ task.id %}
+{% set logsTopic = '/backup-tasks/' ~ task.id ~ '/logs' %}
+{% set logTopic = '/backup-tasks/' ~ task.id ~ '/log' %}
+{% do mercure_authorize([statusTopic, logsTopic, logTopic]) %}
+{% set tags = this.tags %}
+{% set streams = task.notificationStreams %}
+{% set latestLog = this.latestLog %}
+{% set blocker = this.runBlocker %}
+{% set destination = task.backupDestination.label ~ ' (' ~ (task.backupDestination.typeLabel ?? '')|trans ~ ')' %}
+{% set lastRun = task_last_run(task) ?? 'Never'|trans %}
+<div {{ attributes.defaults(stimulus_controller('live-refresh', {url: mercure([statusTopic, logsTopic]), action: 'statusChanged'})) }}>
+    <div class="mb-4 rounded-lg bg-white shadow-sm transition-all duration-300 dark:bg-gray-800">
+        <div class="space-y-4 p-4">
+            <div class="md:hidden">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        {{ include('components/BackupTasks/_task_type_icon.html.twig') }}
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ task.label }}</h3>
+                            <div class="flex space-x-2">{{ include('components/BackupTasks/_task_badges.html.twig') }}</div>
+                        </div>
+                    </div>
+                    <div class="text-sm font-medium">{{ include('components/BackupTasks/_task_status.html.twig') }}</div>
+                </div>
+                <div class="my-3" data-controller="toggle">
+                    <button type="button" class="text-sm text-gray-600 hover:text-gray-900 focus:outline-none dark:text-gray-400 dark:hover:text-gray-100" data-action="toggle#toggle">
+                        {{ 'Details'|trans }} {{ ux_icon('hugeicons:arrow-down-01', {class: 'inline h-4 w-4 text-gray-900 dark:text-gray-50'}) }}
+                    </button>
+                    <div class="mt-2 hidden space-y-2 text-sm" data-toggle-target="content">
+                        <p class="text-gray-600 dark:text-gray-300"><span class="font-medium">{{ 'Server'|trans }}:</span> {{ task.remoteServer.label ?? '' }}</p>
+                        <p class="text-gray-500 dark:text-gray-400"><span class="font-medium">{{ 'Destination'|trans }}:</span> {{ destination }}</p>
+                        <p class="text-gray-500 dark:text-gray-400"><span class="font-medium">{{ 'Scheduled'|trans }}:</span> {{ include('components/BackupTasks/_task_schedule.html.twig') }}</p>
+                        <p class="text-gray-500 dark:text-gray-400"><span class="font-medium">{{ 'Last ran'|trans }}:</span> {{ lastRun }}</p>
+                    </div>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center space-x-2">
+                    {{ include('components/BackupTasks/_task_buttons.html.twig', {withFavourite: false}) }}
+                </div>
+            </div>
+            <div class="hidden grid-cols-12 items-center gap-4 md:grid">
+                <div class="col-span-3 flex items-center space-x-3">
+                    {{ include('components/BackupTasks/_task_type_icon.html.twig') }}
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ task.label }}</h3>
+                        <div class="ms-1.5 mt-1.5 flex space-x-2">{{ include('components/BackupTasks/_task_badges.html.twig') }}</div>
+                    </div>
+                </div>
+                <div class="col-span-3 text-sm">
+                    <p class="text-gray-600 dark:text-gray-300">{{ task.remoteServer.label ?? '' }}</p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ destination }}</p>
+                </div>
+                <div class="col-span-2 text-sm font-medium">{{ include('components/BackupTasks/_task_status.html.twig') }}</div>
+                <div class="col-span-2 text-xs text-gray-500 dark:text-gray-400">
+                    <p><span class="font-medium text-gray-700 dark:text-gray-300">{{ 'Scheduled'|trans }}:</span> {{ include('components/BackupTasks/_task_schedule.html.twig') }}</p>
+                    <p class="mt-1"><span class="font-medium text-gray-700 dark:text-gray-300">{{ 'Last ran'|trans }}:</span> {{ lastRun }}</p>
+                </div>
+                <div class="col-span-2 flex items-center justify-end space-x-2">
+                    {{ include('components/BackupTasks/_task_buttons.html.twig', {withFavourite: true}) }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% set logTitle = 'Viewing latest log for ":label".'|trans({':label': task.label}) %}
+    <twig:Modal :name="'backup-task-' ~ task.id" :title="logTitle" :description="'Viewing a Backup Task log.'|trans" icon="hugeicons:license">
+        <div class="my-5" data-controller="log-stream" data-log-stream-url-value="{{ mercure(logTopic) }}">
+            <textarea readonly rows="16" wrap="soft" data-log-stream-target="output" class="pre mt-2 block w-full rounded-[0.55rem] border-gray-900/20 bg-gray-50 p-4 font-mono text-sm text-gray-800 shadow-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">{{ latestLog.output ?? 'No log output available.'|trans }}</textarea>
+            <div class="{{ task.status == 'running' ? '' : 'hidden' }} mt-2 flex items-center text-sm text-gray-600 dark:text-gray-400" data-log-stream-target="streaming">
+                {{ ux_icon('hugeicons:refresh', {class: 'mr-2 h-4 w-4 animate-spin'}) }}{{ 'Streaming live log data...'|trans }}
+            </div>
+        </div>
+        <div class="mt-6"><twig:SecondaryButton type="button" centered data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton></div>
+    </twig:Modal>
+
+    {% set webhookUrl = url('webhooks.backup-tasks.run', {backupTask: task.id, token: task.webhookToken}) %}
+    {% set curl = 'curl -X POST "' ~ webhookUrl ~ "\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Accept: application/json\"" %}
+    {% set copyButton %}
+        <span data-clipboard-target="idle" aria-hidden="true">{{ ux_icon('hugeicons:task-01', {class: 'h-5 w-5'}) }}</span>
+        <span data-clipboard-target="copied" class="hidden" aria-hidden="true">{{ ux_icon('hugeicons:task-done-02', {class: 'h-5 w-5'}) }}</span>
+    {% endset %}
+    {% set webhookTitle = 'Webhook URL for ":label"'|trans({':label': task.label}) %}
+    <twig:Modal :name="'webhook-modal-' ~ task.id" :title="webhookTitle" :description="'View and manage your webhook URL for this backup task.'|trans" icon="hugeicons:link-03">
+        <div class="my-5">
+            <label for="webhook_url_{{ task.id }}" class="mb-1 block text-sm font-medium text-gray-900/80 dark:text-gray-300">{{ 'Webhook URL'|trans }}</label>
+            <div class="relative mt-1" data-controller="clipboard" data-clipboard-text-value="{{ webhookUrl }}">
+                <input id="webhook_url_{{ task.id }}" type="text" readonly value="{{ webhookUrl }}" class="mt-1 block h-12 w-full rounded-[0.55rem] border-gray-900/20 bg-[#FDFDFD] pr-10 shadow-none dark:border-gray-700 dark:bg-gray-700/40 dark:text-gray-50">
+                <button type="button" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300" title="{{ 'Copy to clipboard'|trans }}" data-action="clipboard#copy">{{ copyButton }}</button>
+            </div>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ 'This URL can be used to trigger a run of your backup task via a POST request.'|trans }}</p>
+            <div class="mt-6 space-y-5">
+                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ 'How to use this webhook'|trans }}</h3>
+                <div class="rounded-md bg-gray-100 p-4 dark:bg-gray-700/50">
+                    <h4 class="mb-3 text-xs font-medium text-gray-700 dark:text-gray-300">{{ 'Example cURL command'|trans }}</h4>
+                    <div class="relative mt-1" data-controller="clipboard">
+                        <pre class="overflow-x-auto rounded bg-white p-2 text-xs dark:bg-gray-800 dark:text-gray-300"><code data-clipboard-target="source">{{ curl }}</code></pre>
+                        <button type="button" class="absolute right-3 top-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300" title="{{ 'Copy to clipboard'|trans }}" data-action="clipboard#copy">{{ copyButton }}</button>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-center text-xs text-blue-600 dark:text-blue-400">
+                    {{ ux_icon('hugeicons:book-open-02', {class: 'mr-1.5 h-4 w-4'}) }}
+                    <a href="https://docs.vanguardbackup.com/backup-tasks#automated-triggering-via-webhook" class="hover:underline" target="_blank" rel="noopener noreferrer">{{ 'Read more about this webhook in our docs'|trans }}</a>
+                </div>
+            </div>
+            <div class="mt-6 flex items-start p-3">
+                {{ ux_icon('hugeicons:clock-01', {class: 'mr-3 mt-0.5 h-5 w-5 flex-shrink-0 text-gray-500 dark:text-gray-400'}) }}
+                <div class="flex flex-col">
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ 'Webhook Usage'|trans }}</span>
+                    <span class="text-sm text-gray-600 dark:text-gray-400">
+                        {% if task.runWebhookLastUsedAt %}
+                            {{ 'Last triggered:'|trans }} <time datetime="{{ task.runWebhookLastUsedAt|date('c') }}">{{ task.runWebhookLastUsedAt|date('M j, Y \\a\\t g:i a', app.user.timezone) }}</time>
+                        {% else %}
+                            {{ 'This webhook has never been triggered.'|trans }}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            <twig:Notice type="warning" :text="'Please be careful with your webhook URL. It allows for the Backup Task to be ran when a successful request is made to it.'|trans" class="mt-6" />
+        </div>
+        <div class="flex space-x-5">
+            <div class="w-4/6"><twig:SecondaryButton type="button" centered class="w-full" data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton></div>
+            <div class="w-2/6">
+                <twig:DangerButton type="button" centered class="w-full" data-action="live#action" data-live-action-param="regenerateWebhookToken" action="regenerateWebhookToken" loadingText="Regenerating...">
+                    {{ ux_icon('hugeicons:arrow-reload-horizontal', {class: 'mr-2 h-4 w-4'}) }}{{ 'Regenerate'|trans }}
+                </twig:DangerButton>
+            </div>
+        </div>
+    </twig:Modal>
+
+    <twig:Modal :name="'view-scripts-' ~ task.id" :title="'Scripts for :task'|trans({':task': task.label})" :description="'View scripts associated with this backup task.'|trans" icon="hugeicons:computer">
+        <div class="max-h-96 space-y-4 overflow-y-auto">
+            {% for script in task.scripts %}
+                <div class="overflow-hidden rounded-lg bg-gray-100 shadow-sm dark:bg-gray-700">
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <h3 class="flex items-center space-x-2 text-sm font-medium text-gray-900 dark:text-gray-100"><span>{{ script.label }}</span></h3>
+                        <span class="{{ script.type == 'prescript' ? 'bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100' : 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' }} inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{{ (script.type == 'prescript' ? 'Pre-backup' : 'Post-backup')|trans }}</span>
+                    </div>
+                    <div class="border-t border-gray-200 px-4 py-3 dark:border-gray-600">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ 'Created'|trans }}: {{ script.createdAt ? script.createdAt|user_date('MMMM d, y') }}</span>
+                            {% if script.successfulAt %}
+                                <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-green-500"></div>{{ 'Success'|trans }}</span>
+                            {% elseif script.output is empty %}
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300"><div class="mr-1.5 h-2 w-2 rounded-full bg-gray-500"></div>{{ 'Not Run'|trans }}</span>
+                            {% else %}
+                                <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-800 dark:text-red-100"><div class="mr-1.5 h-2 w-2 rounded-full bg-red-500"></div>{{ 'Failed'|trans }}</span>
+                            {% endif %}
+                        </div>
+                        <details class="mt-2">
+                            <summary class="inline-flex cursor-pointer items-center rounded-md bg-white px-2.5 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:hover:bg-gray-700">{{ ux_icon('hugeicons:command-line', {class: 'mr-1 h-3 w-3'}) }}{{ 'View Output'|trans }}</summary>
+                            <div class="mt-2 overflow-hidden bg-gray-900 shadow sm:rounded-lg">
+                                <div class="p-4">
+                                    {% if script.output is empty %}
+                                        <p class="text-sm text-gray-400">{{ 'No output available.'|trans }}</p>
+                                    {% else %}
+                                        <pre class="overflow-x-auto whitespace-pre-wrap break-words font-mono text-sm text-gray-300">{{ script.output }}</pre>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            {% else %}
+                <div class="py-8 text-center text-gray-500 dark:text-gray-400">{{ 'No scripts attached to this backup task.'|trans }}</div>
+            {% endfor %}
+        </div>
+        <div class="mt-6 flex justify-between space-x-3">
+            <twig:SecondaryButton type="button" class="w-full justify-center" data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton>
+            <a href="{{ path('scripts.create') }}" class="inline-flex w-full items-center justify-center rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">{{ ux_icon('hugeicons:plus-sign-circle', {class: 'mr-2 h-4 w-4'}) }}{{ 'Create Script'|trans }}</a>
+        </div>
+    </twig:Modal>
+
+    <twig:Modal :name="'view-tags-' ~ task.id" :title="'Tags for :task'|trans({':task': task.label})" :description="'View tags associated with this backup task.'|trans" icon="hugeicons:tags">
+        <div class="max-h-96 space-y-4 overflow-y-auto">
+            {% for tag in tags %}
+                <div class="flex items-center justify-between rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
+                    <div class="flex items-center"><div class="mr-2 h-4 w-4 shrink-0 rounded" style="background-color: {{ tag.colour }};"></div><span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ tag.label }}</span></div>
+                </div>
+            {% else %}
+                <div class="py-8 text-center text-gray-500 dark:text-gray-400">{{ 'No tags assigned to this backup task.'|trans }}</div>
+            {% endfor %}
+        </div>
+        <div class="mt-6"><twig:SecondaryButton type="button" class="w-full justify-center" data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton></div>
+    </twig:Modal>
+
+    <twig:Modal :name="'view-notification-streams-' ~ task.id" :title="'Notification Streams for :task'|trans({':task': task.label})" :description="'View notification streams associated with this backup task.'|trans" icon="hugeicons:notification-02">
+        <div class="max-h-96 space-y-4 overflow-y-auto">
+            {% for stream in streams %}
+                <div class="flex items-center justify-between rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
+                    <span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ stream.label }}</span>
+                    <span class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-800 dark:text-blue-100">{{ stream.type }}</span>
+                </div>
+            {% else %}
+                <div class="py-8 text-center text-gray-500 dark:text-gray-400">{{ 'No notification streams assigned to this backup task.'|trans }}</div>
+            {% endfor %}
+        </div>
+        <div class="mt-6"><twig:SecondaryButton type="button" class="w-full justify-center" data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton></div>
+    </twig:Modal>
+</div>

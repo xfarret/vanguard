@@ -8,6 +8,7 @@ use App\Api\Resource\UserDates;
 use App\Entity\BackupTask;
 use App\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
+use Twig\Attribute\AsTwigFilter;
 use Twig\Attribute\AsTwigFunction;
 
 /**
@@ -39,5 +40,16 @@ final readonly class BackupExtension
         }
 
         return UserDates::format($lastRun, $user, 'd MMMM y HH:mm');
+    }
+
+    /**
+     * Date dans la langue et le fuseau de l'utilisateur (isoFormat() de Carbon), motif ICU.
+     */
+    #[AsTwigFilter('user_date')]
+    public function userDate(\DateTimeInterface $date, string $pattern): string
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User ? UserDates::format($date, $user, $pattern) : $date->format(\DATE_ATOM);
     }
 }

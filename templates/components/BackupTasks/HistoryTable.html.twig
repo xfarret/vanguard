@@ -1,0 +1,92 @@
+{% set page = this.page %}
+{% set hasLogs = this.hasLogs %}
+<div {{ attributes }}>
+    {% if page.items is not empty %}
+        <div>
+            <twig:Table:Wrapper :title="'Previously Executed Backup Tasks'|trans" :description="'View your log of previously executed backup tasks.'|trans">
+                <twig:block name="icon">{{ ux_icon('hugeicons:work-history', {class: 'h-6 w-6 text-primary-600 dark:text-primary-400'}) }}</twig:block>
+                <twig:Table:Header>
+                    <div class="col-span-2">{{ 'Label'|trans }}</div>
+                    <div class="col-span-2">{{ 'Backup Type'|trans }}</div>
+                    <div class="col-span-2">{{ 'Backup Destination'|trans }}</div>
+                    <div class="col-span-2">{{ 'Result'|trans }}</div>
+                    <div class="col-span-2">{{ 'Date'|trans }}</div>
+                    <div class="col-span-2">{{ 'Actions'|trans }}</div>
+                </twig:Table:Header>
+                <twig:Table:Body>
+                    {% for log in page.items %}
+                        {% set task = log.backupTask %}
+                        {% set date = log.createdAt ? log.createdAt|date('d M Y H:i', app.user.timezone) : 'Never'|trans %}
+                        <twig:Table:Row>
+                            <div class="col-span-12 flex flex-col sm:col-span-2 sm:flex-row sm:items-center">
+                                <p class="font-medium text-gray-900 dark:text-gray-100">{{ task.label }}</p>
+                                <p class="mt-1 text-xs text-gray-500 sm:hidden dark:text-gray-400">{{ date }}</p>
+                            </div>
+                            <div class="col-span-12 mt-2 sm:col-span-2 sm:mt-0">
+                                <span class="{{ task.type == 'files' ? 'bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100' : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-800 dark:text-cyan-100' }} inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                    {{ ux_icon(task.type == 'files' ? 'hugeicons:file-01' : 'hugeicons:database', {class: 'mr-1 h-4 w-4'}) }}{{ task.type|capitalize }}
+                                </span>
+                            </div>
+                            <div class="col-span-12 mt-2 sm:col-span-2 sm:mt-0">
+                                <p class="text-gray-600 dark:text-gray-300">{{ task.backupDestination.label }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">({{ (task.backupDestination.typeLabel ?? '')|trans }})</p>
+                            </div>
+                            <div class="col-span-12 mt-2 sm:col-span-2 sm:mt-0">
+                                {% if log.successfulAt %}
+                                    <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100">{{ ux_icon('hugeicons:checkmark-circle-02', {class: 'mr-1 h-4 w-4'}) }}{{ 'Finished'|trans }}</span>
+                                {% else %}
+                                    <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-800 dark:text-red-100">{{ ux_icon('hugeicons:cancel-circle', {class: 'mr-1 h-4 w-4'}) }}{{ 'Failed'|trans }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="col-span-12 mt-2 hidden sm:col-span-2 sm:mt-0 sm:block"><p class="text-gray-600 dark:text-gray-300">{{ date }}</p></div>
+                            <div class="col-span-12 mt-4 flex justify-start space-x-2 sm:col-span-2 sm:mt-0 sm:justify-center">
+                                <twig:SecondaryButton type="button" iconOnly title="{{ 'Click to view this log'|trans }}" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="backup-task-historic-log-{{ log.id }}">
+                                    {{ ux_icon('hugeicons:license', {class: 'h-4 w-4'}) }}<span class="sr-only">{{ 'View Log'|trans }}</span>
+                                </twig:SecondaryButton>
+                                <twig:SecondaryButton type="button" iconOnly title="{{ 'Remove this log'|trans }}" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="backup-task-remove-historic-log-{{ log.id }}">
+                                    {{ ux_icon('hugeicons:delete-02', {class: 'h-4 w-4'}) }}<span class="sr-only">{{ 'Remove Log'|trans }}</span>
+                                </twig:SecondaryButton>
+                            </div>
+                        </twig:Table:Row>
+
+                        {% set logTitle = 'Viewing log for finished task: ":label".'|trans({':label': task.label}) %}
+                        {% set logDescription = 'This log was generated :date.'|trans({':date': log.createdAt ? log.createdAt|date('l, d F Y H:i', app.user.timezone) : 'Never'|trans}) %}
+                        <twig:Modal :name="'backup-task-historic-log-' ~ log.id" :title="logTitle" :description="logDescription" icon="hugeicons:license">
+                            <div class="text-center">
+                                <div class="mb-5"><textarea readonly rows="16" wrap="soft" class="pre mt-2 block w-full rounded-[0.55rem] border-gray-900/20 bg-gray-50 p-4 font-mono text-sm text-gray-800 shadow-none dark:border-gray-700">{{ log.output }}</textarea></div>
+                                <div class="mt-6"><twig:SecondaryButton type="button" centered data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton></div>
+                            </div>
+                        </twig:Modal>
+
+                        <twig:Modal :name="'backup-task-remove-historic-log-' ~ log.id" :title="'Clear Backup Task Log - :label'|trans({':label': task.label})" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
+                            <p class="mb-3">{{ 'Are you sure you want to clear this log?'|trans }}</p>
+                            <p class="my-3">{{ 'The backup data will still exist at your backup destination, however there will be no record of this within :app.'|trans({':app': app_name}) }}</p>
+                            <div class="flex space-x-5">
+                                <div class="w-4/6"><twig:DangerButton type="button" class="mt-4" centered data-action="live#action" data-live-action-param="delete" data-live-id-param="{{ log.id }}" action="delete" loadingText="Clearing...">{{ 'Confirm'|trans }}</twig:DangerButton></div>
+                                <div class="ml-2 w-2/6"><twig:SecondaryButton type="button" class="mt-4" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+                            </div>
+                        </twig:Modal>
+                    {% endfor %}
+                </twig:Table:Body>
+            </twig:Table:Wrapper>
+            <div class="mt-4 flex justify-end"><twig:Pagination :page="page" route="backup-tasks.index" :params="{}" /></div>
+        </div>
+    {% endif %}
+    {% if hasLogs %}
+        <div class="mt-4 flex justify-center sm:justify-start">
+            <div class="my-3 flex justify-end">
+                <a href="#" class="hover:text-underline text-sm font-medium text-red-600 ease-in-out dark:text-red-400" data-controller="modal-trigger" data-action="modal-trigger#open:prevent" data-modal-trigger-name-param="clear-all-backup-task-logs">
+                    {{ ux_icon('hugeicons:delete-02', {class: '-mt-0.5 inline-block h-5 w-5'}) }} {{ 'Clear All Backup Task Logs'|trans }}
+                </a>
+            </div>
+        </div>
+        <twig:Modal name="clear-all-backup-task-logs" :title="'Clear All Backup Task Logs'|trans" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
+            <p class="mb-3">{{ 'Are you sure you want to clear your backup task log history?'|trans }}</p>
+            <p class="my-3">{{ 'All your backups will still exist at their backup destination but there will be no record of them within :app. Please confirm your request.'|trans({':app': app_name}) }}</p>
+            <div class="flex space-x-5">
+                <div class="w-4/6"><twig:DangerButton type="button" class="mt-4" centered data-action="live#action" data-live-action-param="clearAll" action="clearAll" loadingText="Clearing...">{{ 'Confirm'|trans }}</twig:DangerButton></div>
+                <div class="ml-2 w-2/6"><twig:SecondaryButton type="button" class="mt-4" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+            </div>
+        </twig:Modal>
+    {% endif %}
+</div>

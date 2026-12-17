@@ -510,6 +510,30 @@ class BackupTask implements Auditable
     }
 
     /**
+     * Copie non enregistrée de la tâche, comme replicate() dans Laravel : sans identifiant,
+     * dates de création, scripts ni flux de notification. Laravel gardait le jeton du
+     * webhook, partagé alors par les deux tâches, et l'état des exécutions : la copie reçoit
+     * son propre jeton et part prête, sans exécution.
+     */
+    public function copy(): self
+    {
+        $copy = clone $this;
+        $copy->id = null;
+        $copy->createdAt = null;
+        $copy->updatedAt = null;
+        $copy->scripts = new ArrayCollection();
+        $copy->notificationStreamLinks = new ArrayCollection();
+        $copy->webhookToken = self::generateWebhookToken();
+        $copy->status = self::STATUS_READY;
+        $copy->lastRunAt = null;
+        $copy->lastScheduledWeeklyRunAt = null;
+        $copy->lastScriptUpdateAt = null;
+        $copy->runWebhookLastUsedAt = null;
+
+        return $copy;
+    }
+
+    /**
      * Jeton de 64 caractères alphanumériques, comme Str::random(64) dans Laravel.
      */
     public static function generateWebhookToken(): string

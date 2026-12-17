@@ -1,0 +1,1 @@
+{% if task.paused %}{{ 'N/A'|trans }}{% elseif task.customCronExpression %}{{ task.customCronExpression }}{% else %}{{ (task.frequency ?? '')|trans|capitalize }} {{ 'at'|trans }} {{ task_run_time(task) }}{% endif %}

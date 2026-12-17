@@ -1,0 +1,7 @@
+{% if task.paused %}
+    <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-800 dark:text-red-100">{{ ux_icon('hugeicons:pause', {class: 'mr-1 h-3.5 w-3.5'}) }}{{ 'Paused'|trans }}</span>
+{% elseif task.status == 'ready' %}
+    <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-800 dark:text-green-100">{{ ux_icon('hugeicons:checkmark-circle-02', {class: 'mr-1 h-3.5 w-3.5'}) }}{{ 'Ready'|trans }}</span>
+{% else %}
+    <span class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-800 dark:text-blue-100">{{ ux_icon('hugeicons:refresh', {class: 'mr-1 h-3.5 w-3.5 animate-spin'}) }}{{ 'Running'|trans }}</span>
+{% endif %}

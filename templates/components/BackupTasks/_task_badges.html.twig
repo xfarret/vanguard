@@ -1,0 +1,7 @@
+{% set badge = 'inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-800 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600' %}
+{% if tags is not empty %}
+    <button type="button" class="{{ badge }}" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="view-tags-{{ task.id }}">{{ ux_icon('hugeicons:tags', {class: 'mr-1 h-3 w-3 text-gray-500 dark:text-gray-400'}) }}{{ tags|length }}</button>
+{% endif %}
+{% if streams is not empty %}
+    <button type="button" class="{{ badge }}" data-controller="modal-trigger" data-action="modal-trigger#open" data-modal-trigger-name-param="view-notification-streams-{{ task.id }}">{{ ux_icon('hugeicons:notification-02', {class: 'mr-1 h-3 w-3 text-gray-500 dark:text-gray-400'}) }}{{ streams|length }}</button>
+{% endif %}

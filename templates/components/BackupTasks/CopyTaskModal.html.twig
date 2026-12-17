@@ -1,0 +1,55 @@
+{% set input = 'mt-1 block h-12 w-full rounded-[0.55rem] bg-[#FDFDFD] shadow-none focus:border-primary-900/30 focus:ring-primary-500 dark:bg-gray-700/40 dark:text-gray-50' %}
+{% set label = 'mb-1 block text-sm font-medium text-gray-900/80 dark:text-gray-300' %}
+{% set explain = 'mt-2 text-sm text-gray-500 dark:text-gray-400' %}
+{% set component = this %}
+{% set taskId = this.taskId %}
+<div {{ attributes }}>
+    <twig:Modal name="copy-backup-task" :title="'Copy Backup Task'|trans" :description="'Create a new backup task by replicating an existing configuration.'|trans" icon="hugeicons:clipboard">
+        <form data-action="live#action:prevent" data-live-action-param="copy">
+            <div>
+                <label for="backupTaskToCopyId" class="{{ label }}">{{ 'Backup Task'|trans }}</label>
+                <select id="backupTaskToCopyId" name="backupTaskToCopyId" data-model="taskId" class="{{ input }} {{ component.getError('taskId') ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                    <option value="">{{ 'Select a backup task'|trans }}</option>
+                    {% for task in component.tasks %}
+                        <option value="{{ task.id }}" {{ task.id == taskId ? 'selected' }}>{{ task.label }} ({{ task.remoteServer.label ?? '' }})</option>
+                    {% endfor %}
+                </select>
+                {{ include('components/BackupTasks/_field_error.html.twig', {error: component.getError('taskId')}) }}
+                <p class="{{ explain }}">{{ 'Please choose the backup task you wish to copy.'|trans }}</p>
+            </div>
+            <div class="mt-4">
+                <label for="optionalNewLabel" class="{{ label }}">{{ 'Label (Optional)'|trans }}</label>
+                <input id="optionalNewLabel" name="optionalNewLabel" type="text" data-model="newLabel" value="{{ component.newLabel }}" class="{{ input }} {{ component.getError('newLabel') ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                {{ include('components/BackupTasks/_field_error.html.twig', {error: component.getError('newLabel')}) }}
+                <p class="{{ explain }}">{{ 'Optionally, you may choose a new label for the copied backup task.'|trans }}</p>
+            </div>
+            <div class="mt-4">
+                <div class="mt-2 flex space-x-4">
+                    <div class="w-1/2">
+                        <label for="frequency" class="{{ label }}">{{ 'Frequency'|trans }}</label>
+                        <select id="frequency" name="frequency" data-model="frequency" class="{{ input }} border-gray-900/20 dark:border-gray-700">
+                            {% for frequency in ['daily', 'weekly'] %}
+                                <option value="{{ frequency }}" {{ component.frequency == frequency ? 'selected' }}>{{ frequency|capitalize|trans }}</option>
+                            {% endfor %}
+                        </select>
+                        {{ include('components/BackupTasks/_field_error.html.twig', {error: component.getError('frequency')}) }}
+                    </div>
+                    <div class="w-1/2">
+                        <label for="timeToRun" class="{{ label }}">{{ 'Time to Run'|trans }}</label>
+                        <select id="timeToRun" name="timeToRun" data-model="timeToRun" class="{{ input }} {{ component.getError('timeToRun') ? 'border-red-600' : 'border-gray-900/20 dark:border-gray-700' }}">
+                            {% for time in component.times %}
+                                <option value="{{ time }}" {{ component.timeToRun == time ? 'selected' }}>{{ time }}</option>
+                            {% endfor %}
+                        </select>
+                        {{ include('components/BackupTasks/_field_error.html.twig', {error: component.getError('timeToRun')}) }}
+                    </div>
+                </div>
+                <p class="{{ explain }}">{{ 'Select a non-conflicting schedule for this task. Each server allows only one task per time slot. For advanced scheduling using Cron, please edit the task after copying.'|trans }}</p>
+            </div>
+            <div class="mt-6 flex space-x-5">
+                <div class="w-4/6"><twig:PrimaryButton type="submit" centered action="copy" loadingText="Copying...">{{ 'Copy'|trans }}</twig:PrimaryButton></div>
+                <div class="ml-2 w-2/6"><twig:SecondaryButton type="button" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
+            </div>
+        </form>
+    </twig:Modal>
+</div>
