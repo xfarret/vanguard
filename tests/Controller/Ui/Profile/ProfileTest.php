@@ -94,6 +94,32 @@ final class ProfileTest extends WebTestCase
         self::assertSame(50, $user->getPaginationCount());
         self::assertNull($user->getEmailVerifiedAt());
         self::assertNotNull($user->getWeeklySummaryOptInAt());
+        self::assertResponseRedirects('/profile');
+    }
+
+    public function testANewInterfaceLanguageReloadsThePageInThatLanguage(): void
+    {
+        $client = self::createClient();
+        $user = UserFactory::createOne(['language' => 'en']);
+
+        $this->createLiveComponent('Profile:ProfileForm', client: $client)->actingAs($user)
+            ->submitForm(['profile' => self::values($user, ['language' => 'fr'])], 'save');
+
+        self::assertResponseRedirects('/profile');
+        $client->followRedirect();
+        self::assertSelectorExists('html[lang="fr"]');
+        self::assertSelectorTextContains('body', 'Les informations du profil ont été enregistrées.');
+    }
+
+    public function testTheSameInterfaceLanguageKeepsThePage(): void
+    {
+        $client = self::createClient();
+        $user = UserFactory::createOne(['language' => 'en']);
+
+        $component = $this->createLiveComponent('Profile:ProfileForm', client: $client)->actingAs($user);
+        $component->submitForm(['profile' => self::values($user, ['name' => 'Ada'])], 'save');
+
+        self::assertResponseIsSuccessful();
         self::assertSame(['type' => 'success', 'message' => 'Profile details saved.'], self::dispatchedToast($component->render()));
     }
 

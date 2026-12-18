@@ -11,6 +11,7 @@ use App\Service\UserService;
 use App\Twig\Components\Toasts;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -41,8 +42,12 @@ final class ProfileForm extends AbstractController
         return $this->userService->weeklySummaryPeriod($this->currentUser());
     }
 
+    /**
+     * Quand la langue de l'interface change, la page se recharge pour s'afficher dans
+     * cette langue. Le message est alors traduit à l'affichage, dans la nouvelle langue.
+     */
     #[LiveAction]
-    public function save(): void
+    public function save(): ?RedirectResponse
     {
         $this->submitForm();
         $data = $this->getForm()->getData();
@@ -50,8 +55,18 @@ final class ProfileForm extends AbstractController
             throw new \LogicException('Le formulaire du profil rend un ProfileData.');
         }
 
-        $this->userService->updateProfile($this->currentUser(), $data);
+        $user = $this->currentUser();
+        $interfaceLanguage = $user->getInterfaceLanguage();
+        $this->userService->updateProfile($user, $data);
+        if ($user->getInterfaceLanguage() !== $interfaceLanguage) {
+            $this->addFlash('success', 'Profile details saved.');
+
+            return $this->redirectToRoute('profile');
+        }
+
         $this->toast('success', $this->translator->trans('Profile details saved.'));
+
+        return null;
     }
 
     /**
