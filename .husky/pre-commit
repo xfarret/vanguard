@@ -4,7 +4,7 @@
 #   2. style de code conforme à PSR-12 (PHP CS Fixer) ;
 #   3. analyse statique PHPStan, au niveau du projet et jamais en dessous de 3 ;
 #   4. tous les tests unitaires et fonctionnels (PHPUnit).
-# Les tests utilisent les services Docker : « docker compose up -d --wait » avant de commiter.
+# Les tests utilisent les services Docker : le hook les démarre s'ils ne tournent pas, puis les arrête.
 # Contourner exceptionnellement : HUSKY=0 git commit …  (ou git commit --no-verify)
 set -e
 
@@ -19,12 +19,10 @@ if [ ! -x vendor/bin/phpunit ] && [ ! -f bin/phpunit ]; then
     exit 1
 fi
 
-# Lance une commande PHP avec les variables des conteneurs Docker si la CLI Symfony est là.
+# Lance la console avec les variables des conteneurs Docker si la CLI Symfony est là.
 if command -v symfony >/dev/null 2>&1; then
-    RUN_PHP="symfony php"
     RUN_CONSOLE="symfony console"
 else
-    RUN_PHP="php"
     RUN_CONSOLE="php bin/console"
 fi
 
@@ -55,9 +53,40 @@ if ! vendor/bin/phpstan analyse --no-progress --memory-limit=1G $LEVEL_OPTION; t
     exit 1
 fi
 
+# Démarre les services Docker qui ne tournent pas, et les arrête en sortie, même en cas
+# d'échec : tant qu'ils tournent, la CLI Symfony donne leur DATABASE_URL à l'application,
+# à la place de celle de .env.local.
+STARTED_SERVICES=""
+stop_services() {
+    if [ -n "$STARTED_SERVICES" ]; then
+        docker compose stop $STARTED_SERVICES >/dev/null 2>&1
+    fi
+}
+if command -v docker >/dev/null 2>&1; then
+    running=$(docker compose ps --status running --services 2>/dev/null || true)
+    for service in database redis; do
+        echo "$running" | grep -qx "$service" || STARTED_SERVICES="$STARTED_SERVICES $service"
+    done
+    if [ -n "$STARTED_SERVICES" ]; then
+        trap stop_services EXIT
+        step "Services Docker :$STARTED_SERVICES (arrêtés à la fin)"
+        docker compose up -d --wait $STARTED_SERVICES
+    fi
+fi
+
+step "Base de test"
+$RUN_CONSOLE doctrine:database:create --env=test --if-not-exists --quiet
+$RUN_CONSOLE doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration --quiet
+
 step "Tests unitaires et fonctionnels (PHPUnit)"
-if ! $RUN_PHP bin/phpunit; then
-    red "Des tests échouent. Les services Docker tournent-ils ? (docker compose up -d --wait)"
+# Comme en CI, PHPUnit ne reçoit de l'environnement que DATABASE_URL et REDIS_URL.
+# « symfony php » y mettrait aussi les variables de .env et .env.local : un test qui en
+# efface une passerait ici et casserait la CI.
+if command -v symfony >/dev/null 2>&1; then
+    eval "$(symfony var:export --multiline | grep -E '^export (DATABASE_URL|REDIS_URL)=')"
+fi
+if ! php bin/phpunit; then
+    red "Des tests échouent."
     exit 1
 fi
 
