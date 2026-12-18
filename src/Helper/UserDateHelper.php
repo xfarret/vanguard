@@ -21,14 +21,17 @@ final class UserDateHelper
 
     /**
      * Heure HH:MM en UTC (time_to_run_at), dans le fuseau de l'utilisateur : runTimeFormatted().
+     * Le décalage est celui du jour donné, aujourd'hui par défaut, à cause de l'heure d'été.
      */
-    public static function localTime(?string $utcTime, User $user): ?string
+    public static function localTime(?string $utcTime, User $user, ?\DateTimeImmutable $day = null): ?string
     {
         if (null === $utcTime || 1 !== preg_match('/^\d{1,2}:\d{2}$/', $utcTime)) {
             return null;
         }
+        $utc = new \DateTimeZone('UTC');
+        [$hour, $minute] = array_map(intval(...), explode(':', $utcTime, 2));
 
-        return new \DateTimeImmutable($utcTime, new \DateTimeZone('UTC'))->setTimezone(new \DateTimeZone($user->getTimezone()))->format('H:i');
+        return ($day ?? new \DateTimeImmutable('now', $utc))->setTimezone($utc)->setTime($hour, $minute)->setTimezone(new \DateTimeZone($user->getTimezone()))->format('H:i');
     }
 
     /**
