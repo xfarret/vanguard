@@ -392,7 +392,7 @@ Les commandes de maintenance liées aux comptes sont portées à l'étape 5.
 
 ---
 
-## 7. Interface : 20 à 28 j
+## 7. Interface : 20 à 28 j ✅ (2026-12-18)
 
 Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : rendu, actions, validations, droits, et tests repris de la matrice de parité.
 
@@ -436,6 +436,8 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - le bilan de l'année garde ses chiffres en cache sous une clé qui porte l'année (Laravel montrait le bilan de l'année précédente l'année suivante), et le volume sauvegardé ne compte que les sauvegardes de l'utilisateur. L'écran d'attente s'affiche pendant le calcul par `data-loading`.
 
 **Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
+
+Bilan au 2026-12-18 : toutes les lignes de la matrice sont couvertes, sauf le bandeau des nouveautés, reporté après la migration. Passage dans un navigateur (Brave sans interface) sur la base de développement : connexion, graphiques de la page Statistiques, erreurs de validation renvoyées par un composant Live (affichées sous chaque champ après la réponse 422), modales du journal et de la copie d'une tâche, QR code de la 2FA. Aucune erreur JavaScript. La modale du journal d'audit n'a pas été ouverte, faute d'entrée dans le journal du compte de développement.
 
 ---
 
