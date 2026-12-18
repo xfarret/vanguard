@@ -60,7 +60,9 @@ services:
     ports:
       - "127.0.0.1:2222:22"
     volumes:
-      - ./var/ssh:/home/vanguard/.ssh/keys:ro
+      # Seule la clé publique : l'image recopie tout le dossier dans authorized_keys, à la
+      # création du conteneur. Après une nouvelle clé : docker compose up -d --force-recreate sftp
+      - ./var/ssh/key.pub:/home/vanguard/.ssh/keys/key.pub:ro
 
   # Serveur à sauvegarder (utilisateur vanguard, clé var/ssh/key) : dossiers /srv/site et
   # /srv/laravel, base PostgreSQL shop (app / app-secret). Créer la clé avant le premier
