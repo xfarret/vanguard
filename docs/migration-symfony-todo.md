@@ -433,7 +433,8 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - le vérificateur d'IP garde ses résultats jusqu'à la recherche suivante, même si l'adresse ou le type change entre-temps. L'URL ne suit pas la recherche : une adresse dans l'URL (`/admin/ip-checker/{ip}`) lance toujours la recherche au chargement. Les durées (« 5 days ago ») sont en anglais, sans les traductions de Carbon ;
 - dans la liste des utilisateurs, chaque ligne porte ses trois modales (suspension, levée, historique) et se redessine seule après une action, au lieu de recharger toute la table. La suspension ne supprime pas les sessions (voir l'étape 5). Une date de fin invalide est refusée avec « This value is not a valid date. » ;
 - le journal d'audit s'exporte par un lien vers `/profile/audit-logs/export`, avec la recherche en cours, sans le toast « Downloading your audit logs.. ». Les dates de l'export et du filtre `created:` restent celles de Laravel : fuseau de l'utilisateur pour l'export, UTC pour le filtre. ;
-- le bilan de l'année garde ses chiffres en cache sous une clé qui porte l'année (Laravel montrait le bilan de l'année précédente l'année suivante), et le volume sauvegardé ne compte que les sauvegardes de l'utilisateur. L'écran d'attente s'affiche pendant le calcul par `data-loading`.
+- le bilan de l'année garde ses chiffres en cache sous une clé qui porte l'année (Laravel montrait le bilan de l'année précédente l'année suivante), et le volume sauvegardé ne compte que les sauvegardes de l'utilisateur. L'écran d'attente s'affiche pendant le calcul par `data-loading` ;
+- le menu utilisateur a une entrée « Preferences », sous « Security Settings », qui mène à la gestion des scripts (demande du 2026-12-18, absente de Laravel).
 
 **Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
 
