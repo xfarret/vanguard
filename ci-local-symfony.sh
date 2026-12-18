@@ -12,7 +12,7 @@
 #    6. PHPStan
 #    7. Rector (dry-run)
 #    8. Deptrac (isolation des modules)
-#    9. Services Docker (PostgreSQL, Redis)
+#    9. Services Docker (PostgreSQL, Redis), arrêtés à la fin s'ils ne tournaient pas avant
 #   10. Base de test (création + migrations, base vanguard_test)
 #   11. Compilation Tailwind
 #   12. Tests PHPUnit
@@ -229,8 +229,26 @@ start_services() {
         echo "Docker absent : relance avec --no-docker si PostgreSQL et Redis tournent déjà."
         return 1
     fi
+    local running
+    running=$(docker compose ps --status running --services 2>/dev/null)
+    for service in database redis; do
+        grep -qx "$service" <<< "$running" || STARTED_SERVICES+=("$service")
+    done
+    # Arrêt en sortie, même en cas d'échec : tant que ces conteneurs tournent, la CLI
+    # Symfony donne leur DATABASE_URL à l'application, à la place de celle de .env.local.
+    trap stop_services EXIT
     docker compose up -d --wait database redis
 }
+
+# Arrête seulement les conteneurs que le script a démarrés. Les volumes sont gardés.
+stop_services() {
+    [ "${#STARTED_SERVICES[@]}" -eq 0 ] && return
+    echo
+    echo "Arrêt des conteneurs démarrés par le script : ${STARTED_SERVICES[*]}"
+    docker compose stop "${STARTED_SERVICES[@]}" >/dev/null 2>&1
+}
+
+STARTED_SERVICES=()
 
 if [ "$NO_DOCKER" = true ]; then
     record SKIP "Services Docker" 0
