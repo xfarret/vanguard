@@ -24,7 +24,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class EmailFactory
 {
     private const string DEFAULT_LOCALE = 'en';
-    private const string TOKEN_DATE = 'F j, Y \\a\\t g:i A';
 
     /**
      * @param array<string, string> $availableLanguages
@@ -90,7 +89,9 @@ final readonly class EmailFactory
      */
     public function backupSummary(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end, array $data): TemplatedEmail
     {
-        return $this->toUser($user, 'Your Backup Performance Recap for {start} - {end}', ['start' => $start->format('M d'), 'end' => $end->format('M d, Y')])
+        $locale = $this->localeOf($user);
+
+        return $this->toUser($user, 'Your Backup Performance Recap for {start} - {end}', ['start' => self::date($start, $locale, 'MMMdd'), 'end' => self::date($end, $locale, 'yMMMdd')])
             ->htmlTemplate('email/user/backup_summary.html.twig')
             ->context($data + [
                 'first_name' => $user->getFirstName(),
@@ -143,9 +144,9 @@ final readonly class EmailFactory
             ->context([
                 'first_name' => $user->getFirstName(),
                 'token_name' => $token->getName(),
-                'created_at' => $token->getCreatedAt()?->format(self::TOKEN_DATE) ?? $this->translator->trans('N/A', locale: $locale),
-                'last_used_at' => $token->getLastUsedAt()?->format(self::TOKEN_DATE) ?? $this->translator->trans('Never used', locale: $locale),
-                'expires_at' => $expiresAt?->format(self::TOKEN_DATE) ?? $this->translator->trans('N/A', locale: $locale),
+                'created_at' => self::dateTime($token->getCreatedAt(), $locale) ?? $this->translator->trans('N/A', locale: $locale),
+                'last_used_at' => self::dateTime($token->getLastUsedAt(), $locale) ?? $this->translator->trans('Never used', locale: $locale),
+                'expires_at' => self::dateTime($expiresAt, $locale) ?? $this->translator->trans('N/A', locale: $locale),
                 // Laravel affichait le nombre de jours avec ses décimales (Carbon 3).
                 'days_until_expiration' => $expiresAt instanceof \DateTimeImmutable ? max(0, intdiv($expiresAt->getTimestamp() - $now->getTimestamp(), 86400)) : 0,
             ]);
@@ -226,6 +227,40 @@ final readonly class EmailFactory
     private function localeOf(User $user): string
     {
         return isset($this->availableLanguages[$user->getLanguage()]) ? $user->getLanguage() : self::DEFAULT_LOCALE;
+    }
+
+    /**
+     * Date courte dans la langue du mail : « Dec 07, 2026 » en anglais, comme Laravel,
+     * « 07 déc. 2026 » en français.
+     */
+    private static function date(\DateTimeInterface $date, string $locale, string $skeleton): string
+    {
+        $pattern = new \IntlDatePatternGenerator($locale)->getBestPattern($skeleton);
+
+        return self::intl(new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $date->getTimezone(), \IntlDateFormatter::GREGORIAN, false === $pattern ? null : $pattern), $date);
+    }
+
+    /**
+     * Date et heure dans la langue du mail : « December 5, 2026 at 3:00 PM » en anglais,
+     * comme Laravel, « 5 décembre 2026 à 15:00 » en français.
+     */
+    private static function dateTime(?\DateTimeInterface $date, string $locale): ?string
+    {
+        return null === $date ? null : self::intl(new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::SHORT, $date->getTimezone()), $date);
+    }
+
+    /**
+     * Depuis la version 72, l'ICU place une espace fine insécable (U+202F) avant AM et PM.
+     * Une espace ordinaire garde le texte de Laravel.
+     */
+    private static function intl(\IntlDateFormatter $formatter, \DateTimeInterface $date): string
+    {
+        $formatted = $formatter->format($date);
+        if (false === $formatted) {
+            throw new \RuntimeException($formatter->getErrorMessage());
+        }
+
+        return str_replace("\u{202F}", ' ', $formatted);
     }
 
     /**
