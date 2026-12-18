@@ -7,6 +7,7 @@ namespace App\Tests\Api;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\ApiUsage;
 use App\Entity\PersonalAccessToken;
+use App\Tests\EnvironmentOverrideTrait;
 use App\Tests\Factory\BackupDestinationFactory;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\BackupTaskLogFactory;
@@ -28,6 +29,7 @@ final class AccountApiTest extends WebTestCase
 {
     use ApiTestTrait;
     use ClockSensitiveTrait;
+    use EnvironmentOverrideTrait;
     use Factories;
     use ResetDatabase;
 
@@ -36,7 +38,6 @@ final class AccountApiTest extends WebTestCase
     protected function tearDown(): void
     {
         parent::tearDown();
-        unset($_SERVER['SSH_PRIVATE_KEY_PATH'], $_ENV['SSH_PRIVATE_KEY_PATH']);
         if (null !== $this->keyDirectory) {
             new Filesystem()->remove($this->keyDirectory);
         }
@@ -231,6 +232,6 @@ final class AccountApiTest extends WebTestCase
             $filesystem->dumpFile($path, 'private');
             $filesystem->dumpFile($path.'.pub', "ssh-ed25519 AAAA vanguard\n");
         }
-        $_SERVER['SSH_PRIVATE_KEY_PATH'] = $_ENV['SSH_PRIVATE_KEY_PATH'] = $path;
+        $this->overrideEnv('SSH_PRIVATE_KEY_PATH', $path);
     }
 }

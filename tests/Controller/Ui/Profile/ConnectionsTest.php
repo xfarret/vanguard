@@ -6,6 +6,7 @@ namespace App\Tests\Controller\Ui\Profile;
 
 use App\Entity\User;
 use App\Tests\Controller\Ui\BrowserEventsTrait;
+use App\Tests\EnvironmentOverrideTrait;
 use App\Tests\Factory\UserConnectionFactory;
 use App\Tests\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -23,19 +24,10 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 final class ConnectionsTest extends WebTestCase
 {
     use BrowserEventsTrait;
+    use EnvironmentOverrideTrait;
     use Factories;
     use InteractsWithLiveComponents;
     use ResetDatabase;
-
-    private const array ENV = ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GITLAB_CLIENT_ID', 'GITLAB_CLIENT_SECRET'];
-
-    protected function tearDown(): void
-    {
-        foreach (self::ENV as $name) {
-            unset($_ENV[$name]);
-        }
-        parent::tearDown();
-    }
 
     public function testGuestsAreRedirectedToTheLoginPage(): void
     {
@@ -60,7 +52,7 @@ final class ConnectionsTest extends WebTestCase
 
     public function testOnlyConfiguredProvidersAreShown(): void
     {
-        self::configure('GITHUB');
+        $this->configure('GITHUB');
         $client = self::createClient();
 
         $crawler = $this->manager($client, UserFactory::createOne())->render()->crawler();
@@ -73,7 +65,7 @@ final class ConnectionsTest extends WebTestCase
 
     public function testGitLabIsShownWhenConfigured(): void
     {
-        self::configure('GITLAB');
+        $this->configure('GITLAB');
         $client = self::createClient();
 
         $crawler = $this->manager($client, UserFactory::createOne())->render()->crawler();
@@ -83,7 +75,7 @@ final class ConnectionsTest extends WebTestCase
 
     public function testAConnectButtonIsShownForProvidersNotLinked(): void
     {
-        self::configure('GITHUB');
+        $this->configure('GITHUB');
         $client = self::createClient();
 
         $text = $this->manager($client, UserFactory::createOne())->render()->crawler()->text();
@@ -112,7 +104,7 @@ final class ConnectionsTest extends WebTestCase
 
     public function testALinkedAccountShowsItsDetails(): void
     {
-        self::configure('GITHUB');
+        $this->configure('GITHUB');
         $client = self::createClient();
         $client->disableReboot();
         self::getContainer()->set('http_client', new MockHttpClient(new JsonMockResponse(['login' => 'octocat', 'html_url' => 'https://github.com/octocat', 'avatar_url' => 'https://avatars.example/octocat.png'])));
@@ -130,7 +122,7 @@ final class ConnectionsTest extends WebTestCase
 
     public function testAnAccountCanBeUnlinked(): void
     {
-        self::configure('GITHUB');
+        $this->configure('GITHUB');
         $client = self::createClient();
         $client->disableReboot();
         self::getContainer()->set('http_client', new MockHttpClient(new JsonMockResponse([], ['http_code' => 500])));
@@ -166,7 +158,7 @@ final class ConnectionsTest extends WebTestCase
 
     public function testTheRefreshButtonIsHiddenWithoutARefreshToken(): void
     {
-        self::configure('GITHUB');
+        $this->configure('GITHUB');
         $client = self::createClient();
         $client->disableReboot();
         self::getContainer()->set('http_client', new MockHttpClient(new JsonMockResponse([], ['http_code' => 500])));
@@ -213,9 +205,9 @@ final class ConnectionsTest extends WebTestCase
         self::getContainer()->get('cache.app')->delete(\sprintf('provider_data.github.user.%d', $user->getId()));
     }
 
-    private static function configure(string $provider): void
+    private function configure(string $provider): void
     {
-        $_ENV[$provider.'_CLIENT_ID'] = 'fake-client-id';
-        $_ENV[$provider.'_CLIENT_SECRET'] = 'fake-client-secret';
+        $this->overrideEnv($provider.'_CLIENT_ID', 'fake-client-id');
+        $this->overrideEnv($provider.'_CLIENT_SECRET', 'fake-client-secret');
     }
 }

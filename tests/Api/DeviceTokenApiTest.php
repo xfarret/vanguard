@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Api;
 
 use App\Entity\PersonalAccessToken;
+use App\Tests\EnvironmentOverrideTrait;
 use App\Tests\Factory\PersonalAccessTokenFactory;
 use App\Tests\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,6 +18,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 final class DeviceTokenApiTest extends WebTestCase
 {
     use ApiTestTrait;
+    use EnvironmentOverrideTrait;
     use Factories;
     use ResetDatabase;
 
@@ -24,13 +26,7 @@ final class DeviceTokenApiTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $_SERVER['ENABLE_DEVICE_AUTH_ENDPOINT'] = $_ENV['ENABLE_DEVICE_AUTH_ENDPOINT'] = '1';
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        unset($_SERVER['ENABLE_DEVICE_AUTH_ENDPOINT'], $_ENV['ENABLE_DEVICE_AUTH_ENDPOINT']);
+        $this->overrideEnv('ENABLE_DEVICE_AUTH_ENDPOINT', '1');
     }
 
     public function testItAuthenticatesTheUserAndReturnsAToken(): void
@@ -59,7 +55,7 @@ final class DeviceTokenApiTest extends WebTestCase
 
     public function testItReturns404WhenTheEndpointIsDisabled(): void
     {
-        $_SERVER['ENABLE_DEVICE_AUTH_ENDPOINT'] = $_ENV['ENABLE_DEVICE_AUTH_ENDPOINT'] = '0';
+        $this->overrideEnv('ENABLE_DEVICE_AUTH_ENDPOINT', '0');
         $client = self::apiClient();
 
         $client->jsonRequest('POST', '/api/sanctum/token', []);

@@ -11,6 +11,7 @@ use App\BackupEngine\Ssh\SshConnector;
 use App\Entity\RemoteServer;
 use App\Message\CheckRemoteServerConnection;
 use App\Message\RemoveRemoteServer;
+use App\Tests\EnvironmentOverrideTrait;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\RemoteServerFactory;
 use App\Tests\Factory\UserFactory;
@@ -33,6 +34,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 final class RemoteServersTest extends WebTestCase
 {
     use BrowserEventsTrait;
+    use EnvironmentOverrideTrait;
     use Factories;
     use InteractsWithLiveComponents;
     use MessengerAssertionsTrait;
@@ -49,12 +51,11 @@ final class RemoteServersTest extends WebTestCase
         $filesystem = new Filesystem();
         $filesystem->dumpFile($this->keyDirectory.'/key', 'private');
         $filesystem->dumpFile($this->keyDirectory.'/key.pub', "ssh-ed25519 AAAA vanguard\n");
-        $_SERVER['SSH_PRIVATE_KEY_PATH'] = $_ENV['SSH_PRIVATE_KEY_PATH'] = $this->keyDirectory.'/key';
+        $this->overrideEnv('SSH_PRIVATE_KEY_PATH', $this->keyDirectory.'/key');
     }
 
     protected function tearDown(): void
     {
-        unset($_SERVER['SSH_PRIVATE_KEY_PATH'], $_ENV['SSH_PRIVATE_KEY_PATH']);
         (new Filesystem())->remove($this->keyDirectory);
         parent::tearDown();
     }

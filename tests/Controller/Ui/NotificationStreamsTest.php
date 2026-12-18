@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Ui;
 
 use App\Entity\NotificationStream;
+use App\Tests\EnvironmentOverrideTrait;
 use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\NotificationStreamFactory;
 use App\Tests\Factory\UserFactory;
@@ -24,19 +25,14 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 final class NotificationStreamsTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use EnvironmentOverrideTrait;
     use Factories;
     use InteractsWithLiveComponents;
     use ResetDatabase;
 
     protected function setUp(): void
     {
-        $_SERVER['TELEGRAM_BOT_ID'] = $_ENV['TELEGRAM_BOT_ID'] = '123';
-    }
-
-    protected function tearDown(): void
-    {
-        unset($_SERVER['TELEGRAM_BOT_ID'], $_ENV['TELEGRAM_BOT_ID']);
-        parent::tearDown();
+        $this->overrideEnv('TELEGRAM_BOT_ID', '123');
     }
 
     public function testThePagesAreRenderedForUsers(): void
@@ -68,7 +64,7 @@ final class NotificationStreamsTest extends WebTestCase
 
     public function testTelegramIsOfferedOnlyWithABotId(): void
     {
-        $_SERVER['TELEGRAM_BOT_ID'] = $_ENV['TELEGRAM_BOT_ID'] = '';
+        $this->overrideEnv('TELEGRAM_BOT_ID', '');
         $client = self::createClient();
         $client->loginUser(UserFactory::createOne());
 

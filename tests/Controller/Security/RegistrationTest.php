@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Security;
 
+use App\Tests\EnvironmentOverrideTrait;
 use App\Tests\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -14,6 +15,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
  */
 final class RegistrationTest extends WebTestCase
 {
+    use EnvironmentOverrideTrait;
     use Factories;
     use ResetDatabase;
     use SecurityTestTrait;
@@ -72,15 +74,11 @@ final class RegistrationTest extends WebTestCase
 
     public function testRegistrationCanBeDisabled(): void
     {
-        $_SERVER['USER_REGISTRATION_ENABLED'] = $_ENV['USER_REGISTRATION_ENABLED'] = 'false';
-        try {
-            $client = self::createClient();
-            $client->request('GET', '/register');
+        $this->overrideEnv('USER_REGISTRATION_ENABLED', 'false');
+        $client = self::createClient();
+        $client->request('GET', '/register');
 
-            self::assertSelectorTextContains('body', 'the admin has disabled the registration');
-            self::assertSelectorNotExists('input[name="registration[email]"]');
-        } finally {
-            unset($_SERVER['USER_REGISTRATION_ENABLED'], $_ENV['USER_REGISTRATION_ENABLED']);
-        }
+        self::assertSelectorTextContains('body', 'the admin has disabled the registration');
+        self::assertSelectorNotExists('input[name="registration[email]"]');
     }
 }
