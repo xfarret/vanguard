@@ -8,15 +8,18 @@ use App\Entity\BackupTask;
 use App\Entity\PersonalAccessToken;
 use App\Entity\User;
 use App\Entity\UserSuspension;
+use App\Repository\BackupTaskLogRepository;
 use App\Repository\BackupTaskRepository;
 use App\Repository\PersonalAccessTokenRepository;
 use App\Repository\UserRepository;
 use App\Repository\UserSuspensionRepository;
 use App\Tests\Factory\BackupTaskFactory;
+use App\Tests\Factory\BackupTaskLogFactory;
 use App\Tests\Factory\PersonalAccessTokenFactory;
 use App\Tests\Factory\TwoFactorAuthenticationFactory;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\UserSuspensionFactory;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
@@ -106,5 +109,29 @@ final class RepositoryScopesTest extends KernelTestCase
         self::assertTrue($repository->hasPreviousSuspension($lifted));
         self::assertTrue($repository->hasPreviousSuspension($expired));
         self::assertFalse($repository->hasPreviousSuspension($free));
+    }
+
+    /**
+     * Période qui passe par le 29 février (generateBackupSummaryData de Unit/Models/UserTest).
+     */
+    public function testBackupLogsAreCountedOverALeapDay(): void
+    {
+        $user = UserFactory::createOne();
+        $task = BackupTaskFactory::createOne(['user' => $user]);
+        $log = BackupTaskLogFactory::createOne(['backupTask' => $task, 'successfulAt' => new \DateTimeImmutable('2024-02-29 12:00:00')]);
+        self::getContainer()->get(Connection::class)->update('backup_task_logs', ['created_at' => '2024-02-29 12:00:00'], ['id' => $log->getId()]);
+
+        $counts = self::getContainer()->get(BackupTaskLogRepository::class)->countForUserBetween($user, new \DateTimeImmutable('2024-02-28 00:00:00'), new \DateTimeImmutable('2024-03-01 23:59:59'));
+
+        self::assertSame(['total' => 1, 'successful' => 1], $counts);
+    }
+
+    public function testBackupCodesGeneratedExactlyOneYearAgoAreNotOutdated(): void
+    {
+        self::mockTime('2026-12-16 12:00:00');
+        $user = UserFactory::createOne();
+        TwoFactorAuthenticationFactory::createOne(['authenticatableId' => $user->getId(), 'recoveryCodesGeneratedAt' => new \DateTimeImmutable('2025-12-16 12:00:00')]);
+
+        self::assertSame([], self::getContainer()->get(UserRepository::class)->findWithOutdatedBackupCodes());
     }
 }
