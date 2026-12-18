@@ -44,7 +44,8 @@ CLI (`symfony serve -d`, `symfony console`). The web server listens on port 8010
 
 Code style is PSR-12 (`vendor/bin/php-cs-fixer fix`), and every PHP file starts
 with `declare(strict_types=1)`. The pre-commit hook checks both rules, then runs
-PHPStan (never below level 3) and all the PHPUnit tests: run them before you
+PHPStan (never below level 3), Rector (`vendor/bin/rector process --dry-run`) and
+all the PHPUnit tests: run them before you
 commit. `sh bin/install-git-hooks` installs the hook.
 
 ## Installing packages

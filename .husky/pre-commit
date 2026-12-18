@@ -3,7 +3,8 @@
 #   1. mode strict : chaque fichier PHP commence par declare(strict_types=1) ;
 #   2. style de code conforme à PSR-12 (PHP CS Fixer) ;
 #   3. analyse statique PHPStan, au niveau du projet et jamais en dessous de 3 ;
-#   4. tous les tests unitaires et fonctionnels (PHPUnit).
+#   4. règles Rector, comme la CI ;
+#   5. tous les tests unitaires et fonctionnels (PHPUnit).
 # Les tests utilisent les services Docker : le hook les démarre s'ils ne tournent pas, puis les arrête.
 # Contourner exceptionnellement : HUSKY=0 git commit …  (ou git commit --no-verify)
 set -e
@@ -50,6 +51,12 @@ esac
 $RUN_CONSOLE cache:warmup --env=dev --quiet
 if ! vendor/bin/phpstan analyse --no-progress --memory-limit=1G $LEVEL_OPTION; then
     red "PHPStan a trouvé des erreurs."
+    exit 1
+fi
+
+step "Règles Rector"
+if ! vendor/bin/rector process --dry-run --no-progress-bar; then
+    red "Rector propose des changements. Les appliquer avec : vendor/bin/rector process"
     exit 1
 fi
 
