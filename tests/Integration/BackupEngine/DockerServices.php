@@ -22,8 +22,8 @@ final class DockerServices
 
     public static function skipUnlessAvailable(TestCase $test): void
     {
-        if (!is_file(self::privateKeyPath())) {
-            $test->markTestSkipped('Clé SSH absente : symfony console vanguard:generate-ssh-key');
+        if (!is_readable(self::privateKeyPath())) {
+            $test->markTestSkipped('Clé SSH absente ou illisible : symfony console vanguard:generate-ssh-key');
         }
         foreach ([self::TARGET_PORT, self::SFTP_PORT, self::GARAGE_PORT] as $port) {
             $socket = @fsockopen(self::HOST, $port, $errno, $error, 1);
