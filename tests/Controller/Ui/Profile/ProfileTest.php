@@ -97,6 +97,34 @@ final class ProfileTest extends WebTestCase
         self::assertSame(['type' => 'success', 'message' => 'Profile details saved.'], self::dispatchedToast($component->render()));
     }
 
+    public function testTheLanguageCanBeKeptForEmailsOnly(): void
+    {
+        $client = self::createClient();
+        $user = UserFactory::createOne(['language' => 'en']);
+
+        $component = $this->createLiveComponent('Profile:ProfileForm', client: $client)->actingAs($user);
+        $crawler = $component->render()->crawler();
+        self::assertSame(['en', 'fr', 'it', 'de'], $crawler->filter('#profile_language option')->each(static fn ($option): ?string => $option->attr('value')));
+        self::assertCount(1, $crawler->filter('#profile_languageForInterface[checked]'));
+
+        $component->submitForm(['profile' => self::values($user, ['language' => 'fr', 'languageForInterface' => null])], 'save');
+
+        $user = self::reload($user);
+        self::assertSame('fr', $user->getLanguage());
+        self::assertFalse($user->usesLanguageForInterface());
+        self::assertSame('en', $user->getInterfaceLanguage());
+    }
+
+    public function testDanishIsNoLongerOffered(): void
+    {
+        $client = self::createClient();
+        $user = UserFactory::createOne();
+
+        $component = $this->createLiveComponent('Profile:ProfileForm', client: $client)->actingAs($user);
+
+        self::expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['profile' => self::values($user, ['language' => 'da'])], 'save'), 'The selected language is invalid.');
+    }
+
     public function testTheEmailVerificationIsKeptWhenTheEmailDoesNotChange(): void
     {
         $client = self::createClient();
@@ -342,6 +370,7 @@ final class ProfileTest extends WebTestCase
             'preferredBackupDestination' => '',
             'paginationCount' => (string) $user->getPaginationCount(),
             'receivingWeeklySummaryEmail' => '1',
+            'languageForInterface' => '1',
         ];
     }
 

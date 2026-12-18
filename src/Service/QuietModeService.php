@@ -97,8 +97,8 @@ readonly class QuietModeService
      */
     public static function friendlyEndDate(\DateTimeImmutable $quietUntil, User $user): string
     {
-        $formatter = new \IntlDateFormatter($user->getLanguage(), \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'UTC', null, 'EEEE, MMMM');
-        $ordinal = new \NumberFormatter($user->getLanguage(), \NumberFormatter::ORDINAL);
+        $formatter = new \IntlDateFormatter($user->getInterfaceLanguage(), \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'UTC', null, 'EEEE, MMMM');
+        $ordinal = new \NumberFormatter($user->getInterfaceLanguage(), \NumberFormatter::ORDINAL);
 
         return $formatter->format($quietUntil).' '.$ordinal->format((int) $quietUntil->setTimezone(new \DateTimeZone('UTC'))->format('j'));
     }

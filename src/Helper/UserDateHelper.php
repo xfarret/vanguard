@@ -14,7 +14,7 @@ final class UserDateHelper
 {
     public static function format(\DateTimeInterface $date, User $user, string $pattern): string
     {
-        $formatter = new \IntlDateFormatter($user->getLanguage(), \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $user->getTimezone(), \IntlDateFormatter::GREGORIAN, $pattern);
+        $formatter = new \IntlDateFormatter($user->getInterfaceLanguage(), \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $user->getTimezone(), \IntlDateFormatter::GREGORIAN, $pattern);
 
         return (string) $formatter->format($date);
     }
@@ -40,7 +40,7 @@ final class UserDateHelper
      */
     public static function weekdayWithOrdinal(\DateTimeInterface $date, User $user): string
     {
-        $ordinal = new \NumberFormatter($user->getLanguage(), \NumberFormatter::ORDINAL);
+        $ordinal = new \NumberFormatter($user->getInterfaceLanguage(), \NumberFormatter::ORDINAL);
         $day = \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone($user->getTimezone()))->format('j');
 
         return self::format($date, $user, 'EEEE').' '.$ordinal->format((int) $day);

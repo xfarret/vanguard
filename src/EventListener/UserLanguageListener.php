@@ -14,7 +14,7 @@ use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * Langue de l'utilisateur connecté (middleware UserLanguage de Laravel). Une langue
- * inconnue garde l'anglais.
+ * inconnue, ou l'option « interface en anglais » du profil, garde l'anglais.
  */
 final readonly class UserLanguageListener
 {
@@ -37,8 +37,8 @@ final readonly class UserLanguageListener
     public function __invoke(): void
     {
         $user = $this->security->getUser();
-        if ($user instanceof User && isset($this->availableLanguages[$user->getLanguage()])) {
-            $this->localeSwitcher->setLocale($user->getLanguage());
+        if ($user instanceof User && isset($this->availableLanguages[$user->getInterfaceLanguage()])) {
+            $this->localeSwitcher->setLocale($user->getInterfaceLanguage());
         }
     }
 }

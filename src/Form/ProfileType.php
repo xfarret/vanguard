@@ -60,7 +60,12 @@ final class ProfileType extends AbstractType
                 'choices' => array_flip($this->availableLanguages),
                 'choice_translation_domain' => false,
                 'invalid_message' => 'The selected language is invalid.',
-                'help' => 'Select your preferred language for the application interface.',
+                'help' => 'Select your preferred language. Emails are always sent to you in this language.',
+            ])
+            ->add('languageForInterface', CheckboxType::class, [
+                'label' => 'Use this language for the application interface',
+                'help' => 'When unchecked, the application interface stays in English.',
+                'required' => false,
             ])
             ->add('preferredBackupDestination', EntityType::class, [
                 'label' => 'Default Backup Destination',

@@ -57,6 +57,13 @@ class User implements Auditable, UserInterface, PasswordAuthenticatedUserInterfa
     #[ORM\Column(name: 'language', type: Types::STRING, length: 255, options: ['default' => 'en'])]
     private string $language = 'en';
 
+    /**
+     * Colonne propre à Symfony : Laravel l'ignore. Les mails suivent la langue même si
+     * l'interface reste en anglais.
+     */
+    #[ORM\Column(name: 'language_for_interface', type: Types::BOOLEAN, options: ['default' => true])]
+    private bool $languageForInterface = true;
+
     #[ORM\Column(name: 'gravatar_email', type: Types::STRING, length: 255, nullable: true)]
     private ?string $gravatarEmail = null;
 
@@ -196,6 +203,27 @@ class User implements Auditable, UserInterface, PasswordAuthenticatedUserInterfa
         $this->language = $language;
 
         return $this;
+    }
+
+    public function usesLanguageForInterface(): bool
+    {
+        return $this->languageForInterface;
+    }
+
+    public function setLanguageForInterface(bool $languageForInterface): static
+    {
+        $this->languageForInterface = $languageForInterface;
+
+        return $this;
+    }
+
+    /**
+     * Langue des pages et des dates affichées : l'anglais si l'utilisateur garde
+     * l'interface en anglais.
+     */
+    public function getInterfaceLanguage(): string
+    {
+        return $this->languageForInterface ? $this->language : 'en';
     }
 
     public function getGravatarEmail(): ?string

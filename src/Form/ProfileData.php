@@ -37,6 +37,8 @@ final class ProfileData
     #[Assert\NotBlank(message: 'Please specify a language for your account.')]
     public string $language = '';
 
+    public bool $languageForInterface = true;
+
     public ?BackupDestination $preferredBackupDestination = null;
 
     public int $paginationCount = 15;
@@ -57,6 +59,7 @@ final class ProfileData
         $data->gravatarEmail = $user->getGravatarEmail();
         $data->timezone = $user->getTimezone();
         $data->language = $user->getLanguage();
+        $data->languageForInterface = $user->usesLanguageForInterface();
         $data->preferredBackupDestination = $user->getPreferredBackupDestination();
         $data->paginationCount = $user->getPaginationCount();
         $data->receivingWeeklySummaryEmail = $user->isOptedInForWeeklySummary();
