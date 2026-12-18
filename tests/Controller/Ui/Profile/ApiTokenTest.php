@@ -67,6 +67,8 @@ final class ApiTokenTest extends WebTestCase
         self::assertCount(1, $tokens);
         self::assertSame('API Token', $tokens[0]->getName());
         self::assertSame('["view-backup-destinations","create-backup-tasks"]', $tokens[0]->getAbilities());
+        // Un jeton créé depuis le profil n'est pas un jeton mobile (isMobileToken() de Laravel).
+        self::assertNull($tokens[0]->getMobileAt());
         self::assertSame(['type' => 'success', 'message' => 'API Token has been created.'], self::dispatchedToast($component->render()));
     }
 

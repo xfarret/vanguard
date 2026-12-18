@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Repository;
 
 use App\Entity\BackupTask;
+use App\Entity\BackupTaskLog;
 use App\Entity\PersonalAccessToken;
 use App\Entity\User;
 use App\Entity\UserSuspension;
@@ -133,5 +134,16 @@ final class RepositoryScopesTest extends KernelTestCase
         TwoFactorAuthenticationFactory::createOne(['authenticatableId' => $user->getId(), 'recoveryCodesGeneratedAt' => new \DateTimeImmutable('2025-12-16 12:00:00')]);
 
         self::assertSame([], self::getContainer()->get(UserRepository::class)->findWithOutdatedBackupCodes());
+    }
+
+    public function testOnlyFinishedBackupLogsAreListed(): void
+    {
+        $task = BackupTaskFactory::createOne();
+        BackupTaskLogFactory::createOne(['backupTask' => $task, 'finishedAt' => null]);
+        $finished = BackupTaskLogFactory::createOne(['backupTask' => $task, 'finishedAt' => new \DateTimeImmutable()]);
+        $repository = self::getContainer()->get(BackupTaskLogRepository::class);
+
+        self::assertSame([$finished->getId()], array_map(static fn (BackupTaskLog $log): ?int => $log->getId(), $repository->findFinishedForTask($task)));
+        self::assertSame(1, $repository->countFinishedForUser($task->getUser()));
     }
 }
