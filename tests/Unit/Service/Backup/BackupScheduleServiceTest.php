@@ -60,6 +60,7 @@ final class BackupScheduleServiceTest extends TestCase
 
         self::assertEquals(new \DateTimeImmutable('2026-12-17 02:30:00 UTC'), $next);
         self::assertNull($this->backupScheduleService->nextRunAfter($this->task(), new \DateTimeImmutable()));
+        self::assertEquals(new \DateTimeImmutable('2027-08-01 00:05:00 UTC'), $this->backupScheduleService->nextRunAfter($this->task(custom: '5 0 * 8 *'), new \DateTimeImmutable('2026-12-16 10:00:00 UTC')));
     }
 
     /**

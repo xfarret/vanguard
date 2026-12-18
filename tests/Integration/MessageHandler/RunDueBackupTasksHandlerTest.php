@@ -48,6 +48,7 @@ final class RunDueBackupTasksHandlerTest extends KernelTestCase
         self::assertSame([$daily->getId(), $weekly->getId(), $cron->getId()], $this->queuedTaskIds());
         $weekly = self::getContainer()->get(EntityManagerInterface::class)->find(BackupTask::class, $weekly->getId());
         self::assertEquals(new \DateTimeImmutable(self::MINUTE), $weekly?->getLastScheduledWeeklyRunAt());
+        self::assertNull(self::getContainer()->get(EntityManagerInterface::class)->find(BackupTask::class, $daily->getId())?->getLastScheduledWeeklyRunAt());
     }
 
     public function testItUsesTheScheduledMinuteRatherThanTheCurrentTime(): void

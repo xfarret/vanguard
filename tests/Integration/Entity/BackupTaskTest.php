@@ -30,6 +30,19 @@ final class BackupTaskTest extends KernelTestCase
         self::assertNotSame($task->getWebhookToken(), BackupTaskFactory::createOne()->getWebhookToken());
     }
 
+    public function testEachTaskGetsItsOwnWebhookToken(): void
+    {
+        $tokens = array_map(static fn (BackupTask $task): ?string => $task->getWebhookToken(), BackupTaskFactory::createMany(5));
+
+        self::assertCount(5, array_unique($tokens));
+    }
+
+    public function testATaskIsPausedOnceItHasAPauseDate(): void
+    {
+        self::assertFalse(new BackupTask()->isPaused());
+        self::assertTrue(new BackupTask()->setPausedAt(new \DateTimeImmutable())->isPaused());
+    }
+
     public function testAnExistingWebhookTokenIsKept(): void
     {
         $task = BackupTaskFactory::createOne(['webhookToken' => str_repeat('a', 64)]);

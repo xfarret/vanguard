@@ -118,6 +118,58 @@ final class BackupTaskNotifierTest extends KernelTestCase
         self::assertQueuedMessageCount(1, 'async', SendBackupTaskNotification::class);
     }
 
+    public function testASuccessfulBackupNotifiesTheStreamsThatWantSuccesses(): void
+    {
+        $task = BackupTaskFactory::createOne();
+        $user = $task->getUser();
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_DISCORD, 'success-only', onSuccess: true, user: $user));
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_SLACK, 'failure-only', onFailure: true, user: $user));
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_EMAIL, 'alerts@example.com', onSuccess: true, onFailure: true, user: $user));
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_DISCORD, 'never', user: $user));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->notifier()->backupFinished($this->log($task, true), $this->backupResult(true));
+
+        self::assertQueuedMessageCount(1, 'async', SendBackupTaskNotification::class);
+        self::assertQueuedEmailCount(1);
+    }
+
+    public function testEachStreamOfTheSameTypeIsNotified(): void
+    {
+        $task = BackupTaskFactory::createOne();
+        $user = $task->getUser();
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_DISCORD, 'first', onSuccess: true, user: $user));
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_DISCORD, 'second', onSuccess: true, onFailure: true, user: $user));
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_SLACK, 'success', onSuccess: true, user: $user));
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_SLACK, 'failure', onFailure: true, user: $user));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->notifier()->backupFinished($this->log($task, true), $this->backupResult(true));
+
+        self::assertQueuedMessageCount(3, 'async', SendBackupTaskNotification::class);
+    }
+
+    public function testATaskWithoutStreamsSendsNothing(): void
+    {
+        $task = BackupTaskFactory::createOne();
+
+        $this->notifier()->backupFinished($this->log($task, true), $this->backupResult(true));
+
+        self::assertQueuedMessageCount(0, 'async', SendBackupTaskNotification::class);
+        self::assertQueuedEmailCount(0);
+    }
+
+    public function testShouldNotifyFollowsTheOutcomeOfTheBackup(): void
+    {
+        $successOnly = $this->stream(NotificationStream::TYPE_DISCORD, 'success-only', onSuccess: true);
+        $failureOnly = $this->stream(NotificationStream::TYPE_DISCORD, 'failure-only', onFailure: true);
+
+        self::assertTrue(BackupTaskNotifier::shouldNotify($successOnly, true));
+        self::assertFalse(BackupTaskNotifier::shouldNotify($successOnly, false));
+        self::assertFalse(BackupTaskNotifier::shouldNotify($failureOnly, true));
+        self::assertTrue(BackupTaskNotifier::shouldNotify($failureOnly, false));
+    }
+
     public function testNothingIsSentToAStreamWhileItsOwnerIsInQuietMode(): void
     {
         $user = UserFactory::createOne(['quietUntil' => new \DateTimeImmutable('+1 day')]);

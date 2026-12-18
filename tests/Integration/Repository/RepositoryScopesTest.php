@@ -42,6 +42,19 @@ final class RepositoryScopesTest extends KernelTestCase
         self::assertSame([$active->getId(), $paused->getId()], array_map(static fn (BackupTask $t): ?int => $t->getId(), $repository->findReady()));
     }
 
+    public function testAnotherTaskRunningOnTheSameServer(): void
+    {
+        $repository = self::getContainer()->get(BackupTaskRepository::class);
+        $running = BackupTaskFactory::createOne(['status' => BackupTask::STATUS_RUNNING]);
+        $sameServer = BackupTaskFactory::createOne(['remoteServer' => $running->getRemoteServer()]);
+        $ready = BackupTaskFactory::createOne();
+        $readyNeighbour = BackupTaskFactory::createOne(['remoteServer' => $ready->getRemoteServer()]);
+
+        self::assertTrue($repository->isAnotherTaskRunningOnSameServer($sameServer));
+        self::assertFalse($repository->isAnotherTaskRunningOnSameServer($running));
+        self::assertFalse($repository->isAnotherTaskRunningOnSameServer($readyNeighbour));
+    }
+
     public function testPersonalAccessTokensExpiringAndNeedingNotification(): void
     {
         self::mockTime('2026-12-16 12:00:00');
