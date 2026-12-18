@@ -269,7 +269,7 @@ Décision du 2026-12-16 : l'orchestrateur générique ([orchestrateur-analyse.md
 - [x] `BackupConnectionFailure` : **non porté**. Laravel ne l'envoie nulle part (classe et vue sans appel)
 - [x] Récapitulatif hebdomadaire : `User/SummaryBackupMail`, envoyé par `vanguard:dispatch-summary-emails` (`#[AsCronTask('0 7 * * 1')]`) pour la semaine passée, du lundi au vendredi
 - [x] Serveurs distants : `RemoteServers/SuccessfullyRemovedKey`, `RemoteServers/FailedToRemoveKey`, envoyés par le handler de `RemoveRemoteServer` (transport `async`), qui retire la clé puis supprime le serveur. L'interface (étape 7) marque le serveur pour suppression et envoie ce message
-- [x] Templates Twig repris des vues Blade, même rendu : mise en page et thème CSS de `resources/views/vendor/mail` (`templates/email/layout.html.twig`, `theme.css`), CSS mis en ligne par `inline_css` (`twig/cssinliner-extra`) comme le fait Laravel. Les textes restent en anglais, comme dans Laravel, qui envoie les mails dans la langue par défaut. Expéditeur : `MAILER_FROM`
+- [x] Templates Twig repris des vues Blade, même rendu : mise en page et thème CSS de `resources/views/vendor/mail` (`templates/email/layout.html.twig`, `theme.css`), CSS mis en ligne par `inline_css` (`twig/cssinliner-extra`) comme le fait Laravel. Expéditeur : `MAILER_FROM`. Laravel envoyait les mails en anglais ; depuis le 2026-12-18, ils partent dans la langue du destinataire (voir l'étape 7)
 
 ### Flux de notification (Notifier)
 
@@ -349,7 +349,7 @@ Les commandes de maintenance liées aux comptes sont portées à l'étape 5.
   - `vanguard:version [--check]`, avec le fichier `VERSION` repris de Laravel
   - écart : une commande qui échoue rend le code de sortie 1 (Laravel rendait 0)
 - [x] Voters : `App\Security\OwnerVoter` reprend les 6 policies (`view`, `update`, `forceDelete`, et `delete` pour les destinations) avec les raisons de refus de Laravel. `App\Security\AdminVoter` donne `ROLE_ADMIN` aux adresses de `ADMIN_EMAIL_ADDRESSES`
-- [x] Langue de l'utilisateur (`App\EventListener\UserLanguageListener`, langues du paramètre `app.available_languages`), traductions copiées de `lang/da.json` et `lang/de.json` dans `translations/`. Laravel ne réglait pas le fuseau par requête : `users.timezone` sert à l'affichage des dates, à l'étape 7
+- [x] Langue de l'utilisateur (`App\EventListener\UserLanguageListener`, langues du paramètre `app.available_languages`). Les traductions de `lang/de.json` sont reprises au format ICU dans `translations/messages+intl-icu.de.yaml` ; le danois est retiré (étape 7). Laravel ne réglait pas le fuseau par requête : `users.timezone` sert à l'affichage des dates, à l'étape 7
 - [x] Journal d'audit : fait à l'étape 1
 - [ ] Sessions actives : la page du profil (liste et déconnexion des autres appareils) est reportée à l'étape 7, avec le stockage des sessions dans Redis
 - [x] Autres mails de compte : `WelcomeMail`, `DeletionConfirmationMail`, `DeviceAuthenticationLogIn`, `SuspensionLiftedMail`, `QuietModeExpiredMail`, `PersonalAccessTokenExpiringSoonMail`. `DeletionConfirmationMail` part à l'étape 7 (suppression du compte), `DeviceAuthenticationLogIn` à l'étape 6 (connexion de l'application mobile)
@@ -396,7 +396,7 @@ Les commandes de maintenance liées aux comptes sont portées à l'étape 5.
 
 Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : rendu, actions, validations, droits, et tests repris de la matrice de parité.
 
-- [x] **Layout** : navigation, fil d'Ariane, messages flash (remplace Toaster), sélecteur de langue (champ du profil, seul endroit où Laravel le propose), thème, pages d'erreur (`templates/bundles/TwigBundle/Exception/error.html.twig`, aperçu sur `/_error/{code}` en dev)
+- [x] **Layout** : navigation, fil d'Ariane, messages flash (remplace Toaster), sélecteur de langue (champ du profil, seul endroit où Laravel le propose ; anglais, français, italien et allemand, voir les écarts), thème, pages d'erreur (`templates/bundles/TwigBundle/Exception/error.html.twig`, aperçu sur `/_error/{code}` en dev)
 - [x] **Tableau de bord** : tâches à venir, graphiques Chart.js
 - [x] **Tâches de sauvegarde** (17 composants) : liste et filtres, création, modification (cron, jour hebdomadaire), copie, suppression, lancement, pause, logs en direct (Mercure), historique
   - [x] Webhook `POST /webhooks/backup-tasks/{id}/run` (`TriggerRunWebhookController`) : pare-feu `webhooks` sans sécurité ni CSRF, 10 appels par minute et par tâche, 404 JSON `Record not found.`
@@ -434,7 +434,10 @@ Ordre conseillé : les écrans les plus utilisés d'abord. Pour chaque écran : 
 - dans la liste des utilisateurs, chaque ligne porte ses trois modales (suspension, levée, historique) et se redessine seule après une action, au lieu de recharger toute la table. La suspension ne supprime pas les sessions (voir l'étape 5). Une date de fin invalide est refusée avec « This value is not a valid date. » ;
 - le journal d'audit s'exporte par un lien vers `/profile/audit-logs/export`, avec la recherche en cours, sans le toast « Downloading your audit logs.. ». Les dates de l'export et du filtre `created:` restent celles de Laravel : fuseau de l'utilisateur pour l'export, UTC pour le filtre. ;
 - le bilan de l'année garde ses chiffres en cache sous une clé qui porte l'année (Laravel montrait le bilan de l'année précédente l'année suivante), et le volume sauvegardé ne compte que les sauvegardes de l'utilisateur. L'écran d'attente s'affiche pendant le calcul par `data-loading` ;
-- le menu utilisateur a une entrée « Preferences », sous « Security Settings », qui mène à la gestion des scripts (demande du 2026-12-18, absente de Laravel).
+- le menu utilisateur a une entrée « Preferences », sous « Security Settings », qui mène à la gestion des scripts (demande du 2026-12-18, absente de Laravel) ;
+- langues (demande du 2026-12-18) : le profil propose l'anglais, le français, l'italien et l'allemand. Le danois est retiré : la migration `Version20261218090000` passe ses utilisateurs en anglais. Les traductions sont au format ICU MessageFormat (`translations/messages+intl-icu.{en,fr,it,de}.yaml`), le texte anglais reste la clé, et les paramètres sont nommés sans `:` (`{label}`, `{count, plural, …}`). Le fichier anglais contient toutes les clés : sans lui, le traducteur ne formaterait pas une clé ICU absente. Les messages flash construits en PHP avec un paramètre sont des `TranslatableMessage`, traduits à l'affichage ;
+- une case du profil, « Use this language for the application interface », décide de la langue de l'interface : cochée, l'interface et les dates suivent la langue choisie ; décochée, elles restent en anglais. La colonne `users.language_for_interface` (vraie par défaut) est propre à Symfony, Laravel l'ignore. Les pages invitées (connexion, inscription, mot de passe oublié) restent en anglais ;
+- les mails partent dans la langue du destinataire, quelle que soit la case, et en anglais si sa langue n'est pas proposée. `EmailFactory` devient un service : il traduit le sujet et fixe la locale du mail (`TemplatedEmail::locale()`), que le rendu du template applique avec `LocaleSwitcher`, y compris dans un worker Messenger. Les mails d'un flux de notification de type e-mail suivent la langue du propriétaire de la tâche. Les dates des mails restent au format anglais, et les messages des autres flux (Slack, Discord, Teams, Telegram, Pushover) restent en anglais.
 
 **Terminé quand :** jalon 3, toutes les lignes de la matrice de parité sont couvertes.
 
