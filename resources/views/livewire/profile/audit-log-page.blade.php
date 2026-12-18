@@ -204,8 +204,7 @@
                                                 <td class="px-3 py-2 text-sm text-gray-600 dark:text-gray-400">
                                                     @if (is_array($change))
                                                         <pre class="whitespace-pre-wrap">
-{{ json_encode($change, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre
-                                                        >
+{{ json_encode($change, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
                                                     @else
                                                         {{ $change }}
                                                     @endif

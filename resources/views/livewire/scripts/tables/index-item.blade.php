@@ -80,8 +80,7 @@
                         <p class="text-sm text-gray-400">{{ __('No output available.') }}</p>
                     @else
                         <pre class="overflow-x-auto whitespace-pre-wrap break-words font-mono text-sm text-gray-300">
-{{ $script->output }}</pre
-                        >
+{{ $script->output }}</pre>
                     @endif
                 </div>
             </div>
