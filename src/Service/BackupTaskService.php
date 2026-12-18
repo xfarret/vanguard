@@ -56,7 +56,7 @@ readonly class BackupTaskService
             BackupTask::STATUS_RUNNING === $task->getStatus() => 'Task is running',
             $task->isPaused() => 'Task is disabled',
             $this->backupTaskManager->isAnotherTaskRunningOnSameServer($task) => 'Another task is running on the same remote server',
-            null !== $task->getRemoteServer()?->getMarkedForDeletionAt() => 'Remote server is marked for deletion',
+            $task->getRemoteServer()?->getMarkedForDeletionAt() instanceof \DateTimeImmutable => 'Remote server is marked for deletion',
             default => null,
         };
     }
@@ -98,7 +98,7 @@ readonly class BackupTaskService
      */
     public function toggleFavourite(BackupTask $task): bool
     {
-        $pinned = null === $task->getFavouritedAt();
+        $pinned = !$task->getFavouritedAt() instanceof \DateTimeImmutable;
         $task->setFavouritedAt($pinned ? $this->clock->now() : null);
         $this->backupTaskManager->flush();
 
@@ -209,7 +209,7 @@ readonly class BackupTaskService
         $upcoming = [];
         foreach ($this->backupTaskManager->findNotPausedForUser($user) as $task) {
             $nextRun = $this->backupScheduleService->nextRunAfter($task, $now)?->setTimezone($timezone);
-            if (null !== $nextRun) {
+            if ($nextRun instanceof \DateTimeImmutable) {
                 $upcoming[] = ['task' => $task, 'nextRun' => $nextRun];
             }
         }

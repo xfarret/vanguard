@@ -62,11 +62,11 @@ class AuditLogRepository extends ServiceEntityRepository
     private function searchForUser(User $user, string $search): QueryBuilder
     {
         $query = $this->createQueryBuilder('a')
-            ->join(User::class, 'u', 'WITH', 'u.id = a.userId')
+            ->join(User::class, 'u', 'ON', 'u.id = a.userId')
             ->andWhere('a.userId = :user')
             ->setParameter('user', $user->getId())
-            ->orderBy('a.createdAt', 'DESC')
-            ->addOrderBy('a.id', 'DESC');
+            ->orderBy('a.createdAt', \SortDirection::Descending)
+            ->addOrderBy('a.id', \SortDirection::Descending);
 
         foreach (preg_split('/\s+/', $search, -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $index => $term) {
             if (0 === stripos($term, 'created:')) {

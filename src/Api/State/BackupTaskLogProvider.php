@@ -64,7 +64,7 @@ final readonly class BackupTaskLogProvider implements ProviderInterface
         }
         $this->lookup->denyUnlessGranted('view', $task, ApiProblem::error(Response::HTTP_FORBIDDEN, 'Forbidden', 'You are not authorized to view this backup task.'));
         $log = $this->backupTaskLogManager->findLatestForTask($task);
-        if (null === $log) {
+        if (!$log instanceof \App\Entity\BackupTaskLog) {
             throw ApiProblem::error(Response::HTTP_NOT_FOUND, 'Not Found', 'No logs found for this backup task.');
         }
 

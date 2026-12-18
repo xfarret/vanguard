@@ -115,8 +115,8 @@ class PersonalAccessTokenRepository extends ServiceEntityRepository
             ->andWhere('t.tokenableId = :id')
             ->setParameter('type', User::MORPH_CLASS)
             ->setParameter('id', $user->getId())
-            ->orderBy('t.createdAt', 'DESC')
-            ->addOrderBy('t.id', 'DESC')
+            ->orderBy('t.createdAt', \SortDirection::Descending)
+            ->addOrderBy('t.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

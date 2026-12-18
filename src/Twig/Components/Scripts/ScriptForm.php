@@ -77,9 +77,9 @@ final class ScriptForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(TranslatorInterface $translator): Response
+    public function submit(TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
-        if (null !== $this->script) {
+        if ($this->script instanceof \App\Entity\Script) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->script);
         }
 
@@ -90,13 +90,13 @@ final class ScriptForm extends AbstractController
             throw new \LogicException('Le formulaire rend un script.');
         }
 
-        if (null === $this->script) {
+        if (!$this->script instanceof \App\Entity\Script) {
             $script->setUser($this->currentUser());
         }
         $selected = $form->get('backupTasks')->getData();
         $this->scriptService->save($script, array_filter(is_iterable($selected) ? iterator_to_array($selected) : [], static fn (mixed $task): bool => $task instanceof BackupTask));
 
-        $message = null === $this->script ? 'The script :label has been added.' : 'The script :label has been updated.';
+        $message = $this->script instanceof \App\Entity\Script ? 'The script :label has been updated.' : 'The script :label has been added.';
         $this->addFlash('success', $translator->trans($message, [':label' => $script->getLabel()]));
 
         return $this->redirectToRoute('scripts.index');
@@ -109,7 +109,7 @@ final class ScriptForm extends AbstractController
     {
         return $this->createForm(ScriptType::class, $this->script ?? (new Script())->setType(Script::TYPE_PRESCRIPT), [
             'user' => $this->currentUser(),
-            'backup_tasks' => null === $this->script ? [] : $this->backupTaskManager->findWithScript($this->script),
+            'backup_tasks' => $this->script instanceof \App\Entity\Script ? $this->backupTaskManager->findWithScript($this->script) : [],
         ]);
     }
 

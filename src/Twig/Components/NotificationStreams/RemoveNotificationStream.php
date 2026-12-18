@@ -24,7 +24,7 @@ final class RemoveNotificationStream extends AbstractController
     public NotificationStream $stream;
 
     #[LiveAction]
-    public function delete(NotificationStreamManager $notificationStreamManager, TranslatorInterface $translator): Response
+    public function delete(NotificationStreamManager $notificationStreamManager, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->stream);
 

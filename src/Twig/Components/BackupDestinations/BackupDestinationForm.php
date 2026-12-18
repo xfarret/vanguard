@@ -56,9 +56,9 @@ final class BackupDestinationForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(TranslatorInterface $translator): Response
+    public function submit(TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
-        if (null !== $this->destination) {
+        if ($this->destination instanceof \App\Entity\BackupDestination) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->destination);
         }
 
@@ -69,7 +69,7 @@ final class BackupDestinationForm extends AbstractController
             throw new \LogicException('Le formulaire rend les données de la destination et la page demande un utilisateur connecté.');
         }
 
-        $message = null === $this->destination ? 'Backup destination has been added.' : 'Backup destination has been updated.';
+        $message = $this->destination instanceof \App\Entity\BackupDestination ? 'Backup destination has been updated.' : 'Backup destination has been added.';
         $this->backupDestinationService->save($data, $this->destination, $user);
 
         $this->addFlash('success', $translator->trans($message));
@@ -82,7 +82,7 @@ final class BackupDestinationForm extends AbstractController
      */
     protected function instantiateForm(): FormInterface
     {
-        $data = null === $this->destination ? new BackupDestinationData() : BackupDestinationData::fromEntity($this->destination);
+        $data = $this->destination instanceof \App\Entity\BackupDestination ? BackupDestinationData::fromEntity($this->destination) : new BackupDestinationData();
 
         return $this->createForm(BackupDestinationType::class, $data);
     }

@@ -99,7 +99,7 @@ readonly class ApiTokenService
     public function revoke(User $user, int $id): void
     {
         $token = $this->findToken($user, $id);
-        if (null !== $token) {
+        if ($token instanceof \App\Entity\PersonalAccessToken) {
             $this->personalAccessTokenManager->remove($token);
         }
     }
@@ -111,7 +111,7 @@ readonly class ApiTokenService
     {
         $expiresAt = $token->getExpiresAt();
         $now = $this->clock->now();
-        if (null === $expiresAt) {
+        if (!$expiresAt instanceof \DateTimeImmutable) {
             return 'active';
         }
         if ($expiresAt < $now) {
@@ -129,9 +129,9 @@ readonly class ApiTokenService
     public function authenticate(#[\SensitiveParameter] string $plainTextToken): ?array
     {
         $token = $this->personalAccessTokenManager->findByPlainTextToken($plainTextToken);
-        $user = null !== $token ? $this->personalAccessTokenManager->owner($token) : null;
+        $user = $token instanceof \App\Entity\PersonalAccessToken ? $this->personalAccessTokenManager->owner($token) : null;
         $now = $this->clock->now();
-        if (null === $token || null === $user || ($token->getExpiresAt() ?? $now) < $now) {
+        if (!$token instanceof \App\Entity\PersonalAccessToken || !$user instanceof \App\Entity\User || ($token->getExpiresAt() ?? $now) < $now) {
             return null;
         }
 
@@ -151,7 +151,7 @@ readonly class ApiTokenService
         $tokens = $this->personalAccessTokenManager->findNeedingNotification();
         foreach ($tokens as $token) {
             $user = $this->personalAccessTokenManager->owner($token);
-            if (null === $user || '' === $user->getEmail()) {
+            if (!$user instanceof \App\Entity\User || '' === $user->getEmail()) {
                 continue;
             }
             $this->mailer->send(EmailFactory::tokenExpiringSoon($user, $token, $this->clock->now()));

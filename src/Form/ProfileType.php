@@ -29,7 +29,7 @@ final class ProfileType extends AbstractType
      * @param array<string, string> $availableLanguages
      */
     public function __construct(
-        #[Autowire('%app.available_languages%')]
+        #[Autowire(param: 'app.available_languages')]
         private readonly array $availableLanguages,
         private readonly ClockInterface $clock,
     ) {

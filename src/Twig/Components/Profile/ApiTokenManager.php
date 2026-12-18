@@ -224,7 +224,7 @@ final class ApiTokenManager extends AbstractController
     {
         $token = null === $id ? null : $this->apiTokenService->findToken($this->currentUser(), $id);
 
-        return null === $token ? null : $this->describe($token);
+        return $token instanceof \App\Entity\PersonalAccessToken ? $this->describe($token) : null;
     }
 
     /**
@@ -237,7 +237,7 @@ final class ApiTokenManager extends AbstractController
         return [
             'token' => $token,
             'status' => $this->apiTokenService->expirationStatus($token),
-            'expiration' => null === $expiresAt ? $this->translator->trans('Never') : RelativeTimeHelper::shortDiff($expiresAt, $this->clock->now()),
+            'expiration' => $expiresAt instanceof \DateTimeImmutable ? RelativeTimeHelper::shortDiff($expiresAt, $this->clock->now()) : $this->translator->trans('Never'),
             'abilities' => TokenAbilities::scopes($token->getAbilities()),
         ];
     }

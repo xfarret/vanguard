@@ -47,7 +47,7 @@ final readonly class DeviceTokenProcessor implements ProcessorInterface
         }
 
         $user = $this->userService->findByCredentials((string) $data->email, (string) $data->password);
-        if (null === $user) {
+        if (!$user instanceof \App\Entity\User) {
             throw new ValidationException(new ConstraintViolationList([new ConstraintViolation('The provided credentials are incorrect.', null, [], $data, 'email', $data->email)]));
         }
 

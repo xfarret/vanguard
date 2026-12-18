@@ -24,7 +24,7 @@ final class DeleteBackupTaskForm extends AbstractController
     public BackupTask $task;
 
     #[LiveAction]
-    public function delete(BackupTaskManager $backupTaskManager, TranslatorInterface $translator): Response
+    public function delete(BackupTaskManager $backupTaskManager, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->task);
 

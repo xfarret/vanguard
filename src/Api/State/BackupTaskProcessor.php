@@ -44,13 +44,13 @@ final readonly class BackupTaskProcessor implements ProcessorInterface
         $server = null === $data->remoteServerId ? null : $this->remoteServerManager->findOneForUser($data->remoteServerId, $user);
         $destination = null === $data->backupDestinationId ? null : $this->backupDestinationManager->findOneForUser($data->backupDestinationId, $user);
         $violations = new ConstraintViolationList();
-        if (null === $server) {
+        if (!$server instanceof \App\Entity\RemoteServer) {
             $violations->add(new ConstraintViolation('The selected remote server is invalid.', null, [], $data, 'remoteServerId', $data->remoteServerId));
         }
-        if (null === $destination) {
+        if (!$destination instanceof \App\Entity\BackupDestination) {
             $violations->add(new ConstraintViolation('The selected backup destination is invalid.', null, [], $data, 'backupDestinationId', $data->backupDestinationId));
         }
-        if (null === $server || null === $destination) {
+        if (!$server instanceof \App\Entity\RemoteServer || !$destination instanceof \App\Entity\BackupDestination) {
             throw new ValidationException($violations);
         }
 

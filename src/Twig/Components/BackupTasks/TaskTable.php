@@ -32,13 +32,13 @@ final class TaskTable
 
     public const array STATUSES = [BackupTask::STATUS_RUNNING, BackupTask::STATUS_READY];
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, onUpdated: 'resetPage', url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, onUpdated: 'resetPage', url: true)]
     public string $status = '';
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, onUpdated: 'resetPage', url: true)]
     public ?int $selectedTag = null;
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'backup-tasks'))]

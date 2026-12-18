@@ -35,7 +35,7 @@ final readonly class BackupExtension
     {
         $lastRun = $task->getLastRunAt();
         $user = $this->security->getUser();
-        if (null === $lastRun || !$user instanceof User) {
+        if (!$lastRun instanceof \DateTimeImmutable || !$user instanceof User) {
             return null;
         }
 

@@ -113,7 +113,7 @@ final readonly class BackupTaskResource
             \count($task->getNotificationStreams()),
             $task->getStatus(),
             null !== $task->getEncryptionPassword(),
-            null !== $lastRun ? UserDateHelper::format($lastRun, $viewer, 'd MMMM y HH:mm') : null,
+            $lastRun instanceof \DateTimeImmutable ? UserDateHelper::format($lastRun, $viewer, 'd MMMM y HH:mm') : null,
             ApiDate::iso($lastRun),
             ApiDate::raw($task->getPausedAt()),
             ApiDate::iso($task->getCreatedAt()),

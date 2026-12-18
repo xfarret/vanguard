@@ -28,7 +28,7 @@ final readonly class DisableTwoFactorCommand
     public function __invoke(SymfonyStyle $io, #[Argument('The email address of the user.')] string $email): int
     {
         $user = $this->userManager->findOneByEmail($email);
-        if (null === $user) {
+        if (!$user instanceof \App\Entity\User) {
             $io->error(\sprintf("A user cannot be found with the email address '%s'", $email));
 
             return 1;

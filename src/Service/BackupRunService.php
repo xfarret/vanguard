@@ -150,7 +150,7 @@ readonly class BackupRunService
 
         foreach ($this->backupTaskManager->findNotPaused() as $task) {
             $expected = $this->backupScheduleService->previousRunBefore($task, $before);
-            if (null === $expected || $expected < $task->getCreatedAt()) {
+            if (!$expected instanceof \DateTimeImmutable || $expected < $task->getCreatedAt()) {
                 continue;
             }
             $last = $lastSuccess[(int) $task->getId()] ?? null;

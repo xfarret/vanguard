@@ -157,7 +157,7 @@ final class ProfileTest extends WebTestCase
 
         $component = $this->createLiveComponent('Profile:ProfileForm', client: $client)->actingAs($user);
 
-        self::expectValidationError(fn () => $component->submitForm(['profile' => self::values($user, $changes)], 'save'), $message);
+        self::expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['profile' => self::values($user, $changes)], 'save'), $message);
         $reloaded = self::reload($user);
         self::assertSame('test@example.com', $reloaded->getGravatarEmail());
         self::assertSame('en', $reloaded->getLanguage());
@@ -172,7 +172,7 @@ final class ProfileTest extends WebTestCase
 
         $component = $this->createLiveComponent('Profile:ProfileForm', client: $client)->actingAs($user);
 
-        self::expectValidationError(fn () => $component->submitForm(['profile' => self::values($user, ['preferredBackupDestination' => (string) $destination->getId()])], 'save'), 'The selected preferred backup destination id is invalid.');
+        self::expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['profile' => self::values($user, ['preferredBackupDestination' => (string) $destination->getId()])], 'save'), 'The selected preferred backup destination id is invalid.');
         self::assertNull(self::reload($user)->getPreferredBackupDestination());
     }
 
@@ -184,7 +184,7 @@ final class ProfileTest extends WebTestCase
 
         $component = $this->createLiveComponent('Profile:ProfileForm', client: $client)->actingAs($user);
 
-        self::expectValidationError(fn () => $component->submitForm(['profile' => self::values($user, ['email' => 'taken@example.com'])], 'save'), 'The email has already been taken.');
+        self::expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['profile' => self::values($user, ['email' => 'taken@example.com'])], 'save'), 'The email has already been taken.');
     }
 
     public function testTheFormShowsThePaginationOptionsAndTheLocalizedSummaryDates(): void
@@ -219,7 +219,7 @@ final class ProfileTest extends WebTestCase
 
         $component = $this->createLiveComponent('Profile:PasswordForm', client: $client)->actingAs($user);
 
-        self::expectValidationError(fn () => $component->submitForm(['change_password' => ['currentPassword' => 'wrong-password', 'plainPassword' => ['first' => 'new-password', 'second' => 'new-password']]], 'save'), 'The password you have entered is incorrect. Please try again.');
+        self::expectValidationError(fn (): \Symfony\UX\LiveComponent\Test\TestLiveComponent => $component->submitForm(['change_password' => ['currentPassword' => 'wrong-password', 'plainPassword' => ['first' => 'new-password', 'second' => 'new-password']]], 'save'), 'The password you have entered is incorrect. Please try again.');
         self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid(self::reload($user), 'password'));
     }
 

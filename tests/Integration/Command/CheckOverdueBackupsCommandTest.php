@@ -104,7 +104,7 @@ final class CheckOverdueBackupsCommandTest extends KernelTestCase
     {
         $container = self::getContainer();
         $logger = new class ($this) extends AbstractLogger {
-            public function __construct(private CheckOverdueBackupsCommandTest $test)
+            public function __construct(private readonly CheckOverdueBackupsCommandTest $test)
             {
             }
 

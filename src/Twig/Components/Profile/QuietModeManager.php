@@ -93,7 +93,7 @@ final class QuietModeManager
     {
         $quietUntil = $this->user()->getQuietUntil();
 
-        return null === $quietUntil ? '' : QuietModeService::friendlyEndDate($quietUntil, $this->user());
+        return $quietUntil instanceof \DateTimeImmutable ? QuietModeService::friendlyEndDate($quietUntil, $this->user()) : '';
     }
 
     public function getTomorrow(): string

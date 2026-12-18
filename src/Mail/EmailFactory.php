@@ -31,7 +31,7 @@ final class EmailFactory
 
     public static function backupTaskOutput(BackupTaskLog $log, string $emailAddress): TemplatedEmail
     {
-        $successful = null !== $log->getSuccessfulAt();
+        $successful = $log->getSuccessfulAt() instanceof \DateTimeImmutable;
 
         return new TemplatedEmail()
             ->to($emailAddress)
@@ -118,7 +118,7 @@ final class EmailFactory
                 'last_used_at' => self::tokenDate($token->getLastUsedAt(), 'Never used'),
                 'expires_at' => self::tokenDate($expiresAt, 'N/A'),
                 // Laravel affichait le nombre de jours avec ses décimales (Carbon 3).
-                'days_until_expiration' => null === $expiresAt ? 0 : max(0, intdiv($expiresAt->getTimestamp() - $now->getTimestamp(), 86400)),
+                'days_until_expiration' => $expiresAt instanceof \DateTimeImmutable ? max(0, intdiv($expiresAt->getTimestamp() - $now->getTimestamp(), 86400)) : 0,
             ]);
     }
 
@@ -181,7 +181,7 @@ final class EmailFactory
 
     private static function tokenDate(?\DateTimeImmutable $date, string $default): string
     {
-        return null === $date ? $default : $date->format('F j, Y \\a\\t g:i A');
+        return $date?->format('F j, Y \\a\\t g:i A') ?? $default;
     }
 
     private static function toUser(User $user): TemplatedEmail

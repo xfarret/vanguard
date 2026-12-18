@@ -24,7 +24,7 @@ final class DeleteBackupDestinationForm extends AbstractController
     public BackupDestination $destination;
 
     #[LiveAction]
-    public function delete(BackupDestinationManager $backupDestinationManager, TranslatorInterface $translator): Response
+    public function delete(BackupDestinationManager $backupDestinationManager, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->destination);
 

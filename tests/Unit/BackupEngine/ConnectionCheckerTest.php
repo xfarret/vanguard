@@ -72,7 +72,7 @@ final class ConnectionCheckerTest extends TestCase
         $this->sftp->failPut = true;
 
         $this->expectException(DestinationException::class);
-        $this->expectExceptionMessage('The destination directory /backups is not writable');
+        $this->expectExceptionMessageIsOrContains('The destination directory /backups is not writable');
         $this->checker()->checkDestination($this->sftpSettings());
     }
 

@@ -29,7 +29,7 @@ readonly class QuietModeService
     {
         $quietUntil = $user->getQuietUntil();
 
-        return null !== $quietUntil && $quietUntil > $this->clock->now();
+        return $quietUntil instanceof \DateTimeImmutable && $quietUntil > $this->clock->now();
     }
 
     /**
@@ -38,7 +38,7 @@ readonly class QuietModeService
     public function daysLeft(User $user): int
     {
         $quietUntil = $user->getQuietUntil();
-        if (null === $quietUntil || !$this->isActive($user)) {
+        if (!$quietUntil instanceof \DateTimeImmutable || !$this->isActive($user)) {
             return 0;
         }
 
@@ -67,7 +67,7 @@ readonly class QuietModeService
             return 'Please specify the duration for which notifications should be silenced.';
         }
         $day = self::parse($date);
-        if (null === $day) {
+        if (!$day instanceof \DateTimeImmutable) {
             return 'The quiet until date field must be a valid date.';
         }
 

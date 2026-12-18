@@ -113,7 +113,7 @@ final readonly class OAuthAccounts
     public function unlink(User $user, string $provider): bool
     {
         $connection = $this->userConnectionManager->findOneForUser($user, $provider);
-        if (null === $connection) {
+        if (!$connection instanceof \App\Entity\UserConnection) {
             return false;
         }
 
@@ -134,7 +134,7 @@ final readonly class OAuthAccounts
     {
         $connection = $this->userConnectionManager->findOneForUser($user, $provider);
         $refreshToken = $connection?->getRefreshToken();
-        if (null === $connection || null === $refreshToken || '' === $refreshToken) {
+        if (!$connection instanceof \App\Entity\UserConnection || null === $refreshToken || '' === $refreshToken) {
             return false;
         }
 

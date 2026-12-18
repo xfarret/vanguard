@@ -82,7 +82,7 @@ readonly class UserService
     public function sendPasswordResetLink(string $email): void
     {
         $user = $this->userManager->findOneByEmail($email);
-        if (null === $user) {
+        if (!$user instanceof \App\Entity\User) {
             return;
         }
 
@@ -115,7 +115,7 @@ readonly class UserService
     {
         $user = $this->userManager->findOneByEmail($email);
 
-        return null !== $user && $this->passwordHasher->isPasswordValid($user, $plainPassword) ? $user : null;
+        return $user instanceof \App\Entity\User && $this->passwordHasher->isPasswordValid($user, $plainPassword) ? $user : null;
     }
 
     /**

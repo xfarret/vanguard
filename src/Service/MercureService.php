@@ -28,7 +28,7 @@ readonly class MercureService
     public function authorize(array $topics): void
     {
         $request = $this->requestStack->getMainRequest();
-        if (null === $request) {
+        if (!$request instanceof \Symfony\Component\HttpFoundation\Request) {
             return;
         }
 

@@ -84,7 +84,7 @@ class BackupTaskDataRepository extends ServiceEntityRepository
             ->join('d.backupTask', 't')
             ->andWhere('t.user = :user')
             ->setParameter('user', $user);
-        if (null !== $since) {
+        if ($since instanceof \DateTimeImmutable) {
             $query->andWhere('d.createdAt >= :since')->setParameter('since', $since);
         }
 

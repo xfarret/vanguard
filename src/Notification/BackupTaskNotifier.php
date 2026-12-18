@@ -42,7 +42,7 @@ final readonly class BackupTaskNotifier
             $this->mailer->send(EmailFactory::backupTaskFailed($task->getUser(), $task->getLabel(), (string) $result->error?->getMessage()));
         }
 
-        $successful = null !== $log->getSuccessfulAt();
+        $successful = $log->getSuccessfulAt() instanceof \DateTimeImmutable;
         foreach ($task->getNotificationStreams() as $stream) {
             if (!self::shouldNotify($stream, $successful)) {
                 continue;

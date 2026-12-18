@@ -103,7 +103,7 @@ final class CreateBackupTaskForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(): Response
+    public function submit(): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $this->validatedThrough = self::TOTAL_STEPS;
         $this->submitForm();
@@ -157,9 +157,9 @@ final class CreateBackupTaskForm extends AbstractController
         $summary = [
             'Label' => $data->label,
             'Description' => $data->description ?: $notSet,
-            'Remote Server' => null !== $server ? $server->getLabel().' ('.$server->getIpAddress().')' : $notSet,
+            'Remote Server' => $server instanceof \App\Entity\RemoteServer ? $server->getLabel().' ('.$server->getIpAddress().')' : $notSet,
             'Backup Type' => ucfirst((string) $data->backupType),
-            'Backup Destination' => null !== $destination ? $destination->getLabel().' - '.ucfirst((string) $destination->getTypeLabel()) : $notSet,
+            'Backup Destination' => $destination instanceof \App\Entity\BackupDestination ? $destination->getLabel().' - '.ucfirst((string) $destination->getTypeLabel()) : $notSet,
             'Maximum Backups to Keep' => (string) $data->backupsToKeep,
             'Source Path' => $data->sourcePath ?? $notSet,
             'Database Name' => $data->databaseName ?? $notSet,
@@ -169,8 +169,8 @@ final class CreateBackupTaskForm extends AbstractController
             'Backup Destination Directory' => $data->storePath ?? 'Root directory of backup destination',
             'Schedule' => $this->scheduleSummary($data),
             'Supplied Encryption Password' => null !== $data->encryptionPassword && '' !== $data->encryptionPassword ? 'Yes' : 'No',
-            'Tags' => [] === $data->tags ? 'None' : implode(', ', array_map(static fn ($tag): string => $tag->getLabel(), $data->tags)),
-            'Notification Streams' => [] === $data->notificationStreams ? 'None' : implode(', ', array_map(static fn ($stream): string => $stream->getLabel(), $data->notificationStreams)),
+            'Tags' => [] === $data->tags ? 'None' : implode(', ', array_map(static fn (\App\Entity\Tag $tag): string => $tag->getLabel(), $data->tags)),
+            'Notification Streams' => [] === $data->notificationStreams ? 'None' : implode(', ', array_map(static fn (\App\Entity\NotificationStream $stream): string => $stream->getLabel(), $data->notificationStreams)),
         ];
 
         $translated = [];

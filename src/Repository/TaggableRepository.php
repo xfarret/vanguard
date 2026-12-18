@@ -33,12 +33,12 @@ class TaggableRepository extends ServiceEntityRepository
         return $this->getEntityManager()->createQueryBuilder()
             ->select('tag')
             ->from(Tag::class, 'tag')
-            ->join(Taggable::class, 'link', 'WITH', 'link.tag = tag')
+            ->join(Taggable::class, 'link', 'ON', 'link.tag = tag')
             ->andWhere('link.taggableType = :type')
             ->andWhere('link.taggableId = :id')
             ->setParameter('type', Taggable::TYPE_BACKUP_TASK)
             ->setParameter('id', $task->getId())
-            ->orderBy('tag.label', 'ASC')
+            ->orderBy('tag.label', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

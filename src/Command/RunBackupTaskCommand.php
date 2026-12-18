@@ -34,7 +34,7 @@ final readonly class RunBackupTaskCommand
         }
 
         $result = $this->backupRunService->run($task);
-        if (null === $result) {
+        if (!$result instanceof \App\BackupEngine\Model\BackupResult) {
             $io->error('La sauvegarde n\'a pas été lancée : compte suspendu, tâche en pause ou autre sauvegarde en cours sur le serveur (détail avec -v).');
 
             return Command::FAILURE;

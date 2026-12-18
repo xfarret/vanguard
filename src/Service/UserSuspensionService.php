@@ -61,7 +61,7 @@ readonly class UserSuspensionService
      */
     public function lift(UserSuspension $suspension): void
     {
-        if (null !== $suspension->getNotifyUserUponSuspensionBeingLiftedAt()) {
+        if ($suspension->getNotifyUserUponSuspensionBeingLiftedAt() instanceof \DateTimeImmutable) {
             $this->mailer->send(EmailFactory::suspensionLifted($suspension->getUser()));
         }
         $suspension->setLiftedAt($this->clock->now());
@@ -100,7 +100,7 @@ readonly class UserSuspensionService
     public function liftByAdmin(User $user, User $admin, ?string $note): bool
     {
         $suspension = $this->userSuspensionManager->findActiveForUser($user);
-        if (null === $suspension) {
+        if (!$suspension instanceof \App\Entity\UserSuspension) {
             return false;
         }
 

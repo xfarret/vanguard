@@ -24,7 +24,7 @@ final class DeleteScriptButton extends AbstractController
     public Script $script;
 
     #[LiveAction]
-    public function delete(ScriptManager $scriptManager, TranslatorInterface $translator): Response
+    public function delete(ScriptManager $scriptManager, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $this->denyAccessUnlessGranted(OwnerVoter::FORCE_DELETE, $this->script);
 

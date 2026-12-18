@@ -28,7 +28,7 @@ final class AuditLogTable
 
     public const int PER_PAGE = 10;
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, onUpdated: 'resetPage', url: true)]
     public string $search = '';
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'page'))]
@@ -88,7 +88,7 @@ final class AuditLogTable
     {
         $log = $this->getSelectedLog();
 
-        return null === $log ? [] : AuditLogService::changes($log);
+        return $log instanceof \App\Entity\AuditLog ? AuditLogService::changes($log) : [];
     }
 
     public function getExportFormat(): string

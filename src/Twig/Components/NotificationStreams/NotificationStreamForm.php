@@ -66,9 +66,9 @@ final class NotificationStreamForm extends AbstractController
     }
 
     #[LiveAction]
-    public function submit(NotificationStreamService $notificationStreamService, TranslatorInterface $translator): Response
+    public function submit(NotificationStreamService $notificationStreamService, TranslatorInterface $translator): \Symfony\Component\HttpFoundation\RedirectResponse
     {
-        if (null !== $this->stream) {
+        if ($this->stream instanceof \App\Entity\NotificationStream) {
             $this->denyAccessUnlessGranted(OwnerVoter::UPDATE, $this->stream);
         }
 
@@ -81,7 +81,7 @@ final class NotificationStreamForm extends AbstractController
 
         $notificationStreamService->save($data, $this->stream, $user);
 
-        $this->addFlash('success', $translator->trans(null === $this->stream ? 'Notification stream has been added.' : 'Notification stream has been updated.'));
+        $this->addFlash('success', $translator->trans($this->stream instanceof \App\Entity\NotificationStream ? 'Notification stream has been updated.' : 'Notification stream has been added.'));
 
         return $this->redirectToRoute('notification-streams.index');
     }
@@ -93,7 +93,7 @@ final class NotificationStreamForm extends AbstractController
     {
         return $this->createForm(
             NotificationStreamType::class,
-            null === $this->stream ? new NotificationStreamData() : NotificationStreamData::fromEntity($this->stream),
+            $this->stream instanceof \App\Entity\NotificationStream ? NotificationStreamData::fromEntity($this->stream) : new NotificationStreamData(),
             ['telegram' => '' !== $this->telegramBotId],
         );
     }

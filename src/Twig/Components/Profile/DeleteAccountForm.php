@@ -95,7 +95,7 @@ final class DeleteAccountForm extends AbstractController
     }
 
     #[LiveAction]
-    public function deleteUser(Security $security): Response
+    public function deleteUser(Security $security): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $user = $this->currentUser();
         if (!$this->isEligible()) {

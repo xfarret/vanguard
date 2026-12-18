@@ -130,9 +130,9 @@ class BackupTaskRepository extends ServiceEntityRepository
             ->addSelect('CASE WHEN t.favouritedAt IS NULL THEN 1 ELSE 0 END AS HIDDEN unpinned')
             ->andWhere('t.user = :user')
             ->setParameter('user', $user)
-            ->orderBy('unpinned', 'ASC')
-            ->addOrderBy('t.favouritedAt', 'DESC')
-            ->addOrderBy('t.id', 'DESC');
+            ->orderBy('unpinned', \SortDirection::Ascending)
+            ->addOrderBy('t.favouritedAt', \SortDirection::Descending)
+            ->addOrderBy('t.id', \SortDirection::Descending);
         if (null !== $tagId) {
             $query->andWhere('EXISTS (SELECT 1 FROM '.Taggable::class.' link WHERE link.taggableType = :taggableType AND link.taggableId = t.id AND IDENTITY(link.tag) = :tag)')
                 ->setParameter('taggableType', Taggable::TYPE_BACKUP_TASK)
