@@ -56,6 +56,7 @@
                                 {route: 'profile.api', icon: 'ticket-02', label: 'API Tokens'},
                                 null,
                                 {route: 'profile.mfa', icon: 'square-lock-01', label: 'Security Settings'},
+                                {route: 'scripts.index', icon: 'settings-02', label: 'Preferences'},
                                 {route: 'profile.help', icon: 'mentoring', label: 'Get Help'},
                                 null,
                             ] %}
@@ -140,6 +141,7 @@
                     {route: 'statistics', icon: 'analytics-01', label: 'Statistics'},
                     {route: 'profile.api', icon: 'ticket-02', label: 'API Tokens'},
                     {route: 'profile.mfa', icon: 'square-lock-01', label: 'Security Settings'},
+                    {route: 'scripts.index', icon: 'settings-02', label: 'Preferences'},
                     {route: 'profile.help', icon: 'mentoring', label: 'Get Help'},
                 ]|merge(is_granted('ROLE_ADMIN') ? [{route: 'admin.instance-details', icon: 'database-locked', label: 'Instance Details'}] : []) %}
                     <twig:ResponsiveNavLink href="{{ path(item.route) }}">

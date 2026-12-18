@@ -88,6 +88,17 @@ final class DashboardTest extends WebTestCase
         self::assertSelectorNotExists('a[href="/admin/users"]');
     }
 
+    public function testTheUserMenuLinksPreferencesToTheScripts(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(UserFactory::createOne());
+
+        $crawler = $client->request('GET', '/overview');
+
+        $links = $crawler->filter('a[href="/scripts"]')->each(static fn ($link): string => trim($link->text()));
+        self::assertSame(['Preferences', 'Preferences'], $links);
+    }
+
     public function testTheHomePageRedirectsToTheOverview(): void
     {
         $client = self::createClient();
