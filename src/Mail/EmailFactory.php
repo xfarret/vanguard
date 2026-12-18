@@ -246,7 +246,7 @@ final readonly class EmailFactory
      */
     private static function dateTime(?\DateTimeInterface $date, string $locale): ?string
     {
-        return null === $date ? null : self::intl(new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::SHORT, $date->getTimezone()), $date);
+        return $date instanceof \DateTimeInterface ? self::intl(new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::SHORT, $date->getTimezone()), $date) : null;
     }
 
     /**
