@@ -13,12 +13,14 @@ use App\Tests\Factory\BackupTaskFactory;
 use App\Tests\Factory\BackupTaskLogFactory;
 use App\Tests\Factory\NotificationStreamFactory;
 use App\Tests\Factory\RemoteServerFactory;
+use App\Tests\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\UrlHelper;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Notifier\Exception\TransportException;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -135,6 +137,42 @@ final class NotificationStreamSenderTest extends KernelTestCase
         self::assertStringStartsWith("The backup task failed. Details:\nBackup Type: Files\nRemote Server: Web server\nBackup Destination: Bucket (S3)\nRan at: ", $body['message']);
     }
 
+    public function testTheMessageUsesTheLanguageOfTheTaskOwner(): void
+    {
+        $this->sender(new MockResponse('ok'))
+            ->send($this->stream(NotificationStream::TYPE_SLACK, self::SLACK_URL), $this->log(successful: false, language: 'fr'));
+
+        $attachment = $this->jsonBody()['attachments'][0];
+        self::assertSame('Tâche de sauvegarde Nightly', $attachment['title']);
+        self::assertSame('La tâche de sauvegarde a échoué. Les détails de la tâche figurent ci-dessous.', $attachment['text']);
+        self::assertSame(['title' => 'Type de sauvegarde', 'value' => 'Fichiers', 'short' => true], $attachment['fields'][0]);
+        self::assertSame(['title' => 'Résultat', 'value' => 'Échec', 'short' => true], $attachment['fields'][3]);
+        self::assertSame('Exécutée le', $attachment['fields'][4]['title']);
+        self::assertMatchesRegularExpression('/^\d{1,2} \p{L}+ \d{4} à \d{2}:\d{2}:\d{2}$/u', $attachment['fields'][4]['value']);
+        self::assertSame('Cette notification a été envoyée par Vanguard.', $attachment['footer']);
+    }
+
+    public function testAPushoverMessageUsesTheLanguageOfTheTaskOwner(): void
+    {
+        $this->sender(new JsonMockResponse(['status' => 1, 'request' => 'req-1']))
+            ->send($this->stream(NotificationStream::TYPE_PUSHOVER, 'app-token', 'user-key'), $this->log(successful: true, language: 'de'));
+
+        $form = $this->requests[0]['options']['body'];
+        self::assertIsString($form);
+        parse_str($form, $body);
+        self::assertSame('Sicherungsaufgabe Nightly: Erfolg', $body['title']);
+        self::assertIsString($body['message']);
+        self::assertStringStartsWith("Die Sicherungsaufgabe war erfolgreich. Details:\nSicherungstyp: Dateien\nRemote-Server: Web server\n", $body['message']);
+    }
+
+    public function testATelegramMessageUsesTheLanguageOfTheTaskOwner(): void
+    {
+        $this->sender(new JsonMockResponse(['ok' => true, 'result' => ['message_id' => 1]]), telegramBotToken: 'bot-token')
+            ->send($this->stream(NotificationStream::TYPE_TELEGRAM, '123456'), $this->log(successful: false, language: 'it'));
+
+        self::assertStringStartsWith("L'attività di backup è <b>FALLITA</b>. 😭\nDettagli:\nTipo di backup: File\n", $this->jsonBody()['text']);
+    }
+
     public function testAPushoverErrorIsReported(): void
     {
         $this->expectException(TransportException::class);
@@ -187,7 +225,7 @@ final class NotificationStreamSenderTest extends KernelTestCase
         });
         $container = self::getContainer();
 
-        return new NotificationStreamSender($client, $container->get(UrlHelper::class), $container->get(Packages::class), 'Vanguard', $telegramBotToken);
+        return new NotificationStreamSender($client, $container->get(UrlHelper::class), $container->get(Packages::class), $container->get(TranslatorInterface::class), 'Vanguard', $telegramBotToken, $container->getParameter('app.available_languages'));
     }
 
     private function stream(string $type, string $value, ?string $additionalFieldOne = null): NotificationStream
@@ -195,10 +233,11 @@ final class NotificationStreamSenderTest extends KernelTestCase
         return NotificationStreamFactory::createOne(['type' => $type, 'value' => $value, 'additionalFieldOne' => $additionalFieldOne]);
     }
 
-    private function log(bool $successful): BackupTaskLog
+    private function log(bool $successful, string $language = 'en'): BackupTaskLog
     {
         return BackupTaskLogFactory::createOne([
             'backupTask' => BackupTaskFactory::new([
+                'user' => UserFactory::new(['language' => $language]),
                 'label' => 'Nightly',
                 'type' => 'files',
                 'remoteServer' => RemoteServerFactory::new(['label' => 'Web server']),

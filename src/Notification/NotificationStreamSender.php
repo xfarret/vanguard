@@ -27,23 +27,31 @@ use Symfony\Component\Notifier\Bridge\Telegram\TelegramTransport;
 use Symfony\Component\Notifier\Message\ChatMessage;
 use Symfony\Component\Notifier\Message\PushMessage;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Envoie le résultat d'une sauvegarde sur un flux Discord, Slack, Teams, Pushover ou
  * Telegram, avec le contenu des méthodes send*Notification() de NotificationStreamable dans
  * Laravel. Le transport est construit pour chaque flux : l'URL ou le jeton est enregistré
- * dans le flux, pas dans la configuration.
+ * dans le flux, pas dans la configuration. Le message suit la langue du propriétaire de la
+ * tâche, comme les mails, et l'anglais si cette langue n'est pas proposée.
  */
 final readonly class NotificationStreamSender
 {
+    /**
+     * @param array<string, string> $availableLanguages langues proposées aux utilisateurs
+     */
     public function __construct(
         private HttpClientInterface $client,
         private UrlHelper $urlHelper,
         private Packages $packages,
+        private TranslatorInterface $translator,
         #[Autowire(env: 'APP_NAME')]
         private string $appName,
         #[Autowire(env: 'TELEGRAM_BOT_TOKEN')]
         private string $telegramBotToken,
+        #[Autowire(param: 'app.available_languages')]
+        private array $availableLanguages,
     ) {
     }
 
@@ -66,14 +74,12 @@ final readonly class NotificationStreamSender
         if (!preg_match('#^https://[^/]+/api/webhooks/([^/]+)/([^/?]+)#', $webhookUrl, $matches)) {
             throw new \InvalidArgumentException('Invalid Discord webhook URL.');
         }
-        $task = $log->getBackupTask();
-        $successful = self::isSuccessful($log);
         $embed = new DiscordEmbed()
-            ->title($task->getLabel().' Backup Task')
-            ->description(self::resultSentence($log))
-            ->color($successful ? 3066993 : 15158332)
-            ->footer(new DiscordFooterEmbedObject()->iconUrl($this->iconUrl())->text($this->sentBy()));
-        foreach (self::details($log) as $name => $value) {
+            ->title($this->title($log))
+            ->description($this->resultSentence($log))
+            ->color(self::isSuccessful($log) ? 3066993 : 15158332)
+            ->footer(new DiscordFooterEmbedObject()->iconUrl($this->iconUrl())->text($this->sentBy($log)));
+        foreach ($this->details($log) as $name => $value) {
             $embed->addField(new DiscordFieldEmbedObject()->name($name)->value($value)->inline(true));
         }
         $options = new DiscordOptions(['username' => $this->appName, 'avatar_url' => $this->iconUrl()])->addEmbed($embed);
@@ -86,15 +92,15 @@ final readonly class NotificationStreamSender
     private function sendSlack(BackupTaskLog $log, string $webhookUrl): void
     {
         $fields = [];
-        foreach (self::details($log) as $title => $value) {
+        foreach ($this->details($log) as $title => $value) {
             $fields[] = ['title' => $title, 'value' => $value, 'short' => true];
         }
         $options = new SlackOptions(['attachments' => [[
-            'title' => $log->getBackupTask()->getLabel().' Backup Task',
-            'text' => self::resultSentence($log),
+            'title' => $this->title($log),
+            'text' => $this->resultSentence($log),
             'color' => self::isSuccessful($log) ? 'good' : 'danger',
             'fields' => $fields,
-            'footer' => $this->sentBy(),
+            'footer' => $this->sentBy($log),
         ]]]);
 
         new SlackWebhookTransport($webhookUrl, $this->client)->send(new ChatMessage('', $options));
@@ -102,11 +108,11 @@ final readonly class NotificationStreamSender
 
     private function sendTeams(BackupTaskLog $log, string $webhookUrl): void
     {
-        $title = $log->getBackupTask()->getLabel().' Backup Task';
+        $title = $this->title($log);
         $section = new Section()
-            ->activity(new Activity()->title($title)->subtitle(self::resultSentence($log)))
-            ->text($this->sentBy());
-        foreach (self::details($log) as $name => $value) {
+            ->activity(new Activity()->title($title)->subtitle($this->resultSentence($log)))
+            ->text($this->sentBy($log));
+        foreach ($this->details($log) as $name => $value) {
             $section->fact(new Fact()->name($name)->value($value));
         }
         $options = new MicrosoftTeamsOptions()
@@ -123,17 +129,11 @@ final readonly class NotificationStreamSender
 
     private function sendPushover(BackupTaskLog $log, string $appToken, string $userKey): void
     {
-        $task = $log->getBackupTask();
         $successful = self::isSuccessful($log);
-        $destination = $task->getBackupDestination();
-        $content = ($successful ? 'The backup task was successful.' : 'The backup task failed.')." Details:\n"
-            .'Backup Type: '.ucfirst($task->getType())."\n"
-            .'Remote Server: '.($task->getRemoteServer()?->getLabel() ?? 'N/A')."\n"
-            .'Backup Destination: '.$destination->getLabel().' ('.($destination->getTypeLabel() ?? 'N/A').")\n"
-            .'Ran at: '.self::ranAt($log);
+        $content = $this->trans($log, $successful ? 'The backup task was successful.' : 'The backup task failed.').' '.$this->detailLines($log);
 
         new PushoverTransport($userKey, $appToken, $this->client)->send(new PushMessage(
-            \sprintf('%s Backup Task: %s', $task->getLabel(), $successful ? 'Success' : 'Failure'),
+            $this->trans($log, '{label} Backup Task: {result}', ['label' => $log->getBackupTask()->getLabel(), 'result' => $this->trans($log, $successful ? 'Success' : 'Failure')]),
             $content,
             new PushoverOptions()->priority($successful ? 0 : 1),
         ));
@@ -144,33 +144,48 @@ final readonly class NotificationStreamSender
         if ('' === $this->telegramBotToken) {
             throw new \RuntimeException('Telegram bot token is not configured.');
         }
-        $task = $log->getBackupTask();
-        $destination = $task->getBackupDestination();
-        $text = (self::isSuccessful($log) ? 'The backup task was <b>SUCCESSFUL</b>. 👌' : 'The backup task <b>FAILED</b>. 😭')
-            ."\nDetails:\n"
-            .'Backup Type: '.ucfirst($task->getType())."\n"
-            .'Remote Server: '.($task->getRemoteServer()?->getLabel() ?? 'N/A')."\n"
-            .'Backup Destination: '.$destination->getLabel().' ('.($destination->getTypeLabel() ?? 'N/A').")\n"
-            .'Ran at: '.self::ranAt($log);
+        $text = $this->trans($log, self::isSuccessful($log) ? 'The backup task was <b>SUCCESSFUL</b>. 👌' : 'The backup task <b>FAILED</b>. 😭')
+            ."\n".$this->detailLines($log);
 
         new TelegramTransport($this->telegramBotToken, $chatId, $this->client)
             ->send(new ChatMessage($text, new TelegramOptions()->parseMode(TelegramOptions::PARSE_MODE_HTML)));
     }
 
     /**
+     * Les détails en texte, pour Pushover et Telegram.
+     */
+    private function detailLines(BackupTaskLog $log): string
+    {
+        $task = $log->getBackupTask();
+        $destination = $task->getBackupDestination();
+        $na = $this->trans($log, 'N/A');
+        $lines = [$this->trans($log, 'Details:')];
+        foreach ([
+            'Backup Type' => $this->trans($log, ucfirst($task->getType())),
+            'Remote Server' => $task->getRemoteServer()?->getLabel() ?? $na,
+            'Backup Destination' => $destination->getLabel().' ('.($destination->getTypeLabel() ?? $na).')',
+            'Ran at' => $this->ranAt($log),
+        ] as $name => $value) {
+            $lines[] = $this->trans($log, '{name}: {value}', ['name' => $this->trans($log, $name), 'value' => $value]);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
      * @return array<string, string>
      */
-    private static function details(BackupTaskLog $log): array
+    private function details(BackupTaskLog $log): array
     {
         $task = $log->getBackupTask();
         $destination = $task->getBackupDestination();
 
         return [
-            'Backup Type' => ucfirst($task->getType()),
-            'Remote Server' => (string) $task->getRemoteServer()?->getLabel(),
-            'Backup Destination' => $destination->getLabel().' ('.$destination->getTypeLabel().')',
-            'Result' => self::isSuccessful($log) ? 'Success' : 'Failure',
-            'Ran at' => self::ranAt($log),
+            $this->trans($log, 'Backup Type') => $this->trans($log, ucfirst($task->getType())),
+            $this->trans($log, 'Remote Server') => (string) $task->getRemoteServer()?->getLabel(),
+            $this->trans($log, 'Backup Destination') => $destination->getLabel().' ('.$destination->getTypeLabel().')',
+            $this->trans($log, 'Result') => $this->trans($log, self::isSuccessful($log) ? 'Success' : 'Failure'),
+            $this->trans($log, 'Ran at') => $this->ranAt($log),
         ];
     }
 
@@ -179,21 +194,53 @@ final readonly class NotificationStreamSender
         return $log->getSuccessfulAt() instanceof \DateTimeImmutable;
     }
 
-    private static function resultSentence(BackupTaskLog $log): string
+    private function title(BackupTaskLog $log): string
     {
-        return self::isSuccessful($log)
+        return $this->trans($log, '{label} Backup Task', ['label' => $log->getBackupTask()->getLabel()]);
+    }
+
+    private function resultSentence(BackupTaskLog $log): string
+    {
+        return $this->trans($log, self::isSuccessful($log)
             ? 'The backup task was successful. Please see the details below for more information about this task.'
-            : 'The backup task failed. Please see the details below for more information about this task.';
+            : 'The backup task failed. Please see the details below for more information about this task.');
     }
 
-    private static function ranAt(BackupTaskLog $log): string
+    /**
+     * « 5th December 2026, 15:00:00 » en anglais, comme Laravel, « 5 décembre 2026 à
+     * 15:00:00 » en français.
+     */
+    private function ranAt(BackupTaskLog $log): string
     {
-        return ($log->getCreatedAt() ?? new \DateTimeImmutable())->format('jS F Y, H:i:s');
+        $date = $log->getCreatedAt() ?? new \DateTimeImmutable();
+        $locale = $this->locale($log);
+        if ('en' === $locale) {
+            return $date->format('jS F Y, H:i:s');
+        }
+        $pattern = new \IntlDatePatternGenerator($locale)->getBestPattern('yMMMMdHHmmss');
+        $formatted = new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $date->getTimezone(), \IntlDateFormatter::GREGORIAN, false === $pattern ? null : $pattern)->format($date);
+
+        return false === $formatted ? $date->format('Y-m-d H:i:s') : $formatted;
     }
 
-    private function sentBy(): string
+    private function sentBy(BackupTaskLog $log): string
     {
-        return \sprintf('This notification was sent by %s.', $this->appName);
+        return $this->trans($log, 'This notification was sent by {app}.', ['app' => $this->appName]);
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function trans(BackupTaskLog $log, string $key, array $parameters = []): string
+    {
+        return $this->translator->trans($key, $parameters, locale: $this->locale($log));
+    }
+
+    private function locale(BackupTaskLog $log): string
+    {
+        $language = $log->getBackupTask()->getUser()->getLanguage();
+
+        return isset($this->availableLanguages[$language]) ? $language : 'en';
     }
 
     private function iconUrl(): string
