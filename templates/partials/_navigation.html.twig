@@ -7,8 +7,11 @@
         <div class="flex h-16 justify-between">
             <div class="flex">
                 <div class="flex flex-shrink-0 items-center">
-                    {#- Fond bleu foncé dans les deux thèmes : toujours le logo au texte blanc. -#}
-                    <a href="{{ path('overview') }}"><img src="{{ asset('images/brand/logo-navbar-dark.png') }}" alt="{{ app_name }}" width="287" height="96" class="block h-10 w-auto"></a>
+                    {#- Fond bleu foncé dans les deux thèmes : texte en blanc et bleu, comme le logo sombre. -#}
+                    <a href="{{ path('overview') }}" class="flex items-center gap-x-2.5">
+                        <img src="{{ asset('images/brand/logo-icon.png') }}" alt="" width="192" height="192" class="h-9 w-9 rounded-full bg-white">
+                        <span class="text-xl font-semibold tracking-tight text-white">Vanguard<span class="text-sky-400">Backup</span></span>
+                    </a>
                 </div>
                 <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
                     <twig:NavLink href="{{ path('overview') }}" :active="route == 'overview'">
