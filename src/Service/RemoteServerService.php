@@ -32,6 +32,7 @@ readonly class RemoteServerService
         private SshConnector $connector,
         private RemoteCommands $commands,
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
         private MessageBusInterface $bus,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -106,10 +107,10 @@ readonly class RemoteServerService
             $sftp = $this->connector->connect($server->getIpAddress(), (int) $server->getPort(), $server->getUsername(), self::CONNECTION_TIMEOUT);
             $this->commands->removeAuthorizedKey($sftp, $publicKey);
             $this->logger->info('SSH key removed from server: {label}', ['label' => $server->getLabel()]);
-            $this->mailer->send(EmailFactory::sshKeyRemoved($server));
+            $this->mailer->send($this->emailFactory->sshKeyRemoved($server));
         } catch (BackupException $exception) {
             $this->logger->error('Failed to remove SSH key from server: {label}. Error: {error}', ['label' => $server->getLabel(), 'error' => $exception->getMessage()]);
-            $this->mailer->send(EmailFactory::sshKeyRemovalFailed($server, $exception->getMessage()));
+            $this->mailer->send($this->emailFactory->sshKeyRemovalFailed($server, $exception->getMessage()));
         }
 
         $this->logger->info('Removing server.', ['server_id' => $server->getId()]);

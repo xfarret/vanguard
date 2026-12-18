@@ -14,6 +14,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Suites d'un code 2FA accepté, comme la page two-factor-challenge de Laravel : date et
@@ -27,6 +28,7 @@ final readonly class TwoFactorListener
         private TwoFactorAuthentications $twoFactorAuthentications,
         private UserService $userService,
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
     ) {
     }
 
@@ -39,7 +41,7 @@ final readonly class TwoFactorListener
         }
         $unused = $this->twoFactorAuthentications->unusedRecoveryCodeCount($user);
         $total = $this->twoFactorAuthentications->recoveryCodeCount($user);
-        $this->mailer->send(EmailFactory::backupCodeConsumed($user, $total, $total - $unused));
+        $this->mailer->send($this->emailFactory->backupCodeConsumed($user, $total, $total - $unused));
     }
 
     #[AsEventListener(event: TwoFactorAuthenticationEvents::SUCCESS)]
@@ -55,11 +57,11 @@ final readonly class TwoFactorListener
         $session = $event->getRequest()->hasSession() ? $event->getRequest()->getSession() : null;
         $flashes = $session instanceof FlashBagAwareSessionInterface ? $session->getFlashBag() : null;
         if (0 === $unused) {
-            $this->mailer->send(EmailFactory::noBackupCodesRemaining($user));
+            $this->mailer->send($this->emailFactory->noBackupCodesRemaining($user));
             $flashes?->add('warning', 'You have no unused recovery codes left. Please generate new ones immediately.');
         } elseif ($unused <= self::LOW_RECOVERY_CODES) {
-            $this->mailer->send(EmailFactory::lowBackupCodes($user));
-            $flashes?->add('warning', \sprintf('You only have %d unused recovery codes left. Consider generating new ones.', $unused));
+            $this->mailer->send($this->emailFactory->lowBackupCodes($user));
+            $flashes?->add('warning', new TranslatableMessage('{count, plural, one {You only have # unused recovery code left.} other {You only have # unused recovery codes left.}} Consider generating new ones.', ['count' => $unused]));
         }
     }
 }

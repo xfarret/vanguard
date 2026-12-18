@@ -9,18 +9,36 @@ use App\Entity\PersonalAccessToken;
 use App\Entity\RemoteServer;
 use App\Entity\User;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mime\Address;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Mails de Laravel (app/Mail), mêmes sujets et mêmes textes. Le contexte ne contient que
  * des valeurs scalaires : il est sérialisé avec le mail quand Messenger le met en file.
+ *
+ * Un mail part dans la langue du destinataire, même si son interface reste en anglais,
+ * et en anglais si sa langue n'est pas proposée. Le sujet est traduit ici, le corps au
+ * rendu du template avec la locale du mail.
  */
-final class EmailFactory
+final readonly class EmailFactory
 {
-    public static function backupTaskFailed(User $user, string $taskLabel, string $errorMessage): TemplatedEmail
+    private const string DEFAULT_LOCALE = 'en';
+    private const string TOKEN_DATE = 'F j, Y \\a\\t g:i A';
+
+    /**
+     * @param array<string, string> $availableLanguages
+     */
+    public function __construct(
+        private TranslatorInterface $translator,
+        #[Autowire(param: 'app.available_languages')]
+        private array $availableLanguages,
+    ) {
+    }
+
+    public function backupTaskFailed(User $user, string $taskLabel, string $errorMessage): TemplatedEmail
     {
-        return self::toUser($user)
-            ->subject('Backup task failed')
+        return $this->toUser($user, 'Backup task failed')
             ->htmlTemplate('email/backup_task/failed.html.twig')
             ->context([
                 'first_name' => $user->getFirstName(),
@@ -29,13 +47,16 @@ final class EmailFactory
             ]);
     }
 
-    public static function backupTaskOutput(BackupTaskLog $log, string $emailAddress): TemplatedEmail
+    public function backupTaskOutput(BackupTaskLog $log, string $emailAddress): TemplatedEmail
     {
         $successful = $log->getSuccessfulAt() instanceof \DateTimeImmutable;
+        // Le flux de notification n'a pas de langue : celle du propriétaire de la tâche.
+        $locale = $this->localeOf($log->getBackupTask()->getUser());
 
         return new TemplatedEmail()
             ->to($emailAddress)
-            ->subject($successful ? 'Backup task completed' : 'Backup task failed')
+            ->locale($locale)
+            ->subject($this->translator->trans($successful ? 'Backup task completed' : 'Backup task failed', locale: $locale))
             ->htmlTemplate('email/backup_task/output.html.twig')
             ->context([
                 'task_label' => $log->getBackupTask()->getLabel(),
@@ -43,10 +64,9 @@ final class EmailFactory
             ]);
     }
 
-    public static function sshKeyRemoved(RemoteServer $server): TemplatedEmail
+    public function sshKeyRemoved(RemoteServer $server): TemplatedEmail
     {
-        return self::toUser($server->getUser())
-            ->subject('Notice of SSH Key Removal')
+        return $this->toUser($server->getUser(), 'Notice of SSH Key Removal')
             ->htmlTemplate('email/remote_server/key_removed.html.twig')
             ->context([
                 'first_name' => $server->getUser()->getFirstName(),
@@ -54,10 +74,9 @@ final class EmailFactory
             ]);
     }
 
-    public static function sshKeyRemovalFailed(RemoteServer $server, string $errorMessage): TemplatedEmail
+    public function sshKeyRemovalFailed(RemoteServer $server, string $errorMessage): TemplatedEmail
     {
-        return self::toUser($server->getUser())
-            ->subject('Failed to Remove SSH Key')
+        return $this->toUser($server->getUser(), 'Failed to Remove SSH Key')
             ->htmlTemplate('email/remote_server/key_removal_failed.html.twig')
             ->context([
                 'first_name' => $server->getUser()->getFirstName(),
@@ -69,10 +88,9 @@ final class EmailFactory
     /**
      * @param array{total_tasks: int, successful_tasks: int, failed_tasks: int, success_rate: float} $data
      */
-    public static function backupSummary(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end, array $data): TemplatedEmail
+    public function backupSummary(User $user, \DateTimeImmutable $start, \DateTimeImmutable $end, array $data): TemplatedEmail
     {
-        return self::toUser($user)
-            ->subject(\sprintf('Your Backup Performance Recap for %s - %s', $start->format('M d'), $end->format('M d, Y')))
+        return $this->toUser($user, 'Your Backup Performance Recap for {start} - {end}', ['start' => $start->format('M d'), 'end' => $end->format('M d, Y')])
             ->htmlTemplate('email/user/backup_summary.html.twig')
             ->context($data + [
                 'first_name' => $user->getFirstName(),
@@ -81,112 +99,133 @@ final class EmailFactory
             ]);
     }
 
-    public static function welcome(User $user, string $appName): TemplatedEmail
+    public function welcome(User $user, string $appName): TemplatedEmail
     {
-        return self::forUser($user, \sprintf('Welcome to %s!', $appName), 'account/welcome');
+        return $this->forUser($user, 'Welcome to {app}!', 'account/welcome', ['app' => $appName]);
     }
 
-    public static function quietModeExpired(User $user): TemplatedEmail
+    public function resetPassword(User $user, string $resetUrl, int $expiresMinutes): TemplatedEmail
     {
-        return self::forUser($user, 'Welcome back! Your Quiet Mode period has ended', 'account/quiet_mode_expired');
+        return $this->toUser($user, 'Reset Password Notification')
+            ->htmlTemplate('email/user/account/reset_password.html.twig')
+            ->context([
+                'reset_url' => $resetUrl,
+                'expires_minutes' => $expiresMinutes,
+            ]);
     }
 
-    public static function deletionConfirmation(User $user): TemplatedEmail
+    public function quietModeExpired(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'Confirmation of account deletion', 'account/deletion_confirmation');
+        return $this->forUser($user, 'Welcome back! Your Quiet Mode period has ended', 'account/quiet_mode_expired');
     }
 
-    public static function deviceLogin(User $user): TemplatedEmail
+    public function deletionConfirmation(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'Security Alert: New Device Login Detected', 'account/device_login');
+        return $this->forUser($user, 'Confirmation of account deletion', 'account/deletion_confirmation');
     }
 
-    public static function suspensionLifted(User $user): TemplatedEmail
+    public function deviceLogin(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'Your suspension has been lifted', 'account/suspension_lifted');
+        return $this->forUser($user, 'Security Alert: New Device Login Detected', 'account/device_login');
     }
 
-    public static function tokenExpiringSoon(User $user, PersonalAccessToken $token, \DateTimeImmutable $now): TemplatedEmail
+    public function suspensionLifted(User $user): TemplatedEmail
+    {
+        return $this->forUser($user, 'Your suspension has been lifted', 'account/suspension_lifted');
+    }
+
+    public function tokenExpiringSoon(User $user, PersonalAccessToken $token, \DateTimeImmutable $now): TemplatedEmail
     {
         $expiresAt = $token->getExpiresAt();
+        $locale = $this->localeOf($user);
 
-        return self::forUser($user, \sprintf("Action Required: Your API Token '%s' is Expiring Soon", $token->getName()), 'account/token_expiring_soon')
+        return $this->forUser($user, "Action Required: Your API Token '{name}' is Expiring Soon", 'account/token_expiring_soon', ['name' => $token->getName()])
             ->context([
                 'first_name' => $user->getFirstName(),
                 'token_name' => $token->getName(),
-                'created_at' => self::tokenDate($token->getCreatedAt(), 'N/A'),
-                'last_used_at' => self::tokenDate($token->getLastUsedAt(), 'Never used'),
-                'expires_at' => self::tokenDate($expiresAt, 'N/A'),
+                'created_at' => $token->getCreatedAt()?->format(self::TOKEN_DATE) ?? $this->translator->trans('N/A', locale: $locale),
+                'last_used_at' => $token->getLastUsedAt()?->format(self::TOKEN_DATE) ?? $this->translator->trans('Never used', locale: $locale),
+                'expires_at' => $expiresAt?->format(self::TOKEN_DATE) ?? $this->translator->trans('N/A', locale: $locale),
                 // Laravel affichait le nombre de jours avec ses décimales (Carbon 3).
                 'days_until_expiration' => $expiresAt instanceof \DateTimeImmutable ? max(0, intdiv($expiresAt->getTimestamp() - $now->getTimestamp(), 86400)) : 0,
             ]);
     }
 
-    public static function twoFactorEnabled(User $user): TemplatedEmail
+    public function twoFactorEnabled(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'You have enabled two-factor authentication', 'two_factor/enabled');
+        return $this->forUser($user, 'You have enabled two-factor authentication', 'two_factor/enabled');
     }
 
-    public static function twoFactorDisabled(User $user): TemplatedEmail
+    public function twoFactorDisabled(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'Your two factor authentication has been disabled', 'two_factor/disabled');
+        return $this->forUser($user, 'Your two factor authentication has been disabled', 'two_factor/disabled');
     }
 
-    public static function twoFactorDisabledByAdmin(User $user): TemplatedEmail
+    public function twoFactorDisabledByAdmin(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'An admin has disabled your two-factor authentication', 'two_factor/admin_disabled');
+        return $this->forUser($user, 'An admin has disabled your two-factor authentication', 'two_factor/admin_disabled');
     }
 
     /**
      * Comme Laravel, « Remaining » compte tous les codes, utilisés compris.
      */
-    public static function backupCodeConsumed(User $user, int $totalCount, int $usedCount): TemplatedEmail
+    public function backupCodeConsumed(User $user, int $totalCount, int $usedCount): TemplatedEmail
     {
-        return self::forUser($user, 'You have consumed a backup code', 'two_factor/backup_code_consumed')
+        return $this->forUser($user, 'You have consumed a backup code', 'two_factor/backup_code_consumed')
             ->context(['first_name' => $user->getFirstName(), 'remaining_count' => $totalCount, 'used_count' => $usedCount]);
     }
 
-    public static function lowBackupCodes(User $user): TemplatedEmail
+    public function lowBackupCodes(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'You are running low on backup codes!', 'two_factor/low_backup_codes');
+        return $this->forUser($user, 'You are running low on backup codes!', 'two_factor/low_backup_codes');
     }
 
-    public static function noBackupCodesRemaining(User $user): TemplatedEmail
+    public function noBackupCodesRemaining(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'You have no more backup codes!', 'two_factor/no_backup_codes');
+        return $this->forUser($user, 'You have no more backup codes!', 'two_factor/no_backup_codes');
     }
 
-    public static function backupCodesRegenerated(User $user): TemplatedEmail
+    public function backupCodesRegenerated(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'You have regenerated your backup codes', 'two_factor/regenerated_backup_codes');
+        return $this->forUser($user, 'You have regenerated your backup codes', 'two_factor/regenerated_backup_codes');
     }
 
-    public static function backupCodesViewed(User $user): TemplatedEmail
+    public function backupCodesViewed(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'You have just viewed your backup codes', 'two_factor/viewed_backup_codes');
+        return $this->forUser($user, 'You have just viewed your backup codes', 'two_factor/viewed_backup_codes');
     }
 
-    public static function longstandingBackupCodes(User $user): TemplatedEmail
+    public function longstandingBackupCodes(User $user): TemplatedEmail
     {
-        return self::forUser($user, 'Are your backup codes safe?', 'two_factor/longstanding_follow_up');
+        return $this->forUser($user, 'Are your backup codes safe?', 'two_factor/longstanding_follow_up');
     }
 
-    private static function forUser(User $user, string $subject, string $template): TemplatedEmail
+    /**
+     * @param array<string, string> $subjectParameters
+     */
+    private function forUser(User $user, string $subject, string $template, array $subjectParameters = []): TemplatedEmail
     {
-        return self::toUser($user)
-            ->subject($subject)
+        return $this->toUser($user, $subject, $subjectParameters)
             ->htmlTemplate('email/user/'.$template.'.html.twig')
             ->context(['first_name' => $user->getFirstName()]);
     }
 
-    private static function tokenDate(?\DateTimeImmutable $date, string $default): string
+    /**
+     * @param array<string, string> $subjectParameters
+     */
+    private function toUser(User $user, string $subject, array $subjectParameters = []): TemplatedEmail
     {
-        return $date?->format('F j, Y \\a\\t g:i A') ?? $default;
+        $locale = $this->localeOf($user);
+
+        return new TemplatedEmail()
+            ->to(new Address($user->getEmail(), $user->getName()))
+            ->locale($locale)
+            ->subject($this->translator->trans($subject, $subjectParameters, locale: $locale));
     }
 
-    private static function toUser(User $user): TemplatedEmail
+    private function localeOf(User $user): string
     {
-        return new TemplatedEmail()->to(new Address($user->getEmail(), $user->getName()));
+        return isset($this->availableLanguages[$user->getLanguage()]) ? $user->getLanguage() : self::DEFAULT_LOCALE;
     }
 
     /**

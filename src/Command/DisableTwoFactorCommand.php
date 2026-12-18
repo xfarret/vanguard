@@ -19,6 +19,7 @@ final readonly class DisableTwoFactorCommand
         private UserManager $userManager,
         private TwoFactorAuthentications $twoFactorAuthentications,
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
     ) {
     }
 
@@ -40,7 +41,7 @@ final readonly class DisableTwoFactorCommand
         }
 
         $this->twoFactorAuthentications->disable($user);
-        $this->mailer->send(EmailFactory::twoFactorDisabledByAdmin($user));
+        $this->mailer->send($this->emailFactory->twoFactorDisabledByAdmin($user));
         $io->success(\sprintf('Disabled two-factor authentication for %s.', $user->getName()));
 
         return 0;

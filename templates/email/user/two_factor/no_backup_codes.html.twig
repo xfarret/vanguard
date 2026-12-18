@@ -2,22 +2,22 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>URGENT: No Backup Codes Remaining - Immediate Action Required</h1>
-<p>Hey {{ first_name }},</p>
-<p>This is a critical security alert: You currently have <strong>no backup codes</strong> remaining for your account. This situation puts your account access at significant risk and requires your immediate attention.</p>
-<p>Why this is crucial:</p>
+<h1>{{ 'URGENT: No Backup Codes Remaining - Immediate Action Required'|trans }}</h1>
+<p>{{ 'Hey {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'This is a critical security alert: You currently have <strong>no backup codes</strong> remaining for your account. This situation puts your account access at significant risk and requires your immediate attention.'|trans|raw }}</p>
+<p>{{ 'Why this is crucial:'|trans }}</p>
 <ul>
-<li>Backup codes are your emergency access method if you lose your primary two-factor authentication device.</li>
-<li>Without backup codes, you might be locked out of your account if you lose access to your primary 2FA method.</li>
+<li>{{ 'Backup codes are your emergency access method if you lose your primary two-factor authentication device.'|trans }}</li>
+<li>{{ 'Without backup codes, you might be locked out of your account if you lose access to your primary 2FA method.'|trans }}</li>
 </ul>
-<p>Required Action:
-Generate a new set of 10 backup codes immediately to ensure you can regain access to your account in case of an emergency.</p>
-{{ mail.button(absolute_url('/profile/mfa'), 'Generate New Backup Codes Now') }}
-<p>After generating your new backup codes:</p>
+<p>{{ 'Required Action:'|trans }}
+{{ 'Generate a new set of 10 backup codes immediately to ensure you can regain access to your account in case of an emergency.'|trans }}</p>
+{{ mail.button(absolute_url('/profile/mfa'), 'Generate New Backup Codes Now'|trans) }}
+<p>{{ 'After generating your new backup codes:'|trans }}</p>
 <ol>
-<li>Store them securely in a password manager or a safe physical location.</li>
-<li>Ensure they're accessible even if you lose your primary device.</li>
+<li>{{ 'Store them securely in a password manager or a safe physical location.'|trans }}</li>
+<li>{{ 'Ensure they\'re accessible even if you lose your primary device.'|trans }}</li>
 </ol>
-<p>Thanks,<br>
+<p>{{ 'Thanks,'|trans }}<br>
 {{ app_name }}</p>
 {% endblock %}

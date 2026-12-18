@@ -9,6 +9,7 @@ use App\BackupEngine\Exception\SshConnectionException;
 use App\BackupEngine\Remote\RemoteCommands;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
+use App\Mail\EmailFactory;
 use App\Message\RemoveRemoteServer;
 use App\MessageHandler\RemoveRemoteServerHandler;
 use App\Manager\RemoteServerManager;
@@ -148,6 +149,7 @@ final class RemoveRemoteServerHandlerTest extends KernelTestCase
             $connector,
             new RemoteCommands(new NullLogger()),
             $container->get(MailerInterface::class),
+            $container->get(EmailFactory::class),
             $container->get(MessageBusInterface::class),
             new MockClock(),
             new NullLogger(),

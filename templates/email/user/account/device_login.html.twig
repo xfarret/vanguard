@@ -2,12 +2,12 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>Device Login</h1>
-<p>Hey {{ first_name }},</p>
-<p>We noticed a new login to your account from a mobile device.</p>
-<p>If this was you, no further action is required. However, if you do not recognize this activity, we strongly recommend that you review your account settings and update your password immediately.</p>
-<p>To manage your API tokens and review any recent activity, please click the button below:</p>
-{{ mail.button(absolute_url('/profile/api'), 'Review API Tokens') }}
-<p>Thanks,<br>
+<h1>{{ 'Device Login'|trans }}</h1>
+<p>{{ 'Hey {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'We noticed a new login to your account from a mobile device.'|trans }}</p>
+<p>{{ 'If this was you, no further action is required. However, if you do not recognize this activity, we strongly recommend that you review your account settings and update your password immediately.'|trans }}</p>
+<p>{{ 'To manage your API tokens and review any recent activity, please click the button below:'|trans }}</p>
+{{ mail.button(absolute_url('/profile/api'), 'Review API Tokens'|trans) }}
+<p>{{ 'Thanks,'|trans }}<br>
 {{ app_name }}</p>
 {% endblock %}

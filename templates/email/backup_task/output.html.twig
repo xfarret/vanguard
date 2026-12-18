@@ -2,17 +2,17 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>Backup Task Notification</h1>
-<h2>Task Label:</h2>
+<h1>{{ 'Backup Task Notification'|trans }}</h1>
+<h2>{{ 'Task Label:'|trans }}</h2>
 <p>{{ task_label }}</p>
 {% if successful %}
-<h3>Task Status: Successful</h3>
+<h3>{{ 'Task Status: Successful'|trans }}</h3>
 {% else %}
-<h3>Task Status: Failed</h3>
+<h3>{{ 'Task Status: Failed'|trans }}</h3>
 {% endif %}
-<p>You can view the task details by clicking the link below:</p>
-{{ mail.button(absolute_url('/backup-tasks'), 'View Backup Tasks') }}
-<p>Thanks,
+<p>{{ 'You can view the task details by clicking the link below:'|trans }}</p>
+{{ mail.button(absolute_url('/backup-tasks'), 'View Backup Tasks'|trans) }}
+<p>{{ 'Thanks,'|trans }}
 <br />
 {{ app_name }}</p>
 {% endblock %}

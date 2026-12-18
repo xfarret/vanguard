@@ -21,6 +21,7 @@ readonly class TwoFactorService
         private TrustedDeviceManager $trustedDeviceManager,
         private UserService $userService,
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
         #[Autowire(env: 'APP_NAME')]
         private string $appName,
     ) {
@@ -57,7 +58,7 @@ readonly class TwoFactorService
 
         $this->userService->recordTwoFactorLogin($user, $ip);
         $this->trustedDeviceManager->addTrustedDevice($user, 'main');
-        $this->mailer->send(EmailFactory::twoFactorEnabled($user));
+        $this->mailer->send($this->emailFactory->twoFactorEnabled($user));
 
         return $this->twoFactorAuthentications->recoveryCodes($user);
     }
@@ -65,7 +66,7 @@ readonly class TwoFactorService
     public function disable(User $user): void
     {
         $this->twoFactorAuthentications->disable($user);
-        $this->mailer->send(EmailFactory::twoFactorDisabled($user));
+        $this->mailer->send($this->emailFactory->twoFactorDisabled($user));
     }
 
     /**
@@ -75,7 +76,7 @@ readonly class TwoFactorService
      */
     public function viewRecoveryCodes(User $user): array
     {
-        $this->mailer->send(EmailFactory::backupCodesViewed($user));
+        $this->mailer->send($this->emailFactory->backupCodesViewed($user));
 
         return $this->twoFactorAuthentications->recoveryCodes($user);
     }
@@ -89,7 +90,7 @@ readonly class TwoFactorService
             return null;
         }
         $this->twoFactorAuthentications->generateRecoveryCodes($user);
-        $this->mailer->send(EmailFactory::backupCodesRegenerated($user));
+        $this->mailer->send($this->emailFactory->backupCodesRegenerated($user));
 
         return $this->twoFactorAuthentications->recoveryCodes($user);
     }

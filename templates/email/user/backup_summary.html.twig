@@ -2,39 +2,39 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>Your Weekly Backup Performance Recap</h1>
-<p>Hey {{ first_name }},</p>
-<p>Here's a summary of your backup activities from {{ start }} to {{ end }}.</p>
-<h2>Quick Stats</h2>
+<h1>{{ 'Your Weekly Backup Performance Recap'|trans }}</h1>
+<p>{{ 'Hey {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'Here\'s a summary of your backup activities from {start} to {end}.'|trans({start: start, end: end}) }}</p>
+<h2>{{ 'Quick Stats'|trans }}</h2>
 <ul>
-<li>Total Backups: {{ total_tasks }}</li>
-<li>Successful: {{ successful_tasks }}</li>
-<li>Failed: {{ failed_tasks }}</li>
+<li>{{ 'Total Backups: {total_tasks}'|trans({total_tasks: total_tasks}) }}</li>
+<li>{{ 'Successful: {successful_tasks}'|trans({successful_tasks: successful_tasks}) }}</li>
+<li>{{ 'Failed: {failed_tasks}'|trans({failed_tasks: failed_tasks}) }}</li>
 </ul>
-<h2>Performance Breakdown</h2>
+<h2>{{ 'Performance Breakdown'|trans }}</h2>
 {% set panel %}
-<p>Success Rate: {{ success_rate|number_format(1) }}%</p>
+<p>{{ 'Success Rate: {success_rate}%'|trans({success_rate: success_rate|number_format(1)}) }}</p>
 {#- Laravel compare un float à l'entier 100 avec « === » : le premier message ne s'affiche jamais. -#}
 {% if success_rate >= 90 %}
-<p>👍 Great job! Most of your backup tasks were successful.</p>
+<p>👍 {{ 'Great job! Most of your backup tasks were successful.'|trans }}</p>
 {% elseif success_rate >= 75 %}
-<p>🔍 Good, but there's room for improvement. Check your failed backups logs.</p>
+<p>🔍 {{ 'Good, but there\'s room for improvement. Check your failed backups logs.'|trans }}</p>
 {% else %}
-<p>⚠️ Attention needed: A significant number of your backups failed this week.</p>
+<p>⚠️ {{ 'Attention needed: A significant number of your backups failed this week.'|trans }}</p>
 {% endif %}
 {% endset %}
 {{ mail.panel(panel) }}
 {% if failed_tasks > 0 %}
-<h2>Action Required</h2>
-<p>Some of your backup tasks failed this week. We recommend reviewing your backup settings and logs to address any issues to ensure the safety of your data.</p>
-{{ mail.button(absolute_url('/backup-tasks'), 'Review Backup Tasks') }}
+<h2>{{ 'Action Required'|trans }}</h2>
+<p>{{ 'Some of your backup tasks failed this week. We recommend reviewing your backup settings and logs to address any issues to ensure the safety of your data.'|trans }}</p>
+{{ mail.button(absolute_url('/backup-tasks'), 'Review Backup Tasks'|trans) }}
 {% else %}
-<h2>Keep Up the Good Work!</h2>
-<p>All your backups were successful this week. Regular backups are crucial for data safety.</p>
-{{ mail.button(absolute_url('/overview'), 'View Overview') }}
+<h2>{{ 'Keep Up the Good Work!'|trans }}</h2>
+<p>{{ 'All your backups were successful this week. Regular backups are crucial for data safety.'|trans }}</p>
+{{ mail.button(absolute_url('/overview'), 'View Overview'|trans) }}
 {% endif %}
-<p>Thank you for using {{ app_name }} to keep your data safe and secure.</p>
-<p>Thanks,
+<p>{{ 'Thank you for using {app_name} to keep your data safe and secure.'|trans({app_name: app_name}) }}</p>
+<p>{{ 'Thanks,'|trans }}
 <br />
 {{ app_name }}</p>
 {% endblock %}

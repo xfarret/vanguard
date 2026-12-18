@@ -32,6 +32,7 @@ readonly class UserSuspensionService
         private UserSuspensionManager $userSuspensionManager,
         private AdminVoter $adminVoter,
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
         private ClockInterface $clock,
     ) {
     }
@@ -62,7 +63,7 @@ readonly class UserSuspensionService
     public function lift(UserSuspension $suspension): void
     {
         if ($suspension->getNotifyUserUponSuspensionBeingLiftedAt() instanceof \DateTimeImmutable) {
-            $this->mailer->send(EmailFactory::suspensionLifted($suspension->getUser()));
+            $this->mailer->send($this->emailFactory->suspensionLifted($suspension->getUser()));
         }
         $suspension->setLiftedAt($this->clock->now());
         $this->userSuspensionManager->flush();

@@ -1,9 +1,9 @@
 {% extends 'email/layout.html.twig' %}
 
 {% block content %}
-<h1>Suspension Lifted</h1>
-<p>Hello {{ first_name }},</p>
-<p>Your suspension has been lifted. You are now able to log in.</p>
-<p>Please be aware that any future breaking of rules will result in your account being suspended once more.</p>
+<h1>{{ 'Suspension Lifted'|trans }}</h1>
+<p>{{ 'Hello {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'Your suspension has been lifted. You are now able to log in.'|trans }}</p>
+<p>{{ 'Please be aware that any future breaking of rules will result in your account being suspended once more.'|trans }}</p>
 <p>{{ app_name }}</p>
 {% endblock %}

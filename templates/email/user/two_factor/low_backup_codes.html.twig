@@ -2,20 +2,20 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>Low Backup Codes Alert: Action Required</h1>
-<p>Hey {{ first_name }},</p>
-<p>We've noticed that you have very few backup codes remaining for your account. This situation requires your immediate attention to ensure uninterrupted access to your account.</p>
-<p>Why this matters:
-Backup codes are crucial for regaining access to your account if you lose your primary two-factor authentication method. Having an adequate supply of these codes is essential for maintaining the security and accessibility of your account.</p>
-<p>Recommended action:
-Generate a new set of 10 backup codes immediately. This will ensure you have enough codes for future use.</p>
-{{ mail.button(absolute_url('/profile/mfa'), 'Generate New Backup Codes') }}
-<p>After generating new codes:</p>
+<h1>{{ 'Low Backup Codes Alert: Action Required'|trans }}</h1>
+<p>{{ 'Hey {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'We\'ve noticed that you have very few backup codes remaining for your account. This situation requires your immediate attention to ensure uninterrupted access to your account.'|trans }}</p>
+<p>{{ 'Why this matters:'|trans }}
+{{ 'Backup codes are crucial for regaining access to your account if you lose your primary two-factor authentication method. Having an adequate supply of these codes is essential for maintaining the security and accessibility of your account.'|trans }}</p>
+<p>{{ 'Recommended action:'|trans }}
+{{ 'Generate a new set of 10 backup codes immediately. This will ensure you have enough codes for future use.'|trans }}</p>
+{{ mail.button(absolute_url('/profile/mfa'), 'Generate New Backup Codes'|trans) }}
+<p>{{ 'After generating new codes:'|trans }}</p>
 <ol>
-<li>Store them securely in a password manager or a safe physical location.</li>
-<li>Delete any previously used or potentially compromised codes.</li>
-<li>Consider setting up an additional two-factor authentication method for added security.</li>
+<li>{{ 'Store them securely in a password manager or a safe physical location.'|trans }}</li>
+<li>{{ 'Delete any previously used or potentially compromised codes.'|trans }}</li>
+<li>{{ 'Consider setting up an additional two-factor authentication method for added security.'|trans }}</li>
 </ol>
-<p>Thanks,<br>
+<p>{{ 'Thanks,'|trans }}<br>
 {{ app_name }}</p>
 {% endblock %}

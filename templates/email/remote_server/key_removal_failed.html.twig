@@ -2,15 +2,15 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>{{ server_label }} - Failed to Remove Key</h1>
-<p>Hey, {{ first_name }}!</p>
-<p>We have failed to remove our SSH key from the server: {{ server_label }}.</p>
-<p>You can find the error message below:</p>
+<h1>{{ '{server_label} - Failed to Remove Key'|trans({server_label: server_label}) }}</h1>
+<p>{{ 'Hey, {first_name}!'|trans({first_name: first_name}) }}</p>
+<p>{{ 'We have failed to remove our SSH key from the server: {server_label}.'|trans({server_label: server_label}) }}</p>
+<p>{{ 'You can find the error message below:'|trans }}</p>
 {% set panel %}
 <p>{{ error_message }}</p>
 {% endset %}
 {{ mail.panel(panel) }}
-<p>Please connect to {{ server_label }} through your preferred SSH client and remove the key manually by navigating to the <code>~/.ssh/authorized_keys</code> file.</p>
-<p>Thanks,<br>
+<p>{{ 'Please connect to {server_label} through your preferred SSH client and remove the key manually by navigating to the <code>~/.ssh/authorized_keys</code> file.'|trans({server_label: server_label|e})|raw }}</p>
+<p>{{ 'Thanks,'|trans }}<br>
 {{ app_name }}</p>
 {% endblock %}

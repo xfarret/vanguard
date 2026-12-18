@@ -18,6 +18,7 @@ readonly class ApiTokenService
     public function __construct(
         private PersonalAccessTokenManager $personalAccessTokenManager,
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
         private ClockInterface $clock,
     ) {
     }
@@ -40,7 +41,7 @@ readonly class ApiTokenService
             ->setMobileAt($this->clock->now());
         $this->personalAccessTokenManager->save($token);
 
-        $this->mailer->send(EmailFactory::deviceLogin($user));
+        $this->mailer->send($this->emailFactory->deviceLogin($user));
 
         return $token->getId().'|'.$secret;
     }
@@ -154,7 +155,7 @@ readonly class ApiTokenService
             if (!$user instanceof \App\Entity\User || '' === $user->getEmail()) {
                 continue;
             }
-            $this->mailer->send(EmailFactory::tokenExpiringSoon($user, $token, $this->clock->now()));
+            $this->mailer->send($this->emailFactory->tokenExpiringSoon($user, $token, $this->clock->now()));
             $token->setLastNotificationSentAt($this->clock->now());
             $this->personalAccessTokenManager->flush();
         }

@@ -1,16 +1,16 @@
 {% extends 'email/layout.html.twig' %}
 
 {% block content %}
-<h1>Backup Code Consumed</h1>
-<p>Hey {{ first_name }},</p>
-<p>We're writing to inform you that a backup code for your account has just been used for authentication.</p>
-<p>Current status of your backup codes:</p>
+<h1>{{ 'Backup Code Consumed'|trans }}</h1>
+<p>{{ 'Hey {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'We\'re writing to inform you that a backup code for your account has just been used for authentication.'|trans }}</p>
+<p>{{ 'Current status of your backup codes:'|trans }}</p>
 <ul>
-<li>Remaining: {{ remaining_count }}</li>
-<li>Used: {{ used_count }}</li>
+<li>{{ 'Remaining: {remaining_count}'|trans({remaining_count: remaining_count}) }}</li>
+<li>{{ 'Used: {used_count}'|trans({used_count: used_count}) }}</li>
 </ul>
-<p>To ensure continued account security, consider regenerating your backup codes. You can do this by visiting your <a href="{{ absolute_url('/profile/mfa') }}">2FA account settings</a>.</p>
-<p>Important: If you did not use this backup code, please take immediate action to secure your account.</p>
-<p>Thanks,<br>
+<p>{{ 'To ensure continued account security, consider regenerating your backup codes. You can do this by visiting your <a href="{url}">2FA account settings</a>.'|trans({url: absolute_url('/profile/mfa')})|raw }}</p>
+<p>{{ 'Important: If you did not use this backup code, please take immediate action to secure your account.'|trans }}</p>
+<p>{{ 'Thanks,'|trans }}<br>
 {{ app_name }}</p>
 {% endblock %}

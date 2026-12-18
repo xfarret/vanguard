@@ -18,24 +18,24 @@ use Symfony\Component\Mime\Email;
 final class AccountMailsTest extends KernelTestCase
 {
     /**
-     * @return iterable<string, array{\Closure(User): TemplatedEmail, string, list<string>}>
+     * @return iterable<string, array{\Closure(EmailFactory, User): TemplatedEmail, string, list<string>}>
      */
     public static function mails(): iterable
     {
-        yield 'suspension lifted' => [EmailFactory::suspensionLifted(...), 'Your suspension has been lifted', [
+        yield 'suspension lifted' => [static fn (EmailFactory $factory, User $user): TemplatedEmail => $factory->suspensionLifted($user), 'Your suspension has been lifted', [
             'Your suspension has been lifted. You are now able to log in.',
             'Please be aware that any future breaking of rules will result in your account being suspended once more.',
         ]];
-        yield 'deletion confirmation' => [EmailFactory::deletionConfirmation(...), 'Confirmation of account deletion', ['Hello Jane,']];
-        yield 'device login' => [EmailFactory::deviceLogin(...), 'Security Alert: New Device Login Detected', ['We noticed a new login to your account from a mobile device.']];
-        yield '2FA enabled' => [EmailFactory::twoFactorEnabled(...), 'You have enabled two-factor authentication', ['Jane']];
-        yield '2FA disabled' => [EmailFactory::twoFactorDisabled(...), 'Your two factor authentication has been disabled', ['Jane']];
-        yield 'backup codes regenerated' => [EmailFactory::backupCodesRegenerated(...), 'You have regenerated your backup codes', ['Jane']];
-        yield 'backup codes viewed' => [EmailFactory::backupCodesViewed(...), 'You have just viewed your backup codes', ['Jane']];
+        yield 'deletion confirmation' => [static fn (EmailFactory $factory, User $user): TemplatedEmail => $factory->deletionConfirmation($user), 'Confirmation of account deletion', ['Hello Jane,']];
+        yield 'device login' => [static fn (EmailFactory $factory, User $user): TemplatedEmail => $factory->deviceLogin($user), 'Security Alert: New Device Login Detected', ['We noticed a new login to your account from a mobile device.']];
+        yield '2FA enabled' => [static fn (EmailFactory $factory, User $user): TemplatedEmail => $factory->twoFactorEnabled($user), 'You have enabled two-factor authentication', ['Jane']];
+        yield '2FA disabled' => [static fn (EmailFactory $factory, User $user): TemplatedEmail => $factory->twoFactorDisabled($user), 'Your two factor authentication has been disabled', ['Jane']];
+        yield 'backup codes regenerated' => [static fn (EmailFactory $factory, User $user): TemplatedEmail => $factory->backupCodesRegenerated($user), 'You have regenerated your backup codes', ['Jane']];
+        yield 'backup codes viewed' => [static fn (EmailFactory $factory, User $user): TemplatedEmail => $factory->backupCodesViewed($user), 'You have just viewed your backup codes', ['Jane']];
     }
 
     /**
-     * @param \Closure(User): TemplatedEmail $factory
+     * @param \Closure(EmailFactory, User): TemplatedEmail $factory
      * @param list<string>                   $texts
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('mails')]
@@ -43,7 +43,7 @@ final class AccountMailsTest extends KernelTestCase
     {
         $user = new User()->setName('Jane Doe')->setEmail('jane@example.com');
 
-        self::getContainer()->get(MailerInterface::class)->send($factory($user));
+        self::getContainer()->get(MailerInterface::class)->send($factory(self::getContainer()->get(EmailFactory::class), $user));
 
         $email = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $email);

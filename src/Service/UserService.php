@@ -17,10 +17,8 @@ use App\Manager\TagManager;
 use App\Manager\UserManager;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
@@ -40,6 +38,7 @@ readonly class UserService
         private ClockInterface $clock,
         private UserPasswordHasherInterface $passwordHasher,
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
         private ResetPasswordHelperInterface $resetPasswordHelper,
         private UrlGeneratorInterface $urlGenerator,
         private LoggerInterface $logger,
@@ -73,7 +72,7 @@ readonly class UserService
         $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword))
             ->setRegistrationIp($ip);
         $this->userManager->save($user);
-        $this->mailer->send(EmailFactory::welcome($user, $this->appName));
+        $this->mailer->send($this->emailFactory->welcome($user, $this->appName));
     }
 
     /**
@@ -94,14 +93,11 @@ readonly class UserService
             return;
         }
 
-        $this->mailer->send(new TemplatedEmail()
-            ->to(new Address($user->getEmail(), $user->getName()))
-            ->subject('Reset Password Notification')
-            ->htmlTemplate('email/user/account/reset_password.html.twig')
-            ->context([
-                'reset_url' => $this->urlGenerator->generate('reset_password', ['token' => $token->getToken()], UrlGeneratorInterface::ABSOLUTE_URL),
-                'expires_minutes' => intdiv($this->resetPasswordHelper->getTokenLifetime(), 60),
-            ]));
+        $this->mailer->send($this->emailFactory->resetPassword(
+            $user,
+            $this->urlGenerator->generate('reset_password', ['token' => $token->getToken()], UrlGeneratorInterface::ABSOLUTE_URL),
+            intdiv($this->resetPasswordHelper->getTokenLifetime(), 60),
+        ));
     }
 
     public function resetPassword(User $user, string $token, string $plainPassword): void
@@ -158,7 +154,7 @@ readonly class UserService
             if (0 === $counts['total']) {
                 continue;
             }
-            $this->mailer->send(EmailFactory::backupSummary($user, $start, $end, [
+            $this->mailer->send($this->emailFactory->backupSummary($user, $start, $end, [
                 'total_tasks' => $counts['total'],
                 'successful_tasks' => $counts['successful'],
                 'failed_tasks' => $counts['total'] - $counts['successful'],
@@ -177,7 +173,7 @@ readonly class UserService
     {
         $users = $this->userManager->findWithOutdatedBackupCodes();
         foreach ($users as $user) {
-            $this->mailer->send(EmailFactory::longstandingBackupCodes($user));
+            $this->mailer->send($this->emailFactory->longstandingBackupCodes($user));
         }
 
         return \count($users);
@@ -194,7 +190,7 @@ readonly class UserService
         foreach ($users as $user) {
             $user->setQuietUntil(null);
             $this->userManager->flush();
-            $this->mailer->send(EmailFactory::quietModeExpired($user));
+            $this->mailer->send($this->emailFactory->quietModeExpired($user));
         }
 
         return $users;
@@ -225,6 +221,7 @@ readonly class UserService
             ->setGravatarEmail('' === $data->gravatarEmail ? null : $data->gravatarEmail)
             ->setTimezone($data->timezone)
             ->setLanguage($data->language)
+            ->setLanguageForInterface($data->languageForInterface)
             ->setPreferredBackupDestination($data->preferredBackupDestination)
             ->setPaginationCount($data->paginationCount)
             ->setWeeklySummaryOptInAt($data->receivingWeeklySummaryEmail ? $this->clock->now() : null);
@@ -280,7 +277,7 @@ readonly class UserService
      */
     public function deleteAccount(User $user): void
     {
-        $this->mailer->send(EmailFactory::deletionConfirmation($user));
+        $this->mailer->send($this->emailFactory->deletionConfirmation($user));
         $this->userManager->remove($user);
     }
 

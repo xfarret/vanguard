@@ -22,6 +22,7 @@ final readonly class BackupTaskNotifier
 {
     public function __construct(
         private MailerInterface $mailer,
+        private EmailFactory $emailFactory,
         private MessageBusInterface $bus,
     ) {
     }
@@ -39,7 +40,7 @@ final readonly class BackupTaskNotifier
     {
         $task = $log->getBackupTask();
         if (!$result->successful) {
-            $this->mailer->send(EmailFactory::backupTaskFailed($task->getUser(), $task->getLabel(), (string) $result->error?->getMessage()));
+            $this->mailer->send($this->emailFactory->backupTaskFailed($task->getUser(), $task->getLabel(), (string) $result->error?->getMessage()));
         }
 
         $successful = $log->getSuccessfulAt() instanceof \DateTimeImmutable;
@@ -48,7 +49,7 @@ final readonly class BackupTaskNotifier
                 continue;
             }
             if (NotificationStream::TYPE_EMAIL === $stream->getType()) {
-                $this->mailer->send(EmailFactory::backupTaskOutput($log, (string) $stream->getValue()));
+                $this->mailer->send($this->emailFactory->backupTaskOutput($log, (string) $stream->getValue()));
                 continue;
             }
             $this->bus->dispatch(new SendBackupTaskNotification((int) $log->getId(), (int) $stream->getId()));

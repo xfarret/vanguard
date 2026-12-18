@@ -2,17 +2,17 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>Your API Token is Expiring Soon</h1>
-<p>Hey {{ first_name }},</p>
-<p>Your API token named "{{ token_name }}" is set to expire soon. Here are the details:</p>
+<h1>{{ 'Your API Token is Expiring Soon'|trans }}</h1>
+<p>{{ 'Hey {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'Your API token named "{token_name}" is set to expire soon. Here are the details:'|trans({token_name: token_name}) }}</p>
 <ul>
-<li><strong>Created on:</strong> {{ created_at }}</li>
-<li><strong>Last used:</strong> {{ last_used_at }}</li>
-<li><strong>Expires on:</strong> {{ expires_at }} (in {{ days_until_expiration }} days)</li>
+<li>{{ '<strong>Created on:</strong> {created_at}'|trans({created_at: created_at|e})|raw }}</li>
+<li>{{ '<strong>Last used:</strong> {last_used_at}'|trans({last_used_at: last_used_at|e})|raw }}</li>
+<li>{{ '<strong>Expires on:</strong> {expires_at} (in {days_until_expiration, plural, one {# day} other {# days}})'|trans({expires_at: expires_at|e, days_until_expiration: days_until_expiration})|raw }}</li>
 </ul>
-<p>Please take action to renew or replace this token to ensure uninterrupted access to our API.</p>
-{{ mail.button(absolute_url('/profile/api'), 'Manage Your Tokens') }}
-<p>If you no longer need this token, you can safely ignore this message.</p>
-<p>Thanks,<br>
+<p>{{ 'Please take action to renew or replace this token to ensure uninterrupted access to our API.'|trans }}</p>
+{{ mail.button(absolute_url('/profile/api'), 'Manage Your Tokens'|trans) }}
+<p>{{ 'If you no longer need this token, you can safely ignore this message.'|trans }}</p>
+<p>{{ 'Thanks,'|trans }}<br>
 {{ app_name }}</p>
 {% endblock %}

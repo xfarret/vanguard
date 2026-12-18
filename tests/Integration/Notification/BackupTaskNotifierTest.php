@@ -51,6 +51,21 @@ final class BackupTaskNotifierTest extends KernelTestCase
         self::assertEmailHtmlBodyContains($email, 'http://localhost/backup-tasks');
     }
 
+    public function testTheEmailStreamFollowsTheLanguageOfTheTaskOwner(): void
+    {
+        $task = BackupTaskFactory::createOne(['label' => 'Nightly', 'user' => UserFactory::new(['language' => 'fr', 'languageForInterface' => false])]);
+        $task->addNotificationStream($this->stream(NotificationStream::TYPE_EMAIL, 'alerts@example.com', onSuccess: true, user: $task->getUser()));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->notifier()->backupFinished($this->log($task, true), $this->backupResult(true));
+
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertEmailAddressContains($email, 'To', 'alerts@example.com');
+        self::assertEmailSubjectContains($email, 'Tâche de sauvegarde terminée');
+        self::assertEmailHtmlBodyContains($email, 'Statut de la tâche : réussite');
+    }
+
     public function testASuccessfulBackupSendsNoFailureMail(): void
     {
         $task = BackupTaskFactory::createOne();

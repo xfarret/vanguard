@@ -2,18 +2,18 @@
 {% import 'email/components.html.twig' as mail %}
 
 {% block content %}
-<h1>Security Alert: Backup Codes Viewed</h1>
-<p>Hey {{ first_name }},</p>
-<p>We're notifying you that the backup codes linked to your account were recently viewed.</p>
-<p>If this was you:</p>
+<h1>{{ 'Security Alert: Backup Codes Viewed'|trans }}</h1>
+<p>{{ 'Hey {first_name},'|trans({first_name: first_name}) }}</p>
+<p>{{ 'We\'re notifying you that the backup codes linked to your account were recently viewed.'|trans }}</p>
+<p>{{ 'If this was you:'|trans }}</p>
 <ol>
-<li>Ensure you've stored the backup codes securely, preferably in a password manager or a safe physical location.</li>
-<li>Remember that each backup code can only be used once.</li>
-<li>Consider regenerating your backup codes if you suspect they might have been compromised.</li>
+<li>{{ 'Ensure you\'ve stored the backup codes securely, preferably in a password manager or a safe physical location.'|trans }}</li>
+<li>{{ 'Remember that each backup code can only be used once.'|trans }}</li>
+<li>{{ 'Consider regenerating your backup codes if you suspect they might have been compromised.'|trans }}</li>
 </ol>
-{% set panel %}<p>If you did not view these backup codes:<br>Your account security may be at risk. Please take immediate action:</p><ol><li>Change your password immediately</li><li>Enable two-factor authentication if it's not already active</li><li>Regenerate your backup codes</li></ol>{% endset %}
+{% set panel %}<p>{{ 'If you did not view these backup codes:<br>Your account security may be at risk. Please take immediate action:'|trans|raw }}</p><ol><li>{{ 'Change your password immediately'|trans }}</li><li>{{ 'Enable two-factor authentication if it\'s not already active'|trans }}</li><li>{{ 'Regenerate your backup codes'|trans }}</li></ol>{% endset %}
 {{ mail.panel(panel) }}
-<p>You can manage your backup codes and other security settings by visiting your <a href="{{ absolute_url('/profile/mfa') }}">account security page</a>.</p>
-<p>Thanks,<br>
+<p>{{ 'You can manage your backup codes and other security settings by visiting your <a href="{url}">account security page</a>.'|trans({url: absolute_url('/profile/mfa')})|raw }}</p>
+<p>{{ 'Thanks,'|trans }}<br>
 {{ app_name }}</p>
 {% endblock %}
