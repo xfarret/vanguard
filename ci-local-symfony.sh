@@ -269,7 +269,16 @@ step "Base de test" prepare_test_db
 step "Compilation Tailwind" "${CONSOLE[@]}" tailwind:build
 
 # --- 12. Tests -----------------------------------------------------------------------
-step "Tests PHPUnit" "${PHP[@]}" bin/phpunit
+# Comme en CI, PHPUnit ne reçoit de l'environnement que DATABASE_URL et REDIS_URL.
+# « symfony php » y mettrait aussi les variables de .env et .env.local : un test qui en
+# efface une passerait en local et casserait la CI.
+run_phpunit() {
+    if command -v symfony >/dev/null 2>&1; then
+        eval "$(symfony var:export --multiline | grep -E '^export (DATABASE_URL|REDIS_URL)=')"
+    fi
+    php bin/phpunit
+}
+step "Tests PHPUnit" run_phpunit
 
 # --- Fin -----------------------------------------------------------------------------
 print_summary
