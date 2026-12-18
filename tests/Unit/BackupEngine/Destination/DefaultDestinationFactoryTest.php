@@ -13,6 +13,7 @@ use App\BackupEngine\Model\DestinationSettings;
 use App\BackupEngine\Ssh\SftpClient;
 use App\BackupEngine\Ssh\SshConnector;
 use App\Tests\Unit\BackupEngine\Fake\FakeSftpClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -43,6 +44,37 @@ final class DefaultDestinationFactoryTest extends TestCase
         self::assertSame('us-east-1', $client->getRegion());
         self::assertSame('http://garage:3900', (string) $client->getEndpoint());
         self::assertSame('eu-west-3', $factory->s3Client(new DestinationSettings(DestinationSettings::TYPE_S3, 'AWS', 'key', 'secret', 'bucket', 'eu-west-3'))->getRegion());
+    }
+
+    /**
+     * BackupDestinationTest de Laravel : client S3 de DigitalOcean Spaces et région d'un S3 compatible.
+     */
+    public function testItBuildsTheS3ClientOfEachProvider(): void
+    {
+        $factory = $this->factory();
+
+        $spaces = $factory->s3Client(new DestinationSettings(DestinationSettings::TYPE_DO_SPACES, 'Spaces', 'key', 'secret', 'bucket', s3Endpoint: 'https://ams.digitaloceanspaces.com'));
+        self::assertSame('us-east-1', $spaces->getRegion());
+        self::assertSame('https://ams.digitaloceanspaces.com', (string) $spaces->getEndpoint());
+        self::assertSame('2006-03-01', $spaces->getApi()->getApiVersion());
+        self::assertSame('us-west-1', $factory->s3Client(new DestinationSettings(DestinationSettings::TYPE_CUSTOM_S3, 'Garage', 'key', 'secret', 'bucket', 'us-west-1', 'http://garage:3900'))->getRegion());
+    }
+
+    #[DataProvider('bucketAddressing')]
+    public function testItAddressesTheBucketAsTheDestinationAsks(bool $pathStyle, string $expectedUrl): void
+    {
+        $settings = new DestinationSettings(DestinationSettings::TYPE_CUSTOM_S3, 'Garage', 'key', 'secret', 'vanguard', 'garage', 'http://localhost:3900', $pathStyle);
+
+        self::assertSame($expectedUrl, $this->factory()->s3Client($settings)->getObjectUrl('vanguard', 'backup.dump'));
+    }
+
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function bucketAddressing(): iterable
+    {
+        yield 'path style' => [true, 'http://localhost:3900/vanguard/backup.dump'];
+        yield 'virtual host' => [false, 'http://vanguard.localhost:3900/backup.dump'];
     }
 
     public function testItWritesLocalBackupsOnTheBackedUpServer(): void
