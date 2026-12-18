@@ -129,6 +129,17 @@ final class BackupRunnerServiceTest extends KernelTestCase
         self::assertSame($result->output, $lastOutput['logOutput']);
     }
 
+    public function testAServerAlreadyOnlineStaysOnline(): void
+    {
+        $task = BackupTaskFactory::createOne(['remoteServer' => RemoteServerFactory::new(['connectivityStatus' => RemoteServer::STATUS_ONLINE])]);
+
+        $result = $this->runner()->run($task);
+
+        self::assertTrue($result->successful, $result->output);
+        $this->entityManager()->clear();
+        self::assertSame(RemoteServer::STATUS_ONLINE, $this->entityManager()->find(BackupTask::class, $task->getId())?->getRemoteServer()?->getConnectivityStatus());
+    }
+
     public function testItRecordsAFailedBackup(): void
     {
         $this->connectionRefused = true;

@@ -84,6 +84,18 @@ final class RemoteServerApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testAServerWithoutDatabasePasswordSaysSo(): void
+    {
+        $client = self::apiClient();
+        $user = self::actingAs($client, abilities: ['view-remote-servers']);
+        $server = RemoteServerFactory::createOne(['user' => $user, 'databasePassword' => null]);
+
+        $client->request('GET', '/api/remote-servers/'.$server->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertFalse(self::json($client)['data']['connection']['is_database_password_set']);
+    }
+
     public function testUserCanViewASpecificRemoteServer(): void
     {
         $client = self::apiClient();

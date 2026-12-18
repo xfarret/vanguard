@@ -185,9 +185,15 @@ class RemoteServer implements Auditable
         return $this;
     }
 
+    /**
+     * Sans espaces autour, ou null s'il est vide (getDatabaseUsername() de Laravel) :
+     * l'API, contrairement à Laravel, ne retire pas les espaces des valeurs reçues.
+     */
     public function getDatabaseUsername(): ?string
     {
-        return $this->databaseUsername;
+        $databaseUsername = trim((string) $this->databaseUsername);
+
+        return '' === $databaseUsername ? null : $databaseUsername;
     }
 
     public function setDatabaseUsername(?string $databaseUsername): static
