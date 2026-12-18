@@ -12,7 +12,8 @@
         <div class="mx-auto w-full max-w-sm lg:w-96">
             <div class="text-center">
                 <a href="{{ path('home') }}" class="hover-lift inline-block">
-                    <twig:ApplicationLogo class="h-auto w-44 fill-current text-primary-900 dark:text-primary-400" />
+                    <img src="{{ asset('images/brand/logo-login-light.png') }}" alt="{{ app_name }}" width="480" height="400" class="h-auto w-56 dark:hidden">
+                    <img src="{{ asset('images/brand/logo-login-dark.png') }}" alt="{{ app_name }}" width="480" height="400" class="hidden h-auto w-56 dark:block">
                 </a>
                 <h2 class="mt-6 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{% block heading %}{% endblock %}</h2>
                 <p class="mt-2 text-sm font-light text-gray-600 dark:text-gray-400">{% block description %}{% endblock %}</p>
@@ -42,6 +43,7 @@
             </div>
             <div class="relative z-10 mx-auto max-w-2xl px-8 py-12">
                 <div>
+                    <img src="{{ asset('images/brand/logo-icon.png') }}" alt="" width="192" height="192" class="mb-6 h-16 w-16 rounded-full bg-white">
                     <h2 class="mb-6 text-5xl font-semibold text-white">Vanguard Backup</h2>
                     <p class="mb-12 text-xl font-light text-gray-300">Open-source backup solution for server and application backup, built by the community for the community.</p>
                 </div>

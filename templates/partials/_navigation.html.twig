@@ -7,7 +7,8 @@
         <div class="flex h-16 justify-between">
             <div class="flex">
                 <div class="flex flex-shrink-0 items-center">
-                    <a href="{{ path('overview') }}"><twig:ApplicationLogo class="block h-6 w-auto text-primary-300" /></a>
+                    {#- Fond bleu foncé dans les deux thèmes : toujours le logo au texte blanc. -#}
+                    <a href="{{ path('overview') }}"><img src="{{ asset('images/brand/logo-navbar-dark.png') }}" alt="{{ app_name }}" width="287" height="96" class="block h-10 w-auto"></a>
                 </div>
                 <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
                     <twig:NavLink href="{{ path('overview') }}" :active="route == 'overview'">
