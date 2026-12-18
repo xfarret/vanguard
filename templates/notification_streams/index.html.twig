@@ -27,7 +27,7 @@
                     <twig:Table:Row>
                         <div class="col-span-12 flex flex-col sm:col-span-3 sm:flex-row sm:items-center"><p class="font-medium text-gray-900 dark:text-gray-100">{{ stream.label }}</p></div>
                         <div class="col-span-12 mt-2 sm:col-span-3 sm:mt-0">
-                            <span class="text-gray-600 dark:text-gray-300">{{ '{0} Unused|{1} One Task|[2,*] :count Tasks'|trans({'%count%': tasks, ':count': tasks}) }}</span>
+                            <span class="text-gray-600 dark:text-gray-300">{{ '{count, plural, =0 {Unused} one {One Task} other {# Tasks}}'|trans({count: tasks}) }}</span>
                         </div>
                         <div class="col-span-12 mt-2 sm:col-span-3 sm:mt-0">
                             <div class="inline text-gray-600 dark:text-gray-300">

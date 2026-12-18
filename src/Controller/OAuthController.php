@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Connexion et liaison avec GitHub, GitLab et Bitbucket. Le retour d'un visiteur non
@@ -46,12 +47,12 @@ final class OAuthController extends AbstractController
         try {
             $profile = $this->providers->fetchProfile($provider);
         } catch (InvalidStateException) {
-            $this->addFlash('error', OAuthProviders::NAMES[$provider].' connection was cancelled or invalid. Please try again if you want to connect your account.');
+            $this->addFlash('error', new TranslatableMessage('{provider} connection was cancelled or invalid. Please try again if you want to connect your account.', ['provider' => OAuthProviders::NAMES[$provider]]));
 
             return $this->redirectToRoute('login');
         } catch (\Exception $exception) {
             $logger->error(OAuthProviders::NAMES[$provider].' connection error', ['error' => $exception->getMessage()]);
-            $this->addFlash('error', 'An error occurred while connecting to '.OAuthProviders::NAMES[$provider].'. Please try again later.');
+            $this->addFlash('error', new TranslatableMessage('An error occurred while connecting to {provider}. Please try again later.', ['provider' => OAuthProviders::NAMES[$provider]]));
 
             return $this->redirectToRoute('login');
         }

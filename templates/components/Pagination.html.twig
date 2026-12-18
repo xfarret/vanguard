@@ -31,7 +31,7 @@
                 {% elseif number == page.number %}
                     <span class="{{ button }} -ml-px cursor-default text-gray-500" aria-current="page">{{ number }}</span>
                 {% else %}
-                    <a href="{{ _self.url(route, params, page, number) }}" class="{{ button }} -ml-px text-gray-700 hover:text-gray-500 dark:text-gray-400" aria-label="{{ 'Go to page :page'|trans({':page': number}) }}">{{ number }}</a>
+                    <a href="{{ _self.url(route, params, page, number) }}" class="{{ button }} -ml-px text-gray-700 hover:text-gray-500 dark:text-gray-400" aria-label="{{ 'Go to page {page}'|trans({page: number}) }}">{{ number }}</a>
                 {% endif %}
             {% endfor %}
             {% if page.number < page.lastPage %}

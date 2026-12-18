@@ -61,7 +61,7 @@ final class QuietModeManager
         }
 
         $day = $this->quietModeService->enable($this->user(), $this->quietUntilDate);
-        $this->toast('success', $this->translator->trans('Shh... Quiet Mode activated! You\'ll have peace until :date.', [':date' => $day->format('l, F j')]));
+        $this->toast('success', $this->translator->trans('Shh... Quiet Mode activated! You\'ll have peace until {date}.', ['date' => $day->format('l, F j')]));
     }
 
     #[LiveAction]

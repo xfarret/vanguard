@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Entity\UserConnection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
@@ -41,7 +42,7 @@ final readonly class OAuthAccounts
      * Utilisateur à connecter : celui du compte déjà lié, sinon celui qui a la même adresse
      * (le compte est alors lié), sinon un nouvel utilisateur.
      *
-     * @return array{User, string|null} l'utilisateur et le message à afficher
+     * @return array{User, TranslatableMessage|null} l'utilisateur et le message à afficher
      */
     public function userFor(OAuthProfile $profile): array
     {
@@ -55,7 +56,7 @@ final readonly class OAuthAccounts
         if ($user instanceof User) {
             $this->link($user, $profile);
 
-            return [$user, $name.' account successfully linked and authenticated.'];
+            return [$user, new TranslatableMessage('{provider} account successfully linked and authenticated.', ['provider' => $name])];
         }
 
         if (null === $profile->email) {
@@ -70,7 +71,7 @@ final readonly class OAuthAccounts
         $this->userManager->persist($user);
         $this->link($user, $profile);
 
-        return [$user, 'Account created and authenticated via '.$name.'.'];
+        return [$user, new TranslatableMessage('Account created and authenticated via {provider}.', ['provider' => $name])];
     }
 
     public function linkedUser(OAuthProfile $profile): ?User

@@ -69,7 +69,7 @@ final class ConnectionsManager extends AbstractController
     public function connect(#[LiveArg] string $provider): ?Response
     {
         if (!isset(OAuthProviders::NAMES[$provider])) {
-            $this->toast('error', $this->translator->trans('Unsupported provider: :provider', [':provider' => $provider]));
+            $this->toast('error', $this->translator->trans('Unsupported provider: {provider}', ['provider' => $provider]));
 
             return null;
         }
@@ -81,12 +81,12 @@ final class ConnectionsManager extends AbstractController
     public function disconnect(#[LiveArg] string $provider): void
     {
         if ($this->accounts->unlink($this->currentUser(), $provider)) {
-            $this->toast('success', $this->translator->trans(':provider account unlinked successfully!', [':provider' => ucfirst($provider)]));
+            $this->toast('success', $this->translator->trans('{provider} account unlinked successfully!', ['provider' => ucfirst($provider)]));
 
             return;
         }
 
-        $this->toast('error', $this->translator->trans('No active connection found for :provider.', [':provider' => $provider]));
+        $this->toast('error', $this->translator->trans('No active connection found for {provider}.', ['provider' => $provider]));
     }
 
     #[LiveAction]
@@ -107,7 +107,7 @@ final class ConnectionsManager extends AbstractController
             return;
         }
 
-        $this->toast('success', $this->translator->trans(':provider token refreshed successfully!', [':provider' => ucfirst($provider)]));
+        $this->toast('success', $this->translator->trans('{provider} token refreshed successfully!', ['provider' => ucfirst($provider)]));
     }
 
     private function currentUser(): User

@@ -33,8 +33,8 @@
 
     {% if checked %}
         {% set results = this.results %}
-        {% set found = 'Found :count user(s) associated with the IP Address ":ip".'|trans({':count': results|length, ':ip': checkedIp}) %}
-        {% set not_found = 'Unable to find information for ":ip" in the database.'|trans({':ip': checkedIp}) %}
+        {% set found = 'Found {count} user(s) associated with the IP Address "{ip}".'|trans({count: results|length, ip: checkedIp}) %}
+        {% set not_found = 'Unable to find information for "{ip}" in the database.'|trans({ip: checkedIp}) %}
         {% if results is not empty %}
             <div class="my-5">
                 <twig:FormWrapper :title="'IP Match Found'|trans" :description="found" icon="hugeicons:tick-01">

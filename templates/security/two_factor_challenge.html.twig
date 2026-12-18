@@ -1,6 +1,6 @@
 {% extends 'security/layout.html.twig' %}
 
-{% block heading %}{{ 'Welcome back, %name%!'|trans({'%name%': app.user.firstName}) }}{% endblock %}
+{% block heading %}{{ 'Welcome back, {name}!'|trans({name: app.user.firstName}) }}{% endblock %}
 {% block description %}{{ 'Please enter your two-factor authentication code.'|trans }} {{ "If you can't access your two-factor device, use a recovery code."|trans }}{% endblock %}
 
 {% block content %}

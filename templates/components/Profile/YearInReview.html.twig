@@ -36,7 +36,7 @@
             </div>
         {% else %}
             <div>
-                <p class="my-3 text-gray-600 dark:text-gray-300">{{ 'The following information is curated from your activity on :app within the current year.'|trans({':app': app_name}) }}</p>
+                <p class="my-3 text-gray-600 dark:text-gray-300">{{ 'The following information is curated from your activity on {app} within the current year.'|trans({app: app_name}) }}</p>
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
                     {% for card in cards %}
                         <div class="rounded-lg bg-gradient-to-r {{ card.gradient }} p-6 text-white shadow-lg">
@@ -49,7 +49,7 @@
                         <p class="mt-2 text-4xl font-bold">{{ data.data_amount }}</p>
                     </div>
                 </div>
-                <p class="mt-8 text-center text-sm text-gray-600 dark:text-gray-400">{{ 'Thanks for participating in our Year in Review! We hope you enjoy using :app in :new_year.'|trans({':app': app_name, ':new_year': year + 1}) }}</p>
+                <p class="mt-8 text-center text-sm text-gray-600 dark:text-gray-400">{{ 'Thanks for participating in our Year in Review! We hope you enjoy using {app} in {new_year}.'|trans({app: app_name, new_year: year + 1}) }}</p>
             </div>
         {% endif %}
     </twig:FormWrapper>

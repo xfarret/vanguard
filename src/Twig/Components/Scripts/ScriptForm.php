@@ -96,8 +96,8 @@ final class ScriptForm extends AbstractController
         $selected = $form->get('backupTasks')->getData();
         $this->scriptService->save($script, array_filter(is_iterable($selected) ? iterator_to_array($selected) : [], static fn (mixed $task): bool => $task instanceof BackupTask));
 
-        $message = $this->script instanceof \App\Entity\Script ? 'The script :label has been updated.' : 'The script :label has been added.';
-        $this->addFlash('success', $translator->trans($message, [':label' => $script->getLabel()]));
+        $message = $this->script instanceof \App\Entity\Script ? 'The script {label} has been updated.' : 'The script {label} has been added.';
+        $this->addFlash('success', $translator->trans($message, ['label' => $script->getLabel()]));
 
         return $this->redirectToRoute('scripts.index');
     }

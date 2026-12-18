@@ -37,7 +37,7 @@
         </div>
     </twig:Table:Row>
 
-    <twig:Modal :name="'view-linked-backup-tasks-' ~ server.id" :title="'Backup Tasks for :server'|trans({':server': server.label})" :description="'Manage and monitor backup tasks associated with :server.'|trans({':server': server.label})" icon="hugeicons:right-to-left-list-triangle">
+    <twig:Modal :name="'view-linked-backup-tasks-' ~ server.id" :title="'Backup Tasks for {server}'|trans({server: server.label})" :description="'Manage and monitor backup tasks associated with {server}.'|trans({server: server.label})" icon="hugeicons:right-to-left-list-triangle">
         <div class="max-h-96 space-y-4 overflow-y-auto">
             {% for task in tasks %}
                 <div class="overflow-hidden bg-white shadow sm:rounded-lg dark:bg-gray-800">

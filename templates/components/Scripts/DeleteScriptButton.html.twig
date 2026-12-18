@@ -3,7 +3,7 @@
         <span class="sr-only">{{ 'Remove Script'|trans }}</span>{{ ux_icon('hugeicons:delete-02', {class: 'h-4 w-4'}) }}
     </twig:SecondaryButton>
     <twig:Modal :name="'remove-script-' ~ script.id" :title="'Confirm Script Removal'|trans" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
-        <p class="mb-3">{{ 'Are you sure you want to remove the script ":label"?'|trans({':label': script.label}) }}</p>
+        <p class="mb-3">{{ 'Are you sure you want to remove the script "{label}"?'|trans({label: script.label}) }}</p>
         <p class="my-3">{{ 'This action cannot be undone, this script will be permanently deleted.'|trans }}</p>
         <div class="flex space-x-5">
             <div class="w-4/6"><twig:DangerButton type="button" data-action="live#action" data-live-action-param="delete" class="mt-4" centered action="delete" loadingText="Removing...">{{ 'Confirm'|trans }}</twig:DangerButton></div>

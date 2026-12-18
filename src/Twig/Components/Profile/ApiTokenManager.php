@@ -209,11 +209,11 @@ final class ApiTokenManager extends AbstractController
         } elseif ($date <= $today) {
             $violation = 'The custom expiration date field must be a date after today.';
         } elseif ($date >= $limit) {
-            $violation = 'The custom expiration date field must be a date before :date.';
+            $violation = 'The custom expiration date field must be a date before {{ date }}.';
         }
 
         if (null !== $violation) {
-            $context->buildViolation($violation)->setParameter(':date', $limit->format('Y-m-d'))->atPath('customExpirationDate')->addViolation();
+            $context->buildViolation($violation)->setParameter('{{ date }}', $limit->format('Y-m-d'))->atPath('customExpirationDate')->addViolation();
         }
     }
 

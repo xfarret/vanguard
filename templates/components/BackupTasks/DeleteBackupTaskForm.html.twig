@@ -6,7 +6,7 @@
         </a>
     </div>
     <twig:Modal :name="'remove-backup-task-' ~ task.id" :title="'Remove Backup Task'|trans" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
-        <p class="mb-3">{{ 'Are you sure you want to remove the backup task ":label"?'|trans({':label': task.label}) }}</p>
+        <p class="mb-3">{{ 'Are you sure you want to remove the backup task "{label}"?'|trans({label: task.label}) }}</p>
         <p class="my-3">{{ 'This action cannot be undone. All your backups will still exist but no more backups will be created.'|trans }}</p>
         <div class="flex space-x-5">
             <div class="w-4/6"><twig:DangerButton type="button" class="mt-4" centered data-action="live#action" data-live-action-param="delete" action="delete" loadingText="Removing...">{{ 'Confirm Removal'|trans }}</twig:DangerButton></div>

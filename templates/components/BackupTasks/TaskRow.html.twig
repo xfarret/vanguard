@@ -61,7 +61,7 @@
         </div>
     </div>
 
-    {% set logTitle = 'Viewing latest log for ":label".'|trans({':label': task.label}) %}
+    {% set logTitle = 'Viewing latest log for "{label}".'|trans({label: task.label}) %}
     <twig:Modal :name="'backup-task-' ~ task.id" :title="logTitle" :description="'Viewing a Backup Task log.'|trans" icon="hugeicons:license">
         <div class="my-5" data-controller="log-stream" data-log-stream-url-value="{{ mercure(logTopic) }}">
             <textarea readonly rows="16" wrap="soft" data-log-stream-target="output" class="pre mt-2 block w-full rounded-[0.55rem] border-gray-900/20 bg-gray-50 p-4 font-mono text-sm text-gray-800 shadow-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">{{ latestLog.output ?? 'No log output available.'|trans }}</textarea>
@@ -78,7 +78,7 @@
         <span data-clipboard-target="idle" aria-hidden="true">{{ ux_icon('hugeicons:task-01', {class: 'h-5 w-5'}) }}</span>
         <span data-clipboard-target="copied" class="hidden" aria-hidden="true">{{ ux_icon('hugeicons:task-done-02', {class: 'h-5 w-5'}) }}</span>
     {% endset %}
-    {% set webhookTitle = 'Webhook URL for ":label"'|trans({':label': task.label}) %}
+    {% set webhookTitle = 'Webhook URL for "{label}"'|trans({label: task.label}) %}
     <twig:Modal :name="'webhook-modal-' ~ task.id" :title="webhookTitle" :description="'View and manage your webhook URL for this backup task.'|trans" icon="hugeicons:link-03">
         <div class="my-5">
             <label for="webhook_url_{{ task.id }}" class="mb-1 block text-sm font-medium text-gray-900/80 dark:text-gray-300">{{ 'Webhook URL'|trans }}</label>
@@ -126,7 +126,7 @@
         </div>
     </twig:Modal>
 
-    <twig:Modal :name="'view-scripts-' ~ task.id" :title="'Scripts for :task'|trans({':task': task.label})" :description="'View scripts associated with this backup task.'|trans" icon="hugeicons:computer">
+    <twig:Modal :name="'view-scripts-' ~ task.id" :title="'Scripts for {task}'|trans({task: task.label})" :description="'View scripts associated with this backup task.'|trans" icon="hugeicons:computer">
         <div class="max-h-96 space-y-4 overflow-y-auto">
             {% for script in task.scripts %}
                 <div class="overflow-hidden rounded-lg bg-gray-100 shadow-sm dark:bg-gray-700">
@@ -169,7 +169,7 @@
         </div>
     </twig:Modal>
 
-    <twig:Modal :name="'view-tags-' ~ task.id" :title="'Tags for :task'|trans({':task': task.label})" :description="'View tags associated with this backup task.'|trans" icon="hugeicons:tags">
+    <twig:Modal :name="'view-tags-' ~ task.id" :title="'Tags for {task}'|trans({task: task.label})" :description="'View tags associated with this backup task.'|trans" icon="hugeicons:tags">
         <div class="max-h-96 space-y-4 overflow-y-auto">
             {% for tag in tags %}
                 <div class="flex items-center justify-between rounded-lg bg-gray-100 p-3 dark:bg-gray-700">
@@ -182,7 +182,7 @@
         <div class="mt-6"><twig:SecondaryButton type="button" class="w-full justify-center" data-action="modal#close">{{ 'Close'|trans }}</twig:SecondaryButton></div>
     </twig:Modal>
 
-    <twig:Modal :name="'view-notification-streams-' ~ task.id" :title="'Notification Streams for :task'|trans({':task': task.label})" :description="'View notification streams associated with this backup task.'|trans" icon="hugeicons:notification-02">
+    <twig:Modal :name="'view-notification-streams-' ~ task.id" :title="'Notification Streams for {task}'|trans({task: task.label})" :description="'View notification streams associated with this backup task.'|trans" icon="hugeicons:notification-02">
         <div class="max-h-96 space-y-4 overflow-y-auto">
             {% for stream in streams %}
                 <div class="flex items-center justify-between rounded-lg bg-gray-100 p-3 dark:bg-gray-700">

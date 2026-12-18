@@ -21,6 +21,7 @@ use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Connexion par le retour d'un fournisseur OAuth (/auth/{provider}/callback). Un
@@ -66,7 +67,7 @@ final class OAuthAuthenticator extends AbstractAuthenticator
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         $message = $request->attributes->get(self::MESSAGE_ATTRIBUTE);
-        if (\is_string($message)) {
+        if ($message instanceof TranslatableMessage) {
             $this->flash($request, 'success', $message);
         }
 
@@ -83,7 +84,7 @@ final class OAuthAuthenticator extends AbstractAuthenticator
         return new RedirectResponse($this->urlGenerator->generate('login'));
     }
 
-    private function flash(Request $request, string $type, string $message): void
+    private function flash(Request $request, string $type, string|TranslatableMessage $message): void
     {
         $session = $request->hasSession() ? $request->getSession() : null;
         if ($session instanceof FlashBagAwareSessionInterface) {

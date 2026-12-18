@@ -5,7 +5,7 @@
 {% set step = not showingConnectionView ? 'form' : (canConnectToRemoteServer ? 'success' : 'failure') %}
 <div {{ attributes }}>
     {% if not ssh_keys_exist() %}
-        <twig:NoContent withBackground :title="'Error! Unable to locate an SSH Key.'|trans" :description="':app cannot connect to remote servers without having an SSH key and passphrase set.'|trans({':app': app_name})">
+        <twig:NoContent withBackground :title="'Error! Unable to locate an SSH Key.'|trans" :description="'{app} cannot connect to remote servers without having an SSH key and passphrase set.'|trans({app: app_name})">
             <twig:block name="icon">{{ ux_icon('hugeicons:alert-02', {class: 'mr-1 inline h-12 w-12 text-red-600 sm:h-16 sm:w-16 dark:text-red-400'}) }}</twig:block>
             <twig:block name="action"><a href="{{ path('overview') }}"><twig:PrimaryButton type="button" class="mt-4 w-full sm:w-auto">{{ '← Return to Home'|trans }}</twig:PrimaryButton></a></twig:block>
         </twig:NoContent>
@@ -79,7 +79,7 @@
                         {{ ux_icon('hugeicons:checkmark-circle-02', {class: 'relative h-16 w-16 text-green-500 sm:h-20 sm:w-20'}) }}
                     </div>
                     <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl dark:text-white">{{ 'Connection Successful!'|trans }}</h1>
-                    <p class="text-center text-base text-gray-700 sm:text-lg dark:text-gray-200">{{ ':app has successfully established a secure connection to your remote server.'|trans({':app': app_name}) }}</p>
+                    <p class="text-center text-base text-gray-700 sm:text-lg dark:text-gray-200">{{ '{app} has successfully established a secure connection to your remote server.'|trans({app: app_name}) }}</p>
                     <div class="mt-4 w-full max-w-md rounded-lg bg-gray-50 p-4 shadow dark:bg-gray-700">
                         <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300">{{ 'Connection Details'|trans }}</h3>
                         <div class="space-y-2 text-sm">
@@ -111,7 +111,7 @@
                 <div class="mb-6 text-center">
                     <div class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40">{{ ux_icon('hugeicons:cancel-circle', {class: 'h-10 w-10 text-red-500'}) }}</div>
                     <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ 'Connection Failed'|trans }}</h1>
-                    <p class="mx-auto mt-2 max-w-lg text-gray-600 dark:text-gray-300">{{ 'Unfortunately :app was not able to establish a connection to your server.'|trans({':app': app_name}) }}</p>
+                    <p class="mx-auto mt-2 max-w-lg text-gray-600 dark:text-gray-300">{{ 'Unfortunately {app} was not able to establish a connection to your server.'|trans({app: app_name}) }}</p>
                 </div>
                 <div class="mb-6 rounded-lg border border-red-200 bg-white shadow-sm dark:border-red-800 dark:bg-gray-750">
                     <div class="rounded-t-lg border-b border-red-100 bg-red-50 px-4 py-3 dark:border-red-800 dark:bg-red-900/20">

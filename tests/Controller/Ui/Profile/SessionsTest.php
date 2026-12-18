@@ -50,7 +50,7 @@ final class SessionsTest extends WebTestCase
     public function testThePageCanBeVisitedWithAnotherLanguage(): void
     {
         $client = self::createClient();
-        $client->loginUser(UserFactory::createOne(['language' => 'da']));
+        $client->loginUser(UserFactory::createOne(['language' => 'it']));
 
         $client->request('GET', '/profile/sessions');
 

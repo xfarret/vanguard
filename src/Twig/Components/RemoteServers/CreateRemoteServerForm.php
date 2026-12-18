@@ -59,7 +59,7 @@ final class CreateRemoteServerForm extends AbstractController
         $this->formValues['useTunnelSsh'] = '1';
         $this->formValues['username'] = $provider;
         $this->formValues['port'] = '22';
-        $this->toast('success', $translator->trans('The username has been updated to ":username".', [':username' => $provider]));
+        $this->toast('success', $translator->trans('The username has been updated to "{username}".', ['username' => $provider]));
     }
 
     #[LiveAction]

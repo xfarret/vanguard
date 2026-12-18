@@ -38,13 +38,13 @@
                                     <label for="{{ child.vars.id }}" class="ml-2 text-sm text-gray-700 dark:text-gray-300">{{ child.vars.label }}</label>
                                 </div>
                                 {% if existing[type] is defined %}
-                                    <div class="ml-7 text-sm text-amber-600">{{ 'Warning: Will replace existing ":type" script: :label'|trans({':type': type_names[type] ?? type, ':label': existing[type]}) }}</div>
+                                    <div class="ml-7 text-sm text-amber-600">{{ 'Warning: Will replace existing "{type}" script: {label}'|trans({type: type_names[type] ?? type, label: existing[type]}) }}</div>
                                 {% endif %}
                                 {% if existing.prescript is defined and type != 'prescript' %}
-                                    <div class="ml-7 text-sm text-gray-500">{{ 'Has Pre-backup script: :label'|trans({':label': existing.prescript}) }}</div>
+                                    <div class="ml-7 text-sm text-gray-500">{{ 'Has Pre-backup script: {label}'|trans({label: existing.prescript}) }}</div>
                                 {% endif %}
                                 {% if existing.postscript is defined and type != 'postscript' %}
-                                    <div class="ml-7 text-sm text-gray-500">{{ 'Has Post-backup script: :label'|trans({':label': existing.postscript}) }}</div>
+                                    <div class="ml-7 text-sm text-gray-500">{{ 'Has Post-backup script: {label}'|trans({label: existing.postscript}) }}</div>
                                 {% endif %}
                             </div>
                         </div>

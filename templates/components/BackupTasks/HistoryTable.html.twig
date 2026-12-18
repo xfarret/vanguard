@@ -49,8 +49,8 @@
                             </div>
                         </twig:Table:Row>
 
-                        {% set logTitle = 'Viewing log for finished task: ":label".'|trans({':label': task.label}) %}
-                        {% set logDescription = 'This log was generated :date.'|trans({':date': log.createdAt ? log.createdAt|date('l, d F Y H:i', app.user.timezone) : 'Never'|trans}) %}
+                        {% set logTitle = 'Viewing log for finished task: "{label}".'|trans({label: task.label}) %}
+                        {% set logDescription = 'This log was generated {date}.'|trans({date: log.createdAt ? log.createdAt|date('l, d F Y H:i', app.user.timezone) : 'Never'|trans}) %}
                         <twig:Modal :name="'backup-task-historic-log-' ~ log.id" :title="logTitle" :description="logDescription" icon="hugeicons:license">
                             <div class="text-center">
                                 <div class="mb-5"><textarea readonly rows="16" wrap="soft" class="pre mt-2 block w-full rounded-[0.55rem] border-gray-900/20 bg-gray-50 p-4 font-mono text-sm text-gray-800 shadow-none dark:border-gray-700">{{ log.output }}</textarea></div>
@@ -58,9 +58,9 @@
                             </div>
                         </twig:Modal>
 
-                        <twig:Modal :name="'backup-task-remove-historic-log-' ~ log.id" :title="'Clear Backup Task Log - :label'|trans({':label': task.label})" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
+                        <twig:Modal :name="'backup-task-remove-historic-log-' ~ log.id" :title="'Clear Backup Task Log - {label}'|trans({label: task.label})" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
                             <p class="mb-3">{{ 'Are you sure you want to clear this log?'|trans }}</p>
-                            <p class="my-3">{{ 'The backup data will still exist at your backup destination, however there will be no record of this within :app.'|trans({':app': app_name}) }}</p>
+                            <p class="my-3">{{ 'The backup data will still exist at your backup destination, however there will be no record of this within {app}.'|trans({app: app_name}) }}</p>
                             <div class="flex space-x-5">
                                 <div class="w-4/6"><twig:DangerButton type="button" class="mt-4" centered data-action="live#action" data-live-action-param="delete" data-live-id-param="{{ log.id }}" action="delete" loadingText="Clearing...">{{ 'Confirm'|trans }}</twig:DangerButton></div>
                                 <div class="ml-2 w-2/6"><twig:SecondaryButton type="button" class="mt-4" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>
@@ -82,7 +82,7 @@
         </div>
         <twig:Modal name="clear-all-backup-task-logs" :title="'Clear All Backup Task Logs'|trans" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
             <p class="mb-3">{{ 'Are you sure you want to clear your backup task log history?'|trans }}</p>
-            <p class="my-3">{{ 'All your backups will still exist at their backup destination but there will be no record of them within :app. Please confirm your request.'|trans({':app': app_name}) }}</p>
+            <p class="my-3">{{ 'All your backups will still exist at their backup destination but there will be no record of them within {app}. Please confirm your request.'|trans({app: app_name}) }}</p>
             <div class="flex space-x-5">
                 <div class="w-4/6"><twig:DangerButton type="button" class="mt-4" centered data-action="live#action" data-live-action-param="clearAll" action="clearAll" loadingText="Clearing...">{{ 'Confirm'|trans }}</twig:DangerButton></div>
                 <div class="ml-2 w-2/6"><twig:SecondaryButton type="button" class="mt-4" centered data-action="modal#close">{{ 'Cancel'|trans }}</twig:SecondaryButton></div>

@@ -33,11 +33,11 @@
                         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400" data-quiet-mode-status>
                             {% if active %}
                                 {% if days_left > 1 %}
-                                    {{ 'Active for :count more days (until :date)'|trans({':count': days_left, ':date': end_date}) }}
+                                    {{ 'Active for {count} more days (until {date})'|trans({count: days_left, date: end_date}) }}
                                 {% elseif days_left == 1 %}
-                                    {{ 'Active for 1 more day (until :date)'|trans({':date': end_date}) }}
+                                    {{ 'Active for 1 more day (until {date})'|trans({date: end_date}) }}
                                 {% else %}
-                                    {{ 'Ending today (:date)'|trans({':date': end_date}) }}
+                                    {{ 'Ending today ({date})'|trans({date: end_date}) }}
                                 {% endif %}
                             {% else %}
                                 {{ 'Currently not using quiet mode.'|trans }}

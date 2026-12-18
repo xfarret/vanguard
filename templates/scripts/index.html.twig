@@ -45,7 +45,7 @@
                             <twig:Scripts:DeleteScriptButton :script="script" />
                         </div>
                     </twig:Table:Row>
-                    <twig:Modal :name="'view-script-output-' ~ script.id" :title="'Script Output: :label'|trans({':label': script.label})" :description="'Output from the last execution of this script.'|trans" icon="hugeicons:computer">
+                    <twig:Modal :name="'view-script-output-' ~ script.id" :title="'Script Output: {label}'|trans({label: script.label})" :description="'Output from the last execution of this script.'|trans" icon="hugeicons:computer">
                         <div class="max-h-96 overflow-y-auto">
                             <div class="overflow-hidden bg-gray-900 shadow sm:rounded-lg">
                                 <div class="p-4">

@@ -53,8 +53,8 @@ final class TagForm extends AbstractController
         }
         $tagManager->save($tag);
 
-        $message = $this->tag instanceof \App\Entity\Tag ? 'The tag :label has been updated.' : 'The tag :label has been added.';
-        $this->addFlash('success', $translator->trans($message, [':label' => $tag->getLabel()]));
+        $message = $this->tag instanceof \App\Entity\Tag ? 'The tag {label} has been updated.' : 'The tag {label} has been added.';
+        $this->addFlash('success', $translator->trans($message, ['label' => $tag->getLabel()]));
 
         return $this->redirectToRoute('tags.index');
     }

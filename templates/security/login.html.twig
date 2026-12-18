@@ -54,7 +54,7 @@
                 <div class="mt-6">
                     <a href="{{ path('oauth_redirect', {provider: provider}) }}" class="inline-flex w-full justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-500 shadow-sm hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
                         {{ component('Icons:' ~ name|capitalize, {class: 'mr-3 h-5 w-5'}) }}
-                        <span>{{ ('Login with ' ~ name)|trans }}</span>
+                        <span>{{ 'Login with {provider}'|trans({provider: name}) }}</span>
                     </a>
                 </div>
             </div>

@@ -6,7 +6,7 @@
         </a>
     </div>
     <twig:Modal :name="'remove-tag-' ~ tag.id" :title="'Confirm Tag Removal'|trans" :description="'Please read this carefully before confirming this action.'|trans" icon="hugeicons:delete-02">
-        <p class="mb-3">{{ 'Are you sure you want to remove the tag ":label"?'|trans({':label': tag.label}) }}</p>
+        <p class="mb-3">{{ 'Are you sure you want to remove the tag "{label}"?'|trans({label: tag.label}) }}</p>
         <p class="my-3">{{ 'This action cannot be undone, this tag will be unlinked from associated tasks.'|trans }}</p>
         <div class="flex space-x-5">
             <div class="w-4/6">
