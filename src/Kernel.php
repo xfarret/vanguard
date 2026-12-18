@@ -15,6 +15,10 @@ class Kernel extends BaseKernel
 
     public function boot(): void
     {
+        // Comme Laravel (config/app.php, « timezone »), l'application travaille en UTC quel
+        // que soit le php.ini : les colonnes de dates n'ont pas de fuseau.
+        date_default_timezone_set('UTC');
+
         parent::boot();
 
         // DBAL instancie les types lui-même : le chiffreur leur est fourni ici.

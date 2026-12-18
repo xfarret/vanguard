@@ -269,9 +269,7 @@ step "Base de test" prepare_test_db
 step "Compilation Tailwind" "${CONSOLE[@]}" tailwind:build
 
 # --- 12. Tests -----------------------------------------------------------------------
-# La CI tourne en UTC (setup-php). Certains tests dépendent du fuseau de PHP et
-# échouent avec celui de la machine (Europe/Paris).
-step "Tests PHPUnit" "${PHP[@]}" -d date.timezone=UTC bin/phpunit
+step "Tests PHPUnit" "${PHP[@]}" bin/phpunit
 
 # --- Fin -----------------------------------------------------------------------------
 print_summary
