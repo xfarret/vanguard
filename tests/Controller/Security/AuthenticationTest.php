@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Security;
 
+use App\Security\OAuth\OAuthProviders;
 use App\Tests\Factory\UserFactory;
+use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use App\Tests\Factory\UserSuspensionFactory;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -26,6 +28,28 @@ final class AuthenticationTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[name="email"]');
+        self::assertSelectorTextContains('button[type="submit"]', 'Login');
+        self::assertSelectorExists('a[href="/forgot-password"]');
+        self::assertSelectorTextContains('a[href="/register"]', 'Sign Up');
+        self::assertSelectorTextContains('body', 'Vanguard Backup');
+        self::assertSelectorNotExists('a[href^="/auth/"]');
+        self::assertSelectorTextNotContains('body', 'Terms of Service');
+    }
+
+    public function testTheLoginScreenOffersOnlyTheConfiguredProviders(): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        self::getContainer()->set(OAuthProviders::class, new OAuthProviders(self::getContainer()->get(ClientRegistry::class), [
+            'github' => ['id', 'secret'],
+            'gitlab' => ['', ''],
+            'bitbucket' => ['id', 'secret'],
+        ]));
+
+        $crawler = $client->request('GET', '/login');
+
+        self::assertSame(['/auth/github', '/auth/bitbucket'], $crawler->filter('a[href^="/auth/"]')->extract(['href']));
+        self::assertSelectorTextContains('body', 'Or continue with');
     }
 
     public function testAGuestIsRedirectedToTheLoginScreen(): void

@@ -1,21 +1,89 @@
+{#- Pages invitées (layouts/guest.blade.php) : le formulaire à gauche, la présentation de Vanguard à droite. -#}
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ block('heading') }} - {{ app_name }}{% endblock %}
+{% block title %}{{ block('heading') }}{% endblock %}
+
+{#- Graisses 300 et 700 en plus de celles de base.html.twig, comme le layout Laravel. -#}
+{% block stylesheets %}<link href="https://fonts.bunny.net/css?family=Poppins:300,700&display=swap" rel="stylesheet">{% endblock %}
 
 {% block body %}
-<div class="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 py-12 dark:bg-gray-900">
-    <div class="w-full max-w-md">
-        <img src="{{ asset('mail_logo.png') }}" alt="{{ app_name }}" class="mx-auto h-12 w-auto">
-        <h1 class="mt-6 text-center text-2xl font-semibold text-gray-900 dark:text-white">{% block heading %}{% endblock %}</h1>
-        <p class="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">{% block description %}{% endblock %}</p>
-
-        <div class="mt-8 rounded-lg bg-white px-6 py-8 shadow dark:bg-gray-800">
-            {% for type, messages in app.flashes %}
-                {% for message in messages %}
-                    <div class="mb-4 rounded-md p-3 text-sm {{ type == 'error' ? 'bg-red-50 text-red-700' : (type == 'warning' ? 'bg-yellow-50 text-yellow-800' : 'bg-green-50 text-green-700') }}" role="alert">{{ message|trans }}</div>
+<div class="flex min-h-screen bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+    <div class="flex flex-1 flex-col justify-center px-4 py-12 sm:px-6 lg:flex-none lg:px-20 xl:px-24">
+        <div class="mx-auto w-full max-w-sm lg:w-96">
+            <div class="text-center">
+                <a href="{{ path('home') }}" class="hover-lift inline-block">
+                    <twig:ApplicationLogo class="h-auto w-44 fill-current text-primary-900 dark:text-primary-400" />
+                </a>
+                <h2 class="mt-6 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{% block heading %}{% endblock %}</h2>
+                <p class="mt-2 text-sm font-light text-gray-600 dark:text-gray-400">{% block description %}{% endblock %}</p>
+            </div>
+            <div class="mt-8">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        {% if type == 'error' %}
+                            <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-2 py-2 text-center text-sm font-medium text-red-600 dark:text-red-400" role="alert">{{ ux_icon('hugeicons:alert-02', {class: 'me-2 inline-block h-5 w-5'}) }}{{ message|trans }}</div>
+                        {% else %}
+                            <div class="mb-4 text-sm font-medium {{ type == 'warning' ? 'text-yellow-700 dark:text-yellow-400' : 'text-green-600 dark:text-green-400' }}" role="alert">{{ message|trans }}</div>
+                        {% endif %}
+                    {% endfor %}
                 {% endfor %}
-            {% endfor %}
-            {% block content %}{% endblock %}
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    {#- Textes en anglais, sans traduction, comme dans Laravel. -#}
+    <div class="relative hidden w-0 flex-1 overflow-hidden bg-gradient-to-br from-gray-900 via-primary-900 to-gray-900 lg:block">
+        <div class="absolute inset-0 flex items-center justify-center">
+            <div class="absolute h-full w-full">
+                <div class="animate-float absolute left-1/4 top-1/4 h-64 w-64 rounded-full bg-primary-500 opacity-30 mix-blend-multiply blur-xl filter"></div>
+                <div class="animate-float absolute bottom-1/4 right-1/4 h-64 w-64 rounded-full opacity-30 mix-blend-multiply blur-xl filter"></div>
+                <div class="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 transform rounded-full opacity-30 mix-blend-multiply blur-xl filter"></div>
+            </div>
+            <div class="relative z-10 mx-auto max-w-2xl px-8 py-12">
+                <div>
+                    <h2 class="mb-6 text-5xl font-semibold text-white">Vanguard Backup</h2>
+                    <p class="mb-12 text-xl font-light text-gray-300">Open-source backup solution for server and application backup, built by the community for the community.</p>
+                </div>
+
+                <div class="stagger-animation mb-12 grid grid-cols-1 gap-8 md:grid-cols-2">
+                    {% for card in [
+                        {icon: 'zap', title: 'Key Features', items: [['tick-01', 'Automated backups'], ['tick-01', 'Multiple storage options'], ['tick-01', 'Support for Laravel'], ['tick-01', 'Powerful scheduling']]},
+                        {icon: 'user-group', title: 'Community', items: [['user-group', 'Active contributors'], ['calendar-02', 'Regular updates'], ['github', 'GitHub discussions'], ['source-code-square', 'Official SDKs']]},
+                    ] %}
+                        <div class="hover-lift rounded-lg bg-white bg-opacity-10 p-6">
+                            <h3 class="mb-4 flex items-center text-2xl font-medium text-white">{{ ux_icon('hugeicons:' ~ card.icon, {class: 'mr-2 h-6 w-6 text-primary-400'}) }}{{ card.title }}</h3>
+                            <ul class="space-y-2 font-light text-gray-300">
+                                {% for item in card.items %}
+                                    <li class="flex items-center">{{ ux_icon('hugeicons:' ~ item[0], {class: 'mr-2 h-5 w-5 ' ~ (item[0] == 'tick-01' ? 'text-green-400' : 'text-white')}) }}{{ item[1] }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="animate-rise mb-16">
+                    <h3 class="mb-6 flex items-center justify-center text-3xl font-semibold text-white sm:justify-start">{{ ux_icon('hugeicons:puzzle', {class: 'mr-3 h-8 w-8 text-primary-400'}) }}Get Involved</h3>
+                    <p class="mb-8 text-center text-xl font-light text-gray-300 sm:text-left">Join our open-source community and contribute to better backup solutions!</p>
+                    <div class="stagger-animation grid grid-cols-1 gap-6 sm:grid-cols-3">
+                        <a href="https://github.com/vanguardbackup/vanguard" target="_blank" rel="noopener noreferrer" class="hover-lift group flex flex-col items-center rounded-xl bg-white p-6 text-center text-gray-900 transition duration-300 hover:bg-gray-100">
+                            {{ ux_icon('hugeicons:github', {class: 'mb-4 h-12 w-12 text-gray-700 group-hover:text-black'}) }}
+                            <h4 class="mb-2 text-xl font-medium">GitHub Repo</h4>
+                            <p class="font-light text-gray-600 group-hover:text-gray-800">Explore our code and contribute</p>
+                        </a>
+                        <a href="https://vanguardbackup.com" target="_blank" rel="noopener noreferrer" class="hover-lift group flex flex-col items-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 p-6 text-center text-white transition duration-300">
+                            {{ ux_icon('hugeicons:global', {class: 'mb-4 h-12 w-12'}) }}
+                            <h4 class="mb-2 text-xl font-medium">Website</h4>
+                            <p class="font-light text-gray-100 group-hover:text-white">Learn more about Vanguard</p>
+                        </a>
+                        <a href="https://docs.vanguardbackup.com" target="_blank" rel="noopener noreferrer" class="hover-lift group flex flex-col items-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 p-6 text-center text-white transition duration-300">
+                            {{ ux_icon('hugeicons:book-open-02', {class: 'mb-4 h-12 w-12'}) }}
+                            <h4 class="mb-2 text-xl font-medium">Documentation</h4>
+                            <p class="font-light text-gray-100 group-hover:text-white">Read guides and our FAQ</p>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>

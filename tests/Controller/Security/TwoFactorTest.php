@@ -59,7 +59,7 @@ final class TwoFactorTest extends WebTestCase
         self::submitLogin($this->client, 'test@example.com', 'password');
 
         self::assertSame('/two-factor-challenge', $this->landingPath());
-        self::assertSelectorTextContains('h1', 'Welcome back, Ada!');
+        self::assertSelectorTextContains('h2', 'Welcome back, Ada!');
         $this->client->request('GET', '/overview');
         self::assertResponseRedirects('/two-factor-challenge');
     }

@@ -5,6 +5,8 @@ twig:
     globals:
         app_name: '%env(APP_NAME)%'
         status_page_url: '%env(STATUS_PAGE_URL)%'
+        terms_of_service_url: '%env(TERMS_OF_SERVICE_URL)%'
+        privacy_policy_url: '%env(PRIVACY_POLICY_URL)%'
 
 when@test:
     twig:

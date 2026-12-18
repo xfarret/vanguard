@@ -32,7 +32,7 @@ trait SecurityTestTrait
     private static function submitLogin(KernelBrowser $client, string $email, string $password, bool $remember = false): void
     {
         $crawler = $client->request('GET', '/login');
-        $form = $crawler->selectButton('Log in')->form(['email' => $email, 'password' => $password]);
+        $form = $crawler->selectButton('Login')->form(['email' => $email, 'password' => $password]);
         if ($remember) {
             $checkbox = $form['_remember_me'];
             self::assertInstanceOf(ChoiceFormField::class, $checkbox);
