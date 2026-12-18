@@ -6,6 +6,15 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session:
         isolate_attributes: true
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        # PHP sous Debian/Ubuntu désactive le nettoyage automatique (gc_probability = 0)
+        # et compte sur une tâche cron qui ne surveille que /var/lib/php/sessions.
+        # Sans cette ligne, les sessions expirées s'accumuleraient dans var/sessions.
+        gc_probability: 1
+
+        # Option Redis
+        # handler_id: '%env(REDIS_URL)%'
 
     #esi: true
     #fragments: true
